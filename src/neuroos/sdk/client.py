@@ -1,0 +1,204 @@
+"""Documented Python SDK client for the NeuroOS REST API (/api/v1)."""
+
+from __future__ import annotations
+
+from typing import Any
+
+import httpx
+
+
+class NeuroOSClient:
+    """Synchronous Python client for local or laboratory-server NeuroOS deployments."""
+
+    def __init__(
+        self,
+        base_url: str = "http://127.0.0.1:8000",
+        *,
+        api_token: str | None = None,
+        timeout: float = 120.0,
+        app: Any | None = None,
+    ) -> None:
+        headers = {"Authorization": f"Bearer {api_token}"} if api_token else {}
+        if app is not None:
+            from fastapi.testclient import TestClient
+
+            self._client: Any = TestClient(app, headers=headers)
+        else:
+            self._client = httpx.Client(base_url=base_url.rstrip("/"), headers=headers, timeout=timeout, trust_env=False)
+
+    def close(self) -> None:
+        self._client.close()
+
+    def __enter__(self) -> NeuroOSClient:
+        return self
+
+    def __exit__(self, *args: object) -> None:
+        self.close()
+
+    def _req(self, method: str, path: str, **kwargs: Any) -> Any:
+        resp = self._client.request(method, path, **kwargs)
+        resp.raise_for_status()
+        if resp.headers.get("content-type", "").startswith("application/json"):
+            return resp.json()
+        return resp.text
+
+    def health(self) -> dict[str, Any]:
+        return self._req("GET", "/api/v1/health")
+
+    def list_datasets(self) -> list[dict[str, Any]]:
+        return self._req("GET", "/api/v1/datasets")
+
+    def get_dataset(self, version: str) -> dict[str, Any]:
+        return self._req("GET", f"/api/v1/datasets/{version}")
+
+    def list_meshes(self, version: str) -> dict[str, Any]:
+        return self._req("GET", f"/api/v1/anatomy/meshes/{version}")
+
+    def get_mesh(self, version: str, region_code: str) -> dict[str, Any]:
+        return self._req("GET", f"/api/v1/anatomy/mesh/{version}/{region_code}")
+
+    def simulate(
+        self,
+        version: str = "fafb",
+        *,
+        steps: int = 40,
+        scale: float = 1.0,
+        seed: int = 0,
+        n_headings: int = 16,
+        target_version: str | None = None,
+        device: str = "auto",
+        include_trajectory: bool = False,
+    ) -> dict[str, Any]:
+        return self._req(
+            "POST",
+            "/api/v1/twin/simulate",
+            json={
+                "version": version,
+                "target_version": target_version,
+                "steps": steps,
+                "scale": scale,
+                "seed": seed,
+                "n_headings": n_headings,
+                "device": device,
+                "include_trajectory": include_trajectory,
+            },
+        )
+
+    def run_sweep(
+        self,
+        *,
+        versions: list[str],
+        scales: list[float],
+        seeds: list[int],
+        steps: int = 40,
+        n_headings: int = 16,
+        device: str = "auto",
+        max_budget_runs: int = 24,
+    ) -> dict[str, Any]:
+        return self._req(
+            "POST",
+            "/api/v1/experiments/sweep",
+            json={
+                "versions": versions,
+                "scales": scales,
+                "seeds": seeds,
+                "steps": steps,
+                "n_headings": n_headings,
+                "device": device,
+                "max_budget_runs": max_budget_runs,
+            },
+        )
+
+    def analyze_trust(
+        self,
+        source: str = "fafb",
+        target: str = "mcns",
+        *,
+        s: float = 0.02,
+        include_diagnostics: bool = False,
+    ) -> dict[str, Any]:
+        return self._req(
+            "POST",
+            "/api/v1/trust/analyze",
+            json={"source": source, "target": target, "s": s, "include_diagnostics": include_diagnostics},
+        )
+
+    def intervene(
+        self,
+        version: str = "fafb",
+        *,
+        target_prefix: str = "Delta7",
+        steps: int = 40,
+        n_headings: int = 16,
+        n_random_controls: int = 1,
+    ) -> dict[str, Any]:
+        return self._req(
+            "POST",
+            "/api/v1/causal/intervene",
+            json={
+                "version": version,
+                "target_prefix": target_prefix,
+                "steps": steps,
+                "n_headings": n_headings,
+                "n_random_controls": n_random_controls,
+            },
+        )
+
+    def prioritize_proofreading(
+        self,
+        version: str = "fafb",
+        *,
+        release_b: str | None = "fafb_buhmann",
+        n_headings: int = 16,
+    ) -> dict[str, Any]:
+        return self._req(
+            "POST",
+            "/api/v1/proof/prioritize",
+            json={"version": version, "release_b": release_b, "n_headings": n_headings},
+        )
+
+    def design_experiment(self, candidates: list[dict[str, Any]]) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/experiment/design", json={"candidates": candidates})
+
+    def experiment_stats(
+        self,
+        *,
+        fly_effects: list[float],
+        tost_diffs: list[float] | None = None,
+        margin: float = 15.0,
+    ) -> dict[str, Any]:
+        return self._req(
+            "POST",
+            "/api/v1/experiment/stats",
+            json={"fly_effects": fly_effects, "tost_diffs": tost_diffs or [], "margin": margin},
+        )
+
+    def verify_reproduction(self) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/reproduce/verify")
+
+    def export_reproduce_script(self, version: str = "fafb", steps: int = 40, seed: int = 0) -> str:
+        return self._req("GET", f"/api/v1/reproduce/export-script?version={version}&steps={steps}&seed={seed}")
+
+    def submit_job(self, module: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/jobs", json={"module": module, "payload": payload})
+
+    def get_job(self, job_id: str) -> dict[str, Any]:
+        return self._req("GET", f"/api/v1/jobs/{job_id}")
+
+    def cancel_job(self, job_id: str) -> dict[str, Any]:
+        return self._req("DELETE", f"/api/v1/jobs/{job_id}")
+
+    def list_projects(self, *, search: str = "", tag: str = "") -> list[dict[str, Any]]:
+        return self._req("GET", "/api/v1/projects", params={"search": search, "tag": tag})
+
+    def create_project(self, name: str, *, description: str = "", tags: list[str] | None = None) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/projects", json={"name": name, "description": description, "tags": tags or []})
+
+    def export_project(self, project_id: str) -> dict[str, Any]:
+        return self._req("GET", f"/api/v1/projects/{project_id}/export")
+
+    def import_project(self, bundle: dict[str, Any]) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/projects/import", json=bundle)
+
+    def run_demo(self, demo_id: str) -> dict[str, Any]:
+        return self._req("POST", f"/api/v1/demos/{demo_id}")

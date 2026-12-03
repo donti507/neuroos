@@ -5,6 +5,7 @@ import { FAMILY_COLORS, familyOf, type NeuronMeta } from "./renderer";
 import { useNeuroStore, type WorkspaceId } from "./store/useNeuroStore";
 import { AnatomyViewport } from "./components/AnatomyViewport";
 import { CommandPalette } from "./components/CommandPalette";
+import { LabPlatformModal, type LabModalTab } from "./components/LabPlatformModal";
 import { DirectedNeuralGraph } from "./components/charts/ScientificCharts";
 import {
   CausalWorkspace,
@@ -36,6 +37,7 @@ const Shell: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [leftWidth, setLeftWidth] = useState(275);
   const [rightWidth, setRightWidth] = useState(315);
+  const [labModal, setLabModal] = useState<LabModalTab | null>(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = store.theme;
@@ -97,6 +99,11 @@ const Shell: React.FC = () => {
             <option value="hemibrain">Hemibrain v1.2.1</option>
             <option value="banc">BANC v888</option>
           </select>
+
+          <button type="button" onClick={() => setLabModal("projects")}>Projects</button>
+          <button type="button" onClick={() => setLabModal("sweep")}>Sweeps</button>
+          <button type="button" onClick={() => setLabModal("import")}>Import</button>
+          <button type="button" onClick={() => setLabModal("demos")}>Demos</button>
 
           <button type="button" onClick={() => store.setCommandPaletteOpen(true)} title="Command Palette (Ctrl+K)">
             <Search size={13} /> Ctrl+K
@@ -317,6 +324,7 @@ const Shell: React.FC = () => {
       </div>
 
       <CommandPalette neurons={neurons} />
+      <LabPlatformModal tab={labModal} onClose={() => setLabModal(null)} />
     </div>
   );
 };

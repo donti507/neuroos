@@ -54,6 +54,45 @@ export const AnatomyViewport: React.FC<AnatomyViewportProps> = ({ onCoverageLoad
   const [missingInfo, setMissingInfo] = useState<{ title: string; detail: string } | null>(null);
   const [coordSpace, setCoordSpace] = useState("FAFB14 um");
   const [telemetry, setTelemetry] = useState<Record<string, number | string>>({});
+  const [activeMeshes, setActiveMeshes] = useState<Set<string>>(new Set(["EB", "PB", "FB"]));
+
+  useEffect(() => {
+    const renderer = rendererRef.current;
+    if (!renderer) return;
+    const meshColors: Record<string, number> = {
+      EB: 0x58a6ff,
+      PB: 0x3fb950,
+      FB: 0xd29922,
+      NO: 0xf778ba,
+      AL_L: 0xa371f7,
+      LH_L: 0xff7b72,
+      MB_CA_L: 0x79c0ff,
+    };
+    if (!["fafb", "fafb_buhmann", "fafb_unfiltered"].includes(datasetVersion)) {
+      renderer.clearNeuropilMeshes();
+      return;
+    }
+    let cancelled = false;
+    for (const code of Object.keys(meshColors)) {
+      if (!activeMeshes.has(code)) {
+        renderer.setNeuropilMesh(code, null);
+      }
+    }
+    if (loading || missingInfo) return;
+    for (const code of activeMeshes) {
+      fetch(`/api/v1/anatomy/mesh/${datasetVersion}/${code}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((mesh) => {
+          if (!cancelled && mesh?.vertices && mesh?.indices) {
+            renderer.setNeuropilMesh(code, mesh, meshColors[code] ?? 0x58a6ff, 0.16);
+          }
+        })
+        .catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [activeMeshes, datasetVersion, loading, missingInfo]);
 
   useEffect(() => {
     if (!pane3dRef.current || !xyRef.current || !xzRef.current || !yzRef.current) return;
@@ -187,7 +226,30 @@ export const AnatomyViewport: React.FC<AnatomyViewportProps> = ({ onCoverageLoad
           <span className="pane-label mono">
             3D WebGL2 · {coordSpace} · {loading ? "Loading..." : `${telemetry.lines ?? 0} segs`} · {telemetry.fps ?? 0} fps
           </span>
-          <div style={{ position: "absolute", top: 8, right: 8, display: "flex", gap: 4, zIndex: 3 }}>
+          <div style={{ position: "absolute", top: 8, right: 8, display: "flex", gap: 4, zIndex: 3, flexWrap: "wrap", justifyContent: "flex-end", maxWidth: 460 }}>
+            {["fafb", "fafb_buhmann", "fafb_unfiltered"].includes(datasetVersion) &&
+              ["EB", "PB", "FB", "NO", "AL_L", "LH_L", "MB_CA_L"].map((code) => (
+                <button
+                  key={code}
+                  type="button"
+                  style={{
+                    fontSize: 10,
+                    padding: "2px 6px",
+                    background: activeMeshes.has(code) ? "rgba(88,166,255,0.28)" : undefined,
+                    borderColor: activeMeshes.has(code) ? "var(--accent)" : undefined,
+                  }}
+                  onClick={() =>
+                    setActiveMeshes((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(code)) next.delete(code);
+                      else next.add(code);
+                      return next;
+                    })
+                  }
+                >
+                  {code}
+                </button>
+              ))}
             <button
               type="button"
               onClick={() => {
@@ -201,6 +263,20 @@ export const AnatomyViewport: React.FC<AnatomyViewportProps> = ({ onCoverageLoad
               }}
             >
               Export PNG
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const url = rendererRef.current?.exportPngDataUrl({ transparent: true });
+                if (url) {
+                  const a = document.createElement("a");
+                  a.href = url;
+                  a.download = `neuroos_${datasetVersion}_${lod}_transparent.png`;
+                  a.click();
+                }
+              }}
+            >
+              Transparent PNG
             </button>
           </div>
           <div className="scale-bar">

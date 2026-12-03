@@ -6,6 +6,10 @@ from neuroos.anatomy.ctsk import (
     load_anatomy_manifest,
     parse_ctsk_bundle,
 )
+from neuroos.anatomy.meshes import (
+    list_available_meshes,
+    load_neuropil_mesh,
+)
 from neuroos.anatomy.registry import (
     FBBT_REGION_TREE,
     get_anatomy_provenance,
@@ -22,6 +26,8 @@ __all__ = [
     "get_dataset_coverage",
     "get_neuron_metadata",
     "get_region_hierarchy",
+    "list_available_meshes",
     "load_anatomy_manifest",
+    "load_neuropil_mesh",
     "parse_ctsk_bundle",
 ]

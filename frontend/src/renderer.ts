@@ -60,6 +60,7 @@ export class AnatomicalRenderer {
   private lastFpsTime = performance.now();
   private orthoCanvases: { xy: HTMLCanvasElement; xz: HTMLCanvasElement; yz: HTMLCanvasElement } | null = null;
   private quadMode = false;
+  private neuropilMeshes = new Map<string, THREE.Mesh>();
   public onSelectNeuron?: (neuron: NeuronMeta | null) => void;
   public onTelemetry?: (stats: Record<string, number | string>) => void;
 
@@ -69,7 +70,7 @@ export class AnatomicalRenderer {
   ) {
     this.container = container;
     this.orthoCanvases = orthoCanvases ?? null;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.localClippingEnabled = true;
     this.renderer.setSize(container.clientWidth || 800, container.clientHeight || 600);
@@ -77,6 +78,10 @@ export class AnatomicalRenderer {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x0d1117);
+    this.scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 0.75);
+    keyLight.position.set(2, -3, -2);
+    this.scene.add(keyLight);
 
     const aspect = (container.clientWidth || 800) / Math.max(container.clientHeight || 600, 1);
     this.camera = new THREE.PerspectiveCamera(42, aspect, 0.05, 50);
@@ -141,9 +146,68 @@ export class AnatomicalRenderer {
     };
   }
 
-  public exportPngDataUrl(): string {
+  public exportPngDataUrl(opts?: { transparent?: boolean }): string {
+    const prevBg = this.scene.background;
+    if (opts?.transparent) {
+      this.scene.background = null;
+      this.renderer.setClearAlpha(0);
+    }
     this.renderer.render(this.scene, this.camera);
-    return this.renderer.domElement.toDataURL("image/png");
+    const url = this.renderer.domElement.toDataURL("image/png");
+    if (opts?.transparent) {
+      this.scene.background = prevBg;
+      this.renderer.setClearAlpha(1);
+      this.renderer.render(this.scene, this.camera);
+    }
+    return url;
+  }
+
+  public setNeuropilMesh(
+    regionCode: string,
+    mesh: { vertices: number[]; indices: number[] } | null,
+    colorHex = 0x58a6ff,
+    opacity = 0.18,
+  ): void {
+    const prev = this.neuropilMeshes.get(regionCode);
+    if (prev) {
+      this.scene.remove(prev);
+      prev.geometry.dispose();
+      (prev.material as THREE.Material).dispose();
+      this.neuropilMeshes.delete(regionCode);
+    }
+    if (!mesh || !this.decoded) return;
+    const [cx, cy, cz] = this.decoded.center;
+    const sc = this.decoded.scale;
+    const pos = new Float32Array(mesh.vertices.length);
+    for (let i = 0; i < mesh.vertices.length; i += 3) {
+      pos[i] = (mesh.vertices[i] - cx) * sc;
+      pos[i + 1] = (mesh.vertices[i + 1] - cy) * sc;
+      pos[i + 2] = (mesh.vertices[i + 2] - cz) * sc;
+    }
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+    geom.setIndex(mesh.indices);
+    geom.computeVertexNormals();
+    const mat = new THREE.MeshPhongMaterial({
+      color: colorHex,
+      transparent: true,
+      opacity,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      clippingPlanes: this.clipPlanes,
+    });
+    const m = new THREE.Mesh(geom, mat);
+    this.neuropilMeshes.set(regionCode, m);
+    this.scene.add(m);
+  }
+
+  public clearNeuropilMeshes(): void {
+    for (const m of this.neuropilMeshes.values()) {
+      this.scene.remove(m);
+      m.geometry.dispose();
+      (m.material as THREE.Material).dispose();
+    }
+    this.neuropilMeshes.clear();
   }
 
   public setVisibleFamilies(families: Set<string>, dimmedAlpha: number): void {
@@ -204,6 +268,7 @@ export class AnatomicalRenderer {
       (this.anchorPoints.material as THREE.Material).dispose();
       this.anchorPoints = null;
     }
+    this.clearNeuropilMeshes();
     this.colorAttr = null;
     this.decoded = null;
   }

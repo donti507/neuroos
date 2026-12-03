@@ -1,0 +1,37 @@
+services:
+  neuroos-workstation:
+    build: .
+    container_name: neuroos-workstation
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./references:/app/references:ro
+      - neuroos_data:/data
+    environment:
+      - NEUROOS_AUTH_TOKEN=
+    deploy:
+      resources:
+        limits:
+          cpus: "4.0"
+          memory: 6G
+    profiles: ["workstation"]
+
+  neuroos-lab-server:
+    build: .
+    container_name: neuroos-lab-server
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./references:/app/references:ro
+      - neuroos_data:/data
+    environment:
+      - NEUROOS_AUTH_TOKEN=${NEUROOS_AUTH_TOKEN:?NEUROOS_AUTH_TOKEN must be set for laboratory-server mode}
+    deploy:
+      resources:
+        limits:
+          cpus: "8.0"
+          memory: 16G
+    profiles: ["lab"]
+
+volumes:
+  neuroos_data:

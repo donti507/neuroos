@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import uuid
 from pathlib import Path
 from typing import Any
@@ -17,12 +18,17 @@ from neuroos.anatomy import (
     get_dataset_coverage,
     get_neuron_metadata,
     get_region_hierarchy,
+    list_available_meshes,
     load_anatomy_manifest,
+    load_neuropil_mesh,
     parse_ctsk_bundle,
 )
 
 from neuroos.api.contracts import NeuroOSBackend, SimulationRequest
 from neuroos.api.jobs import JobManager, ResultCache, resolve_device
+from neuroos.importers import SUPPORTED_FORMATS, validate_import_payload
+from neuroos.projects import ProjectStore
+from neuroos.workflows import run_demonstration, run_parameter_sweep
 from neuroos.api.schemas import (
     CausalRequest,
     CausalResponse,
@@ -70,15 +76,18 @@ def _make_provenance(
 def create_app(
     references_dir: str | Path = "references",
     cache_dir: str | Path | None = None,
+    auth_token: str | None = None,
 ) -> FastAPI:
     """Create the versioned NeuroOS FastAPI application with OpenAPI docs, caching, and async jobs."""
     ref_path = Path(references_dir)
     repo_root = ref_path.parent if ref_path.name == "references" else Path(".")
     store_path = Path(cache_dir) if cache_dir is not None else (repo_root / ".neuroos_cache")
+    expected_token = auth_token if auth_token is not None else os.environ.get("NEUROOS_AUTH_TOKEN")
 
     backend = NeuroOSBackend(ref_path)
     cache = ResultCache(store_path)
     jobs = JobManager(store_path)
+    projects = ProjectStore(store_path / "projects.db")
 
     app = FastAPI(
         title="NeuroOS Scientific Intelligence API",
@@ -110,6 +119,17 @@ def create_app(
         allow_headers=["*"],
         expose_headers=["X-CTSK-SHA256", "X-CTSK-LOD", "X-CTSK-Segments"],
     )
+
+    @app.middleware("http")
+    async def auth_middleware(request: Request, call_next: Any) -> Response:
+        if expected_token and request.url.path.startswith("/api/v1/") and request.url.path != "/api/v1/health":
+            hdr = request.headers.get("authorization", "")
+            if hdr != f"Bearer {expected_token}":
+                return JSONResponse(
+                    status_code=401,
+                    content={"error_code": "UNAUTHORIZED", "message": "Valid Bearer token required in laboratory-server mode"},
+                )
+        return await call_next(request)
 
     @app.exception_handler(ParityError)
     async def _parity_err(_: Request, exc: ParityError) -> JSONResponse:
@@ -536,14 +556,145 @@ def create_app(
         )
         return Response(content=script, media_type="text/x-python")
 
+    @v1.get("/anatomy/meshes/{version}", tags=["Anatomy"])
+    def anatomy_meshes(version: str) -> dict[str, Any]:
+        backend._load_graph(version)
+        return list_available_meshes(version)
+
     @v1.get("/anatomy/mesh/{version}/{region_code}", tags=["Anatomy"])
     def anatomy_mesh(version: str, region_code: str) -> dict[str, Any]:
-        g = backend._load_graph(version)
-        cov = get_dataset_coverage(version, g, ref_path)
-        raise NotImplementedError(
-            f"Surface mesh for {version}/{region_code} ({cov['coordinate_space']}) is not archived locally "
-            "and requires an external Virtual Fly Brain (FBbt) / CAVE mesh adapter."
+        backend._load_graph(version)
+        return load_neuropil_mesh(version, region_code)
+
+    # --- Phase 5E: Laboratory Projects, Sweeps, Data Import Wizard, Reports, & Demos ---
+    @v1.get("/projects", tags=["Projects"])
+    def list_projects(search: str = "", tag: str = "") -> list[dict[str, Any]]:
+        return projects.list_projects(search=search, tag=tag)
+
+    @v1.post("/projects", status_code=201, tags=["Projects"])
+    def create_project(req: dict[str, Any]) -> dict[str, Any]:
+        name = str(req.get("name", "")).strip()
+        if not name:
+            raise ValueError("Project name is required")
+        return projects.create_project(
+            name,
+            description=str(req.get("description", "")),
+            owner=str(req.get("owner", "local-researcher")),
+            tags=list(req.get("tags", [])),
+            active_dataset=str(req.get("active_dataset", "fafb")),
+            presets=list(req.get("presets", [])),
         )
+
+    @v1.post("/projects/import", status_code=201, tags=["Projects"])
+    def import_project(bundle: dict[str, Any]) -> dict[str, Any]:
+        return projects.import_project(bundle)
+
+    @v1.get("/projects/{project_id}", tags=["Projects"])
+    def get_project(project_id: str) -> dict[str, Any]:
+        return projects.get_project(project_id)
+
+    @v1.patch("/projects/{project_id}", tags=["Projects"])
+    def update_project(project_id: str, patch: dict[str, Any]) -> dict[str, Any]:
+        return projects.update_project(project_id, patch)
+
+    @v1.delete("/projects/{project_id}", tags=["Projects"])
+    def delete_project(project_id: str) -> dict[str, Any]:
+        if not projects.delete_project(project_id):
+            raise KeyError(f"Project not found: {project_id}")
+        return {"deleted": True, "project_id": project_id}
+
+    @v1.post("/projects/{project_id}/experiments", status_code=201, tags=["Projects"])
+    def add_project_experiment(project_id: str, req: dict[str, Any]) -> dict[str, Any]:
+        return projects.add_experiment(
+            project_id,
+            name=str(req.get("name", "Experiment")),
+            module=str(req.get("module", "twin")),
+            dataset_version=str(req.get("dataset_version", "fafb")),
+            epistemic_tag=str(req.get("epistemic_tag", "EXPLORATORY")),
+            params=dict(req.get("params", {})),
+            result=dict(req.get("result", {})),
+            tags=list(req.get("tags", [])),
+            notes=str(req.get("notes", "")),
+        )
+
+    @v1.post("/projects/{project_id}/experiments/{exp_id}/duplicate", status_code=201, tags=["Projects"])
+    def duplicate_project_experiment(project_id: str, exp_id: str, req: dict[str, Any] | None = None) -> dict[str, Any]:
+        return projects.duplicate_experiment(project_id, exp_id, new_name=(req or {}).get("name"))
+
+    @v1.post("/projects/{project_id}/annotations", status_code=201, tags=["Projects"])
+    def add_project_annotation(project_id: str, req: dict[str, Any]) -> dict[str, Any]:
+        note = str(req.get("note", "")).strip()
+        if not note:
+            raise ValueError("Annotation note is required")
+        return projects.add_annotation(
+            project_id,
+            note=note,
+            body_id=req.get("body_id"),
+            region_code=req.get("region_code"),
+            tags=list(req.get("tags", [])),
+        )
+
+    @v1.get("/projects/{project_id}/export", tags=["Projects"])
+    def export_project(project_id: str) -> dict[str, Any]:
+        return projects.export_project(project_id)
+
+    @v1.get("/projects/{project_id}/report", tags=["Projects"])
+    def generate_project_report(project_id: str) -> Response:
+        proj = projects.get_project(project_id)
+        lines = [
+            f"# NeuroOS Research Report: {proj['name']}",
+            f"**Project ID:** `{proj['project_id']}` | **Active Dataset:** `{proj['active_dataset']}` | **Owner:** `{proj['owner']}`",
+            "",
+            f"{proj['description']}" if proj["description"] else "",
+            "## Saved Experiments",
+            "| Name | Module | Dataset | Epistemic Status | Created |",
+            "|---|---|---|---|---|",
+        ]
+        for e in proj["experiments"]:
+            lines.append(f"| {e['name']} | {e['module']} | {e['dataset_version']} | `{e['epistemic_tag']}` | {e['created_at_utc']} |")
+        lines.extend(["", "## Annotations", ""])
+        for a in proj["annotations"]:
+            target = a.get("body_id") or a.get("region_code") or "general"
+            lines.append(f"- **[{target}]** {a['note']}")
+        lines.extend([
+            "",
+            "## Citations & Provenance",
+            "- FlyWire FAFB v783: Dorkenwald et al., Nature (2024); Schlegel et al., Nature (2024), Zenodo DOI: 10.5281/zenodo.10877326 (CC BY 4.0).",
+            "- ConnectomeTwin / ChessFly: arXiv:2610.29205v2.",
+        ])
+        return Response(content="\n".join(lines), media_type="text/markdown")
+
+    @v1.post("/experiments/sweep", tags=["Jobs"])
+    def run_sweep(req: dict[str, Any]) -> dict[str, Any]:
+        return run_parameter_sweep(
+            backend,
+            versions=list(req.get("versions", ["fafb"])),
+            scales=[float(x) for x in req.get("scales", [1.0])],
+            seeds=[int(x) for x in req.get("seeds", [0])],
+            steps=int(req.get("steps", 40)),
+            n_headings=int(req.get("n_headings", 16)),
+            device=str(req.get("device", "auto")),
+            max_budget_runs=int(req.get("max_budget_runs", 24)),
+        )
+
+    @v1.get("/import/formats", tags=["Datasets"])
+    def import_formats() -> dict[str, Any]:
+        return SUPPORTED_FORMATS
+
+    @v1.post("/import/validate", tags=["Datasets"])
+    def import_validate(req: dict[str, Any]) -> dict[str, Any]:
+        return validate_import_payload(
+            format_kind=str(req.get("format_kind", "")),
+            content=str(req.get("content", "")),
+            dataset_name=str(req.get("dataset_name", "untitled")),
+            coordinate_space=str(req.get("coordinate_space", "FAFB14")),
+            units=str(req.get("units", "micrometers")),
+            provenance_source=str(req.get("provenance_source", "user_upload")),
+        )
+
+    @v1.post("/demos/{demo_id}", tags=["NeuroReproduce"])
+    def execute_demo(demo_id: str) -> dict[str, Any]:
+        return run_demonstration(backend, demo_id)
 
     # --- Phase 5B: Anatomical Engine Endpoints ---
     @v1.get("/anatomy/coverage/{version}", tags=["Anatomy"])

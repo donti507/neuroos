@@ -94,7 +94,10 @@ def test_phase5d_causal_proof_experiment_reproduce_and_mesh_501(references_dir: 
         cancelled = client.delete(f"/api/v1/jobs/{job_id}")
         assert cancelled.status_code == 200
 
-        # Neuropil mesh boundary (501 NOT_IMPLEMENTED, never fabricated)
-        mesh = client.get("/api/v1/anatomy/mesh/fafb/EB")
-        assert mesh.status_code == 501
-        assert mesh.json()["error_code"] == "NOT_IMPLEMENTED"
+        # Neuropil mesh: FAFB14 serves genuine PLY (200); MCNS rejects substitution (501)
+        mesh_fafb = client.get("/api/v1/anatomy/mesh/fafb/EB")
+        assert mesh_fafb.status_code == 200
+        assert mesh_fafb.json()["vertex_count"] == 252
+        mesh_mcns = client.get("/api/v1/anatomy/mesh/mcns/EB")
+        assert mesh_mcns.status_code == 501
+        assert mesh_mcns.json()["error_code"] == "NOT_IMPLEMENTED"
