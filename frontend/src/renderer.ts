@@ -35,7 +35,7 @@ export function familyOf(type: string): string {
 
 export class AnatomicalRenderer {
   private container: HTMLElement;
-  private renderer: THREE.WebGLRenderer;
+    public renderer: THREE.WebGLRenderer;
   private scene: THREE.Scene;
   private camera: THREE.PerspectiveCamera;
   private controls: OrbitControls;
@@ -69,7 +69,7 @@ export class AnatomicalRenderer {
   ) {
     this.container = container;
     this.orthoCanvases = orthoCanvases ?? null;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, powerPreference: "high-performance" });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.localClippingEnabled = true;
     this.renderer.setSize(container.clientWidth || 800, container.clientHeight || 600);
@@ -113,11 +113,37 @@ export class AnatomicalRenderer {
 
   public setCameraPreset(preset: "anterior" | "dorsal" | "lateral" | "reset"): void {
     this.controls.target.set(0, 0, 0);
-    if (preset === "anterior" || preset === "reset") this.camera.position.set(0, 0, 3.2);
-    else if (preset === "dorsal") this.camera.position.set(0, 3.2, 0.001);
-    else if (preset === "lateral") this.camera.position.set(3.2, 0, 0);
-    this.camera.up.set(0, 1, 0);
+    // Verified FAFB14 axes: +X right, -Y dorsal (up), +Z posterior
+    if (preset === "anterior" || preset === "reset") {
+      this.camera.position.set(0, 0, -3.2);
+      this.camera.up.set(0, -1, 0);
+    } else if (preset === "dorsal") {
+      this.camera.position.set(0, -3.2, 0.001);
+      this.camera.up.set(0, 0, -1);
+    } else if (preset === "lateral") {
+      this.camera.position.set(-3.2, 0, 0);
+      this.camera.up.set(0, -1, 0);
+    }
     this.controls.update();
+  }
+
+  public setCameraState(pos: [number, number, number], target: [number, number, number]): void {
+    this.camera.position.set(...pos);
+    this.controls.target.set(...target);
+    this.camera.up.set(0, -1, 0);
+    this.controls.update();
+  }
+
+  public getCameraState(): { position: [number, number, number]; target: [number, number, number] } {
+    return {
+      position: [this.camera.position.x, this.camera.position.y, this.camera.position.z],
+      target: [this.controls.target.x, this.controls.target.y, this.controls.target.z],
+    };
+  }
+
+  public exportPngDataUrl(): string {
+    this.renderer.render(this.scene, this.camera);
+    return this.renderer.domElement.toDataURL("image/png");
   }
 
   public setVisibleFamilies(families: Set<string>, dimmedAlpha: number): void {
@@ -262,16 +288,20 @@ export class AnatomicalRenderer {
 
   public drawOrthoViews(): void {
     if (!this.orthoCanvases || !this.decoded) return;
-    const planes: Array<[HTMLCanvasElement, number, number]> = [
-      [this.orthoCanvases.xy, 0, 1],
-      [this.orthoCanvases.xz, 0, 2],
-      [this.orthoCanvases.yz, 2, 1],
+    // Verified FAFB14 orientation:
+    // XY Anterior: +X right, +Y ventral (down -> sign +1)
+    // XZ Dorsal:   +X right, +Z posterior (down -> sign +1)
+    // YZ Lateral:  +Z posterior right, +Y ventral (down -> sign +1)
+    const planes: Array<[HTMLCanvasElement, number, number, number]> = [
+      [this.orthoCanvases.xy, 0, 1, 1],
+      [this.orthoCanvases.xz, 0, 2, 1],
+      [this.orthoCanvases.yz, 2, 1, 1],
     ];
     const pos = this.decoded.positions;
     const ranges = this.decoded.neuronSegmentRanges;
     const stride = Math.max(1, Math.floor(this.decoded.totalSegments / 30000));
 
-    for (const [canvas, axA, axB] of planes) {
+    for (const [canvas, axA, axB, signB] of planes) {
       const w = (canvas.width = canvas.clientWidth || 320);
       const h = (canvas.height = canvas.clientHeight || 240);
       const ctx = canvas.getContext("2d");
@@ -294,8 +324,8 @@ export class AnatomicalRenderer {
         const count = ranges[ni * 2 + 1];
         for (let k = 0; k < count; k += stride) {
           const p = (start + k) * 6;
-          ctx.moveTo(cx + pos[p + axA] * s, cy - pos[p + axB] * s);
-          ctx.lineTo(cx + pos[p + 3 + axA] * s, cy - pos[p + 3 + axB] * s);
+          ctx.moveTo(cx + pos[p + axA] * s, cy + signB * pos[p + axB] * s);
+          ctx.lineTo(cx + pos[p + 3 + axA] * s, cy + signB * pos[p + 3 + axB] * s);
         }
         ctx.stroke();
       }

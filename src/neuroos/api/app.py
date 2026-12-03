@@ -471,20 +471,17 @@ def create_app(
 
     app.include_router(v1)
     frontend_dir = repo_root / "frontend"
-    if (frontend_dir / "dist").exists():
+    dist_dir = frontend_dir / "dist"
+    if dist_dir.exists():
         @app.get("/anatomy", include_in_schema=False)
         @app.get("/anatomy/", include_in_schema=False)
         def anatomy_ui() -> FileResponse:
-            return FileResponse(frontend_dir / "index.html")
+            return FileResponse(dist_dir / "index.html")
 
-        @app.get("/anatomy/style.css", include_in_schema=False)
-        def anatomy_css() -> FileResponse:
-            return FileResponse(frontend_dir / "src" / "style.css")
-
-        app.mount("/anatomy/dist", StaticFiles(directory=str(frontend_dir / "dist")), name="anatomy_dist")
-        three_dir = frontend_dir / "node_modules" / "three"
-        if three_dir.exists():
-            app.mount("/anatomy/vendor", StaticFiles(directory=str(three_dir)), name="anatomy_vendor")
+        assets_dir = dist_dir / "assets"
+        if assets_dir.exists():
+            app.mount("/anatomy/assets", StaticFiles(directory=str(assets_dir)), name="anatomy_assets")
+            app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="root_assets")
 
     app.state.neuroos_jobs = jobs
     app.state.neuroos_cache = cache
