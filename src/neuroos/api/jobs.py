@@ -174,5 +174,19 @@ class JobManager:
             for r in rows
         ]
 
+    def cancel(self, job_id: str) -> dict[str, Any] | None:
+        with self._lock, self._connect() as conn:
+            row = conn.execute("SELECT status FROM jobs WHERE job_id = ?", (job_id,)).fetchone()
+            if row is None:
+                return None
+            if row[0] in {"queued", "running"}:
+                completed = datetime.now(timezone.utc).isoformat()
+                conn.execute(
+                    "UPDATE jobs SET status = ?, completed_at_utc = ?, error_json = ? WHERE job_id = ?",
+                    ("failed", completed, json.dumps({"error_code": "CANCELLED", "message": "Cancelled by user"}), job_id),
+                )
+                conn.commit()
+        return self.get(job_id)
+
     def shutdown(self) -> None:
         self._executor.shutdown(wait=True)

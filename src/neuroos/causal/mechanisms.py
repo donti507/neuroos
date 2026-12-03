@@ -114,6 +114,7 @@ def run_silencing_intervention(
         "version": graph.version,
         "target_prefix": target_prefix,
         "n_silenced": int(len(silenced_idx)),
+        "silenced_indices": silenced_idx.tolist(),
         "pre_error_40": pre_sim.error_40,
         "post_error_40": post_sim.error_40,
         "pre_error_200": pre_sim.error_200,

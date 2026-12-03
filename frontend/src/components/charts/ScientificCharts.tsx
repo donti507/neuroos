@@ -218,3 +218,110 @@ export const ConnectivityMatrixChart: React.FC<{
     </div>
   );
 };
+
+export const TimeSeriesPlot: React.FC<{
+  title: string;
+  unit: string;
+  values: number[];
+  epistemicTag: string;
+  bounds?: [number, number];
+}> = ({ title, unit, values, epistemicTag, bounds }) => {
+  const maxV = Math.max(...values, bounds?.[1] ?? 0, 1e-6);
+  const minV = Math.min(...values, bounds?.[0] ?? 0, 0);
+  const span = Math.max(maxV - minV, 1e-6);
+  const pts = values
+    .map((v, i) => {
+      const x = 32 + (i / Math.max(values.length - 1, 1)) * 315;
+      const y = 105 - ((v - minV) / span) * 85;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    })
+    .join(" ");
+
+  return (
+    <div className="card">
+      <div className="card-title">
+        <span>{title} ({unit})</span>
+        <span className="badge pass">{epistemicTag}</span>
+      </div>
+      <svg viewBox="0 0 360 120" style={{ width: "100%", height: 120 }}>
+        {bounds &&
+          bounds.map((b, idx) => {
+            const y = 105 - ((b - minV) / span) * 85;
+            return <line key={idx} x1={32} x2={347} y1={y} y2={y} stroke="var(--warn)" strokeDasharray="3 2" />;
+          })}
+        <polyline fill="none" stroke="var(--accent)" strokeWidth={1.8} points={pts} />
+        <text x={32} y={116} fontSize="9" fill="var(--muted)">t=0</text>
+        <text x={347} y={116} fontSize="9" fill="var(--muted)" textAnchor="end">t={values.length}</text>
+      </svg>
+    </div>
+  );
+};
+
+export const EigenvalueSpectrumPlot: React.FC<{
+  lam1: number[];
+  lam2: number[];
+  unstable: boolean;
+}> = ({ lam1, lam2, unstable }) => (
+  <div className="card">
+    <div className="card-title">
+      <span>Jacobian Spectrum |lambda_1| vs |lambda_2|</span>
+      <span className={`badge ${unstable ? "err" : "pass"}`}>{unstable ? "|lambda_1| > 1.0 UNSTABLE" : "STABLE"}</span>
+    </div>
+    <svg viewBox="0 0 360 120" style={{ width: "100%", height: 120 }}>
+      <line x1={32} x2={347} y1={25} y2={25} stroke="var(--err)" strokeDasharray="4 2" />
+      <text x={345} y={21} fontSize="8" fill="var(--err)" textAnchor="end">|lambda|=1.0</text>
+      {lam1.map((l1, i) => {
+        const x = 36 + (i / Math.max(lam1.length - 1, 1)) * 305;
+        const y1 = 105 - Math.min(1.2, l1) * 80;
+        const y2 = 105 - Math.min(1.2, lam2[i] ?? 0) * 80;
+        return (
+          <g key={i}>
+            <circle cx={x} cy={y1} r={3} fill={l1 > 1.0 ? "var(--err)" : "var(--accent)"}>
+              <title>{`State ${i}: |lam1|=${l1.toFixed(4)}`}</title>
+            </circle>
+            <circle cx={x} cy={y2} r={2.5} fill="var(--pass)">
+              <title>{`State ${i}: |lam2|=${(lam2[i] ?? 0).toFixed(4)}`}</title>
+            </circle>
+          </g>
+        );
+      })}
+    </svg>
+  </div>
+);
+
+export const ActivityHeatmap: React.FC<{
+  title: string;
+  matrix: number[][]; // steps x neurons
+  epistemicTag: string;
+}> = ({ title, matrix, epistemicTag }) => {
+  const maxV = Math.max(...matrix.flat(), 1e-6);
+  const steps = matrix.length;
+  const cols = matrix[0]?.length ?? 0;
+  return (
+    <div className="card">
+      <div className="card-title">
+        <span>{title} ({steps} steps x {cols} EPG)</span>
+        <span className="badge pass">{epistemicTag} · SIMULATED</span>
+      </div>
+      <svg viewBox="0 0 360 90" style={{ width: "100%", height: 90 }}>
+        {matrix.map((row, t) =>
+          row.slice(0, 48).map((val, j) => {
+            const norm = val / maxV;
+            const x = (t / Math.max(steps, 1)) * 360;
+            const y = (j / Math.max(Math.min(cols, 48), 1)) * 90;
+            return (
+              <rect
+                key={`${t}-${j}`}
+                x={x}
+                y={y}
+                width={Math.max(1, 360 / steps)}
+                height={Math.max(1, 90 / Math.min(cols, 48))}
+                fill={`rgb(${Math.round(68 + norm * 185)}, ${Math.round(1 + norm * 220)}, ${Math.round(84 + (1 - norm) * 90)})`}
+              />
+            );
+          }),
+        )}
+      </svg>
+    </div>
+  );
+};

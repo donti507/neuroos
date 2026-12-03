@@ -50,6 +50,7 @@ class TwinRequest(StrictModel):
     scale: float = Field(1.0, gt=0.0, le=5.0)
     use_sparse: bool = True
     device: DeviceChoice = "auto"
+    include_trajectory: bool = False
 
 
 class TwinResponse(BaseModel):
@@ -64,6 +65,8 @@ class TwinResponse(BaseModel):
     epistemic_tag: str
     validation_tier: ValidationTier = "validated_parity"
     is_validated_capability: bool = True
+    is_simulated_activity: bool = True
+    trajectory: dict[str, Any] | None = None
     cache_hit: bool = False
     provenance: dict[str, Any]
 
@@ -73,6 +76,7 @@ class TrustRequest(StrictModel):
     target: str = Field(..., min_length=1)
     s: float = Field(0.02, gt=0.0, le=1.0)
     seed: int = Field(0, ge=0)
+    include_diagnostics: bool = False
 
 
 class TrustResponse(BaseModel):
@@ -82,6 +86,7 @@ class TrustResponse(BaseModel):
     h1_valid: bool
     m1_z_theta_mean: float
     m5_regimes: list[str]
+    diagnostics: dict[str, Any] | None = None
     epistemic_tag: str = "EXPLORATORY"
     validation_tier: ValidationTier = "exploratory"
     is_validated_capability: bool = False
@@ -114,6 +119,7 @@ class CausalResponse(BaseModel):
     excess_error_40_vs_random: float | None = None
     pre_geometry: dict[str, Any]
     post_geometry: dict[str, Any]
+    silenced_indices: list[int] | None = None
     epistemic_tag: str = "IN_SILICO_CAUSAL"
     validation_tier: ValidationTier = "in_silico_causal"
     is_validated_capability: bool = False

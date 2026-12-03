@@ -221,6 +221,37 @@ def create_app(
             )
         )
         g = backend._load_graph(req.version)
+        trajectory: dict[str, Any] | None = None
+        if req.include_trajectory:
+            import numpy as np
+            from neuroos.twin.simulator import simulate_hold, transplant_params, wrap_angle
+            g_run = g
+            params = backend._load_params(req.version, req.seed, req.noise_level)
+            if req.target_version and req.target_version != req.version:
+                g_run = backend._load_graph(req.target_version)
+                m = backend.adapter.load_transplant_map(req.version, req.target_version)
+                params = transplant_params(params, m)
+            headings = np.linspace(-np.pi, np.pi, req.n_headings, endpoint=False)
+            sim_full = simulate_hold(
+                g_run.signed_normalized_matrix(),
+                g_run.family_masks(),
+                params,
+                headings,
+                steps=req.steps,
+                scale=req.scale,
+                use_sparse=req.use_sparse,
+            )
+            err_mat = np.degrees(np.abs(wrap_angle(sim_full.decoded_theta - headings[:, None])))
+            # Per-step mean error (deg) and mean EPG activity (trials x steps -> mean across trials or first heading)
+            trajectory = {
+                "headings_deg": np.degrees(headings).tolist(),
+                "error_trace_deg": np.mean(err_mat, axis=0).tolist(),
+                "amp_ratio_mean": np.mean(sim_full.bump_amplitude_ratio, axis=0).tolist(),
+                "decoded_final_deg": np.degrees(sim_full.decoded_theta[:, -1]).tolist(),
+                "epg_activity_trial0": sim_full.epg_activity[0].tolist(),
+                "is_simulated_activity": True,
+            }
+
         resp = TwinResponse(
             version=req.version,
             target_version=req.target_version,
@@ -231,6 +262,7 @@ def create_app(
             readout_amp_ratio_flag_fraction=sim["readout_amp_ratio_flag_fraction"],
             device_used=dev,
             epistemic_tag=sim["epistemic_tag"],
+            trajectory=trajectory,
             provenance=_make_provenance(
                 "neuroos.twin", EpistemicStatus.ESTABLISHED_V2, {"graph_sha": g.checksum}, payload, sim, repo_root
             ),
@@ -253,6 +285,56 @@ def create_app(
         out = backend.run_trust(req.source, req.target, s=req.s, seed=req.seed)
         g_s = backend._load_graph(req.source)
         g_t = backend._load_graph(req.target)
+        diagnostics: dict[str, Any] | None = None
+        if req.include_diagnostics:
+            import numpy as np
+            from neuroos.trust.exploratory_extensions import m1_finite_time_growth, m5_mode_resolved_drift, non_normal_diagnostics
+            from neuroos.trust.slow_subspace import jacobian_spectrum, predict_slow_subspace_drift
+            from neuroos.twin.simulator import settle_ring
+
+            p = backend._load_params(req.source, req.seed, 0.0)
+            idx_rev = backend.adapter.load_target_in_source_order(req.source, req.target)
+            W_base = g_s.signed_normalized_matrix() * np.exp(p.g)[:, None]
+            W_tgt = g_t.signed_normalized_matrix()[np.ix_(idx_rev, idx_rev)] * np.exp(p.g)[:, None]
+            W_pert = W_base + req.s * (W_tgt - W_base)
+            ring, theta, _ = settle_ring(W_base, g_s.family_masks(), p, n_headings=16)
+            spec = jacobian_spectrum(ring, W_pert, stride=2)
+            h1 = predict_slow_subspace_drift(ring, theta, W_base, W_pert, g_s.family_masks()["EPG"], p.R, p.r)
+            m1 = m1_finite_time_growth(ring, W_base, W_pert, horizon_steps=200)
+            m5 = m5_mode_resolved_drift(ring, theta, W_base, W_pert, g_s.family_masks()["EPG"], p.R, p.r)
+            j0 = 0.5 * np.eye(g_s.n_neurons) + 0.5 * (ring[0] > 0)[:, None] * W_pert
+            nn = non_normal_diagnostics(j0, max_steps=12)
+
+            # 6x6 family delta matrix (W_tgt - W_base)
+            fams = ["EPG", "PEN_a", "PEN_b", "PEG", "Delta7", "ER"]
+            types_s = g_s.neurons["type"].astype(str)
+            masks_f = {f: types_s.str.startswith(f).to_numpy() for f in fams}
+            delta_w = W_tgt - W_base
+            delta_mat = [[float(delta_w[np.ix_(masks_f[fa], masks_f[fb])].sum()) for fb in fams] for fa in fams]
+
+            diagnostics = {
+                "spectrum": {
+                    "lam1": spec["lam1"],
+                    "lam2": spec["lam2"],
+                    "lam1_max": spec["lam1_max"],
+                    "frac_unstable": spec["frac_unstable"],
+                    "unstable_amplitude": spec["unstable_amplitude"],
+                    "lam1_per_state": spec["lam1_per_state"].tolist(),
+                    "lam2_per_state": spec["lam2_per_state"].tolist(),
+                },
+                "h1": {
+                    "valid_fraction": h1["valid_fraction"],
+                    "rho_max": h1["rho_max"],
+                    "max_condition_number": h1["max_condition_number"],
+                },
+                "m1": {"z_theta": m1["z_theta"].tolist(), "delta_rho_theta": m1["delta_rho_theta"].tolist()},
+                "m5": {"effective_speed": m5["effective_speed"].tolist(), "large_angle_warning": m5["large_angle_warning"]},
+                "non_normal": {"henrici_relative": nn["henrici_relative"], "transient_amp_max": nn["transient_amp_max"]},
+                "family_labels": fams,
+                "family_delta_matrix": delta_mat,
+                "same_fly": g_s.fly_id == g_t.fly_id,
+            }
+
         resp = TrustResponse(
             source=req.source,
             target=req.target,
@@ -260,6 +342,7 @@ def create_app(
             h1_valid=out["h1_valid"],
             m1_z_theta_mean=out["m1_z_theta_mean"],
             m5_regimes=out["m5_regimes"],
+            diagnostics=diagnostics,
             provenance=_make_provenance(
                 "neuroos.trust",
                 EpistemicStatus.EXPLORATORY,
@@ -305,6 +388,7 @@ def create_app(
             excess_error_40_vs_random=out["excess_error_40_vs_random"],
             pre_geometry=out["pre_geometry"],
             post_geometry=out["post_geometry"],
+            silenced_indices=out["silenced_indices"],
             disclaimer=out["disclaimer"],
             provenance=_make_provenance(
                 "neuroos.causal",
@@ -408,6 +492,58 @@ def create_app(
         if rec is None:
             raise KeyError(f"Job not found: {job_id}")
         return rec
+
+    @v1.delete("/jobs/{job_id}", response_model=JobStatusResponse, tags=["Jobs"])
+    def cancel_job(job_id: str) -> dict[str, Any]:
+        rec = jobs.cancel(job_id)
+        if rec is None:
+            raise KeyError(f"Job not found: {job_id}")
+        return rec
+
+    @v1.post("/proof/verify-fd", tags=["NeuroProof"])
+    def proof_verify_fd(req: dict[str, Any]) -> dict[str, Any]:
+        from neuroos.proof.prioritizer import verify_sensitivity_nonlinear_fd
+        version = str(req.get("version", "fafb"))
+        edges = [tuple(map(int, pair)) for pair in req.get("edge_pairs", [])]
+        if not edges:
+            raise ValueError("edge_pairs must be a non-empty list of [pre_idx, post_idx]")
+        g = backend._load_graph(version)
+        p = backend._load_params(version, seed=int(req.get("seed", 0)), noise_level=0.0)
+        rows = verify_sensitivity_nonlinear_fd(g, p, edges, n_headings=16)
+        return {"version": version, "results": rows, "epistemic_tag": EpistemicStatus.EXPLORATORY.value}
+
+    @v1.post("/experiment/stats", tags=["NeuroExperiment"])
+    def experiment_stats(req: dict[str, Any]) -> dict[str, Any]:
+        import numpy as np
+        from neuroos.experiment.design import exact_fly_sign_flip, tost_equivalence_ci
+        effects = np.asarray(req.get("fly_effects", []), dtype=np.float64)
+        diffs = np.asarray(req.get("tost_diffs", []), dtype=np.float64)
+        margin = float(req.get("margin", 15.0))
+        out: dict[str, Any] = {"epistemic_tag": EpistemicStatus.V3_AUDIT.value}
+        if len(effects) > 0:
+            out["sign_flip"] = exact_fly_sign_flip(effects)
+        if len(diffs) >= 3:
+            out["tost"] = tost_equivalence_ci(diffs, margin=margin)
+        return out
+
+    @v1.get("/reproduce/export-script", tags=["NeuroReproduce"])
+    def export_reproduce_script(version: str = "fafb", steps: int = 40, seed: int = 0) -> Response:
+        script = (
+            "from neuroos.api.contracts import NeuroOSBackend, SimulationRequest\n\n"
+            "backend = NeuroOSBackend('references')\n"
+            f"res = backend.run_twin(SimulationRequest(version={version!r}, steps={steps}, seed={seed}))\n"
+            "print('error_40:', res['error_40'], 'bump_lost:', res['bump_lost_fraction'])\n"
+        )
+        return Response(content=script, media_type="text/x-python")
+
+    @v1.get("/anatomy/mesh/{version}/{region_code}", tags=["Anatomy"])
+    def anatomy_mesh(version: str, region_code: str) -> dict[str, Any]:
+        g = backend._load_graph(version)
+        cov = get_dataset_coverage(version, g, ref_path)
+        raise NotImplementedError(
+            f"Surface mesh for {version}/{region_code} ({cov['coordinate_space']}) is not archived locally "
+            "and requires an external Virtual Fly Brain (FBbt) / CAVE mesh adapter."
+        )
 
     # --- Phase 5B: Anatomical Engine Endpoints ---
     @v1.get("/anatomy/coverage/{version}", tags=["Anatomy"])
