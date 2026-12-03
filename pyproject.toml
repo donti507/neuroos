@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "neuroos"
+version = "0.1.0"
+description = "NeuroOS: Integrated scientific research platform for connectome-constrained circuit modelling, uncertainty quantification, causal probing, proofreading prioritization, and reproducible neuroscience."
+readme = "AGENTS.md"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.12",
+    "pandas>=2.1",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "pydantic>=2.9",
+]
+
+[project.optional-dependencies]
+torch = ["torch>=2.1"]
+topology = ["ripser>=0.6"]
+nwb = ["pynwb>=2.6", "dandi>=0.60"]
+dev = ["pytest>=8.0", "ruff>=0.4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-v"
