@@ -6,8 +6,20 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from fastapi import APIRouter, FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, FastAPI, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+
+from neuroos.anatomy import (
+    get_anatomy_provenance,
+    get_ctsk_path,
+    get_dataset_coverage,
+    get_neuron_metadata,
+    get_region_hierarchy,
+    load_anatomy_manifest,
+    parse_ctsk_bundle,
+)
 
 from neuroos.api.contracts import NeuroOSBackend, SimulationRequest
 from neuroos.api.jobs import JobManager, ResultCache, resolve_device
@@ -79,6 +91,7 @@ def create_app(
         openapi_tags=[
             {"name": "Health", "description": "Service health and compute device status"},
             {"name": "Datasets", "description": "Connectome dataset registry and metadata"},
+            {"name": "Anatomy", "description": "Anatomical coverage, FBbt regions, CTSK0001 binary geometry, and provenance"},
             {"name": "NeuroTwin", "description": "Circuit simulation and parameter transplant"},
             {"name": "NeuroTrust", "description": "Distance decomposition and exploratory drift predictors"},
             {"name": "NeuroCausal", "description": "In-silico causal ablations (not biological causality)"},
@@ -90,6 +103,14 @@ def create_app(
     )
 
     # Structured scientific error handlers
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://127.0.0.1:5173", "http://localhost:5173", "http://127.0.0.1:4173", "http://localhost:4173"],
+        allow_methods=["*"],
+        allow_headers=["*"],
+        expose_headers=["X-CTSK-SHA256", "X-CTSK-LOD", "X-CTSK-Segments"],
+    )
+
     @app.exception_handler(ParityError)
     async def _parity_err(_: Request, exc: ParityError) -> JSONResponse:
         return JSONResponse(
@@ -388,7 +409,83 @@ def create_app(
             raise KeyError(f"Job not found: {job_id}")
         return rec
 
+    # --- Phase 5B: Anatomical Engine Endpoints ---
+    @v1.get("/anatomy/coverage/{version}", tags=["Anatomy"])
+    def anatomy_coverage(version: str) -> dict[str, Any]:
+        g = backend._load_graph(version)
+        return get_dataset_coverage(version, g, ref_path)
+
+    @v1.get("/anatomy/regions/{version}", tags=["Anatomy"])
+    def anatomy_regions(version: str) -> dict[str, Any]:
+        g = backend._load_graph(version)
+        return get_region_hierarchy(version, g)
+
+    @v1.get("/anatomy/neurons/{version}", tags=["Anatomy"])
+    def anatomy_neurons(version: str) -> dict[str, Any]:
+        g = backend._load_graph(version)
+        return get_neuron_metadata(version, g, ref_path)
+
+    @v1.get("/anatomy/manifest/{version}", tags=["Anatomy"])
+    def anatomy_manifest(version: str) -> dict[str, Any]:
+        g = backend._load_graph(version)
+        cov = get_dataset_coverage(version, g, ref_path)
+        if not cov["has_skeletons"]:
+            raise NotImplementedError(f"No archived 3D skeleton manifest for {version}; external adapter required.")
+        return load_anatomy_manifest(ref_path)
+
+    @v1.get("/anatomy/geometry/{version}", tags=["Anatomy"])
+    def anatomy_geometry(version: str, lod: str = Query("full", pattern="^(full|overview)$")) -> Response:
+        g = backend._load_graph(version)
+        cov = get_dataset_coverage(version, g, ref_path)
+        if not cov["has_skeletons"]:
+            raise NotImplementedError(
+                f"No archived CTSK0001 geometry for {version} ({cov['coordinate_space']}); "
+                "never substitute another animal's morphology."
+            )
+        ctsk_path = get_ctsk_path(ref_path, lod=lod)
+        raw = ctsk_path.read_bytes()
+        parsed = parse_ctsk_bundle(raw, expected_neurons=433)
+        return Response(
+            content=raw,
+            media_type="application/octet-stream",
+            headers={
+                "X-CTSK-SHA256": parsed["sha256"],
+                "X-CTSK-LOD": lod,
+                "X-CTSK-Segments": str(parsed["total_segments"]),
+            },
+        )
+
+    @v1.get("/anatomy/synapses/{version}", tags=["Anatomy"])
+    def anatomy_synapses(version: str) -> dict[str, Any]:
+        g = backend._load_graph(version)
+        cov = get_dataset_coverage(version, g, ref_path)
+        raise NotImplementedError(
+            f"3D pre/post synapse coordinates for {version} ({cov['coordinate_space']}) "
+            "are not archived locally and require an external CAVE/neuPrint adapter."
+        )
+
+    @v1.get("/anatomy/provenance/{version}", tags=["Anatomy"])
+    def anatomy_provenance(version: str) -> dict[str, Any]:
+        g = backend._load_graph(version)
+        return get_anatomy_provenance(version, g, ref_path)
+
     app.include_router(v1)
+    frontend_dir = repo_root / "frontend"
+    if (frontend_dir / "dist").exists():
+        @app.get("/anatomy", include_in_schema=False)
+        @app.get("/anatomy/", include_in_schema=False)
+        def anatomy_ui() -> FileResponse:
+            return FileResponse(frontend_dir / "index.html")
+
+        @app.get("/anatomy/style.css", include_in_schema=False)
+        def anatomy_css() -> FileResponse:
+            return FileResponse(frontend_dir / "src" / "style.css")
+
+        app.mount("/anatomy/dist", StaticFiles(directory=str(frontend_dir / "dist")), name="anatomy_dist")
+        three_dir = frontend_dir / "node_modules" / "three"
+        if three_dir.exists():
+            app.mount("/anatomy/vendor", StaticFiles(directory=str(three_dir)), name="anatomy_vendor")
+
     app.state.neuroos_jobs = jobs
     app.state.neuroos_cache = cache
     return app

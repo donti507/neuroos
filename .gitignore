@@ -7,6 +7,7 @@ dist/
 build/
 .venv/
 venv/
+frontend/node_modules/
 
 # Test & runtime caches
 .pytest_cache/
