@@ -1,0 +1,26 @@
+{
+  "parity_46_passed": true,
+  "parity_max_abs_diff_deg": 0.0004824224993278392,
+  "c1_all_12_ok": true,
+  "wrap_angle_max_err_rad": 0.0,
+  "jacobian_lam1_prod_state0": 1.0008461250749197,
+  "jacobian_lam1_fd_2step_state0": 0.9691099846946659,
+  "jacobian_lam1_diff": 0.03173614038025374,
+  "h1_tight_raises_ParityError": true,
+  "h2_invalid_alt_raises_ValueError": true,
+  "tost_n4_boundary_type1_error_2000_trials": 0.0475,
+  "holm_bonferroni_expected": [
+    0.04,
+    0.09,
+    0.09,
+    0.2
+  ],
+  "holm_bonferroni_actual": [
+    0.04,
+    0.09,
+    0.09,
+    0.2
+  ],
+  "holm_bonferroni_exact": true,
+  "h7_confirmatory_on_invalid_blocked": true
+}

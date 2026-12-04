@@ -1,0 +1,11 @@
+# Scientific Findings and Defect Registry (Phase 6A)
+
+| ID | Severity | Component & Location | Explanation & Observed Evidence | Recommended Remediation |
+| --- | --- | --- | --- | --- |
+| **P6A-F01** | **MEDIUM** | `src/neuroos/trust/slow_subspace.py` (`jacobian_spectrum`), `biophys/engine.py:245` | `jacobian_spectrum` evaluates 1-microstep Jacobian (`1.000846`) vs 2-microstep FD (`0.969110`, diff `0.0317`); `v_traces_mv` rounds to 4 decimals (`4.7e-5 mV` floor). | Document 1-microstep convention or expose 2-microstep composite Jacobian; keep full-precision option in `v_traces_mv`. |
+| **P6A-F02** | **HIGH** | `src/neuroos/biophys/`, `src/neuroos/multispecies/simulation.py` | Biophysical & gap-junction models use generic textbook parameters (`BIOLOGICALLY_UNVALIDATED`). | Calibrate against DANDI NWB / Allen Cell Types patch-clamp recordings in Phase 6B/research phase. |
+| **P6A-F03** | **HIGH** | `src/neuroos/multispecies/adapters.py` | *C. elegans*, Zebrafish, Mouse, Human raw volumes uncached (`BLOCKED_BY_MISSING_EVIDENCE`); `138,822` FAFB neurons lack local adjacency. | Cache OpenWorm *C. elegans* & ZBB/MICrONS subsets via offline/trusted transfer. |
+| **P6A-F04** | **HIGH** | `references/chessfly/new_study/results_v3/` (`confirm_h1_h3_summary.txt`, `confirm_h2_summary.txt`) | Preregistration v2 `H2` ($\rho=0.125$, $p=0.783$) and `H3` ($\text{AUC}=0.675$) failed; $K=4$ archived flies limits permutation power. | Requires new biological/connectome data ($K \ge 8$) and Preregistration v3 execution. |
+| **P6A-F05** | **MEDIUM** | `src/neuroos/compute/distributed_ddp.py`, environment | `gloo` emits Windows IPv6 socket retry (`10049`) before IPv4 fallback; `pip-audit`/`coverage`/`mutmut` absent. | Set `GLOO_SOCKET_IFNAME` / IPv4 bind cleanly; install `pip-audit` & `pytest-cov` in CI. |
+| **P6A-F06** | **MEDIUM** | `tests/` vs `neuroos.ai.evidence.holm_bonferroni` | AST mutation probe killed `1/2` (`50%`) mutants on `holm_bonferroni`. | Add boundary-value & operator-mutation assertions in Phase 6B. |
+| **P6A-F07** | **MEDIUM** | `Dockerfile`, `compute/hpc_cloud.py`, `lab/db_oidc.py` | Docker proxy CA (`x509`), remote SLURM/Cloud, PostgreSQL, and institutional SSO externally unverified. | Provision proxy CA in Docker VM and run authorized external integration tests. |

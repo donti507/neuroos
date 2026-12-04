@@ -1,0 +1,115 @@
+{
+  "rc_convergence": [
+    {
+      "dt_ms": 2.0,
+      "solver": "euler",
+      "v_sim_mv": -56.2158,
+      "v_exact_mv": -56.353353,
+      "abs_err_mv": 0.1375528323661257
+    },
+    {
+      "dt_ms": 2.0,
+      "solver": "exp_euler",
+      "v_sim_mv": -56.3534,
+      "v_exact_mv": -56.353353,
+      "abs_err_mv": 4.716763387335732e-05
+    },
+    {
+      "dt_ms": 1.0,
+      "solver": "euler",
+      "v_sim_mv": -56.2851,
+      "v_exact_mv": -56.353353,
+      "abs_err_mv": 0.06825283236612734
+    },
+    {
+      "dt_ms": 1.0,
+      "solver": "exp_euler",
+      "v_sim_mv": -56.3534,
+      "v_exact_mv": -56.353353,
+      "abs_err_mv": 4.716763387335732e-05
+    },
+    {
+      "dt_ms": 0.5,
+      "solver": "euler",
+      "v_sim_mv": -56.3194,
+      "v_exact_mv": -56.353353,
+      "abs_err_mv": 0.03395283236612556
+    },
+    {
+      "dt_ms": 0.5,
+      "solver": "exp_euler",
+      "v_sim_mv": -56.3534,
+      "v_exact_mv": -56.353353,
+      "abs_err_mv": 4.716763387335732e-05
+    },
+    {
+      "dt_ms": 0.25,
+      "solver": "euler",
+      "v_sim_mv": -56.3364,
+      "v_exact_mv": -56.353353,
+      "abs_err_mv": 0.016952832366129655
+    },
+    {
+      "dt_ms": 0.25,
+      "solver": "exp_euler",
+      "v_sim_mv": -56.3534,
+      "v_exact_mv": -56.353353,
+      "abs_err_mv": 4.716763387335732e-05
+    }
+  ],
+  "lif_analytical_hz": 33.6407,
+  "lif_sim_hz": 33.0,
+  "lif_rel_err": 0.019,
+  "hh_unstable_guarded": true,
+  "hh_rk4_mean_hz": 80.0,
+  "f32_vs_f64_max_rate_diff_hz": 0.0,
+  "cuda_scaling": [
+    {
+      "n_neurons": 1000,
+      "phase": "cold",
+      "wall_ms": 1537.641,
+      "vram_mb": 0.227
+    },
+    {
+      "n_neurons": 1000,
+      "phase": "warm_5_repeats",
+      "median_ms": 50.69,
+      "mean_ms": 51.006,
+      "std_ms": 2.093,
+      "vram_mb": 0.227
+    },
+    {
+      "n_neurons": 10000,
+      "phase": "warm_5_repeats",
+      "median_ms": 44.525,
+      "mean_ms": 45.784,
+      "std_ms": 2.32,
+      "vram_mb": 2.264
+    },
+    {
+      "n_neurons": 50000,
+      "phase": "warm_5_repeats",
+      "median_ms": 57.885,
+      "mean_ms": 57.26,
+      "std_ms": 1.733,
+      "vram_mb": 11.303
+    },
+    {
+      "n_neurons": 139255,
+      "phase": "warm_5_repeats",
+      "median_ms": 68.835,
+      "mean_ms": 68.919,
+      "std_ms": 2.152,
+      "vram_mb": 32.352
+    },
+    {
+      "n_neurons": 250000,
+      "phase": "warm_5_repeats",
+      "median_ms": 109.784,
+      "mean_ms": 119.154,
+      "std_ms": 31.519,
+      "vram_mb": 57.435
+    }
+  ],
+  "ddp_gloo_exact_equivalence": true
+}

@@ -1,0 +1,34 @@
+{
+  "wb_stats": {
+    "dataset": "fafb_v783_whole_brain",
+    "source": "Zenodo 10676866 (CC BY 4.0) + FlyWire v783",
+    "total_proofread_neurons": 139255,
+    "simulation_supported_neurons": 433,
+    "anatomically_explorable_only": 138822,
+    "neuropils_indexed": 79,
+    "db_bytes": 14340096
+  },
+  "unavailable_species_guards": {
+    "celegans_cook2019_hermaphrodite": "FileNotFoundError_ENFORCED",
+    "zebrafish_zbrain_6dpf": "FileNotFoundError_ENFORCED",
+    "mouse_microns_minnie65": "FileNotFoundError_ENFORCED",
+    "human_h01_temporal_cortex": "FileNotFoundError_ENFORCED"
+  },
+  "ai_confirmatory_eligible_on_insilico": false,
+  "ai_overgeneralization_blocked": true,
+  "ai_optimizer_proxy_action": "REJECT_LOW_FIDELITY_PROXY_USE_DIRECT_HIGH_FIDELITY",
+  "cross_org_vault_blocked": true,
+  "api_health_status": "ok",
+  "ast_mutation": {
+    "target": "neuroos.ai.evidence.holm_bonferroni",
+    "mutants_tested": 2,
+    "mutants_killed": 1,
+    "kill_rate": 0.5
+  },
+  "trace_coverage": {
+    "module": "src/neuroos/twin/simulator.py",
+    "lines_executed_under_parity": 71,
+    "approx_nonempty_lines": 347,
+    "note": "Parity gate exercises simulate_hold & decode_heading; refit_cell_type_gains & settle_ring are covered by separate tests."
+  }
+}
