@@ -29,6 +29,17 @@ from neuroos.ai import (
     run_budget_optimization,
 )
 from neuroos.ai.neuropredict import train_and_evaluate_predictor
+from neuroos.ai.comparative_ai import run_comparative_ai_query
+from neuroos.multispecies import (
+    SPECIES_SIM_PRESETS,
+    analyze_circuit_similarity,
+    compare_connectomes,
+    compute_network_metrics,
+    get_multispecies_capability_matrix,
+    list_registered_datasets,
+    load_species_dataset,
+    run_multispecies_simulation,
+)
 from neuroos.anatomy import (
     get_anatomy_provenance,
     get_ctsk_path,
@@ -1071,6 +1082,84 @@ def create_app(
     def anatomy_provenance(version: str) -> dict[str, Any]:
         g = backend._load_graph(version)
         return get_anatomy_provenance(version, g, ref_path)
+
+    # --- Phase 5I Multi-Species & Comparative Connectomics ---
+    @v1.get("/multispecies/datasets", tags=["MultiSpecies"])
+    def multispecies_datasets() -> list[dict[str, Any]]:
+        return list_registered_datasets()
+
+    @v1.get("/multispecies/capabilities", tags=["MultiSpecies"])
+    def multispecies_capabilities() -> list[dict[str, Any]]:
+        return get_multispecies_capability_matrix()
+
+    @v1.get("/multispecies/presets", tags=["MultiSpecies"])
+    def multispecies_presets() -> dict[str, Any]:
+        return SPECIES_SIM_PRESETS
+
+    @v1.get("/multispecies/datasets/{dataset_id}/summary", tags=["MultiSpecies"])
+    def multispecies_dataset_summary(
+        dataset_id: str,
+        max_nodes: int | None = Query(None, ge=1, le=10000),
+    ) -> dict[str, Any]:
+        uc = load_species_dataset(
+            dataset_id,
+            references_dir=ref_path,
+            species_data_root=repo_root / "data" / "species",
+            max_nodes=max_nodes,
+        )
+        summary = uc.to_json_summary()
+        summary["metrics"] = compute_network_metrics(uc, n_null_models=2, seed=0)
+        return summary
+
+    @v1.post("/multispecies/compare", tags=["MultiSpecies"])
+    def multispecies_compare(payload: dict[str, Any]) -> dict[str, Any]:
+        dataset_ids = [str(x) for x in payload.get("dataset_ids", ["fafb", "mcns"])]
+        allow_cross_modality = bool(payload.get("allow_cross_modality", False))
+        graphs = [
+            load_species_dataset(
+                ds_id,
+                references_dir=ref_path,
+                species_data_root=repo_root / "data" / "species",
+            )
+            for ds_id in dataset_ids
+        ]
+        return compare_connectomes(graphs, allow_cross_modality=allow_cross_modality)
+
+    @v1.post("/multispecies/analogy", tags=["MultiSpecies"])
+    def multispecies_analogy(payload: dict[str, Any]) -> dict[str, Any]:
+        ds_a = str(payload.get("dataset_a", "fafb"))
+        ds_b = str(payload.get("dataset_b", "mcns"))
+        role = str(payload.get("circuit_role", "navigation"))
+        g_a = load_species_dataset(ds_a, references_dir=ref_path, species_data_root=repo_root / "data" / "species")
+        g_b = load_species_dataset(ds_b, references_dir=ref_path, species_data_root=repo_root / "data" / "species")
+        return analyze_circuit_similarity(g_a, g_b, circuit_role=role)
+
+    @v1.post("/multispecies/simulate", tags=["MultiSpecies"])
+    def multispecies_simulate(payload: dict[str, Any]) -> dict[str, Any]:
+        dataset_id = str(payload.get("dataset_id", "fafb"))
+        uc = load_species_dataset(
+            dataset_id,
+            references_dir=ref_path,
+            species_data_root=repo_root / "data" / "species",
+        )
+        return run_multispecies_simulation(
+            uc,
+            duration_ms=float(payload.get("duration_ms", 100.0)),
+            dt_ms=float(payload.get("dt_ms", 0.5)),
+            gap_junction_conductance=payload.get("gap_junction_conductance"),
+            stimulus_amplitude_na=float(payload.get("stimulus_amplitude_na", 0.8)),
+            ablation_indices=payload.get("ablation_indices"),
+            species_preset=payload.get("species_preset"),
+            seed=int(payload.get("seed", 0)),
+        )
+
+    @v1.post("/multispecies/ai-query", tags=["MultiSpecies"])
+    def multispecies_ai_query(payload: dict[str, Any]) -> dict[str, Any]:
+        return run_comparative_ai_query(
+            query=str(payload.get("query", "")),
+            dataset_ids=[str(x) for x in payload.get("dataset_ids", ["fafb", "mcns"])],
+            target_species=payload.get("target_species"),
+        )
 
     app.include_router(v1)
     frontend_dir = repo_root / "frontend"

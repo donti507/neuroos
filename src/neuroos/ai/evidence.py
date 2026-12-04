@@ -78,3 +78,36 @@ def evaluate_scientific_reliability(
         "promotion_blockers": blockers,
         "phase3_audit_reminder": "Preregistration v2 H2 & H3 failed confirmatory criteria; keep exploratory findings clearly separated.",
     }
+
+
+def detect_cross_species_overgeneralization(
+    *,
+    claim: str,
+    source_species: str,
+    target_species: str | None = None,
+    cross_species_validated: bool = False,
+) -> dict[str, Any]:
+    """Detect inappropriate extrapolation of invertebrate/regional findings to other species."""
+    text = claim.lower()
+    invertebrate = any(s in source_species.lower() for s in ("drosophila", "elegans", "worm", "fly"))
+    mentions_vertebrate_or_human = any(
+        kw in text for kw in ("human", "mammalian", "vertebrate", "mouse", "patient", "clinical", "universal across all brains")
+    ) or (target_species is not None and any(s in target_species.lower() for s in ("homo", "mus", "danio", "human", "mouse", "zebrafish")))
+
+    flagged = bool(invertebrate and mentions_vertebrate_or_human and not cross_species_validated)
+    reasons: list[str] = []
+    if flagged:
+        reasons.append(
+            f"Claim extrapolates findings from {source_species} to vertebrate/human context without cross-species validation."
+        )
+    if "whole-brain" in text and any(s in source_species.lower() for s in ("homo", "mus", "human", "mouse")):
+        flagged = True
+        reasons.append("Partial cortical volumes (H01, MICrONS) must NEVER be described as whole-brain connectomes.")
+
+    return {
+        "claim": claim,
+        "source_species": source_species,
+        "target_species": target_species,
+        "overgeneralization_detected": flagged,
+        "reasons": reasons,
+    }

@@ -63,11 +63,19 @@ def run_budget_optimization(
     high_f = [_eval(float(a), 100.0) for a in probe_amps]
     rho, _ = stats.spearmanr(low_f, high_f)
 
+    rho_val = float(np.nan_to_num(rho, nan=0.0))
+    proxy_reliable = rho_val >= 0.5
+
     return {
         "target_rate_hz": target_rate_hz,
         "budget_evals": budget_evals,
         "random_search_best": {"amplitude_na": round(float(rand_amps[best_rand_idx]), 4), "loss_hz": round(float(rand_losses[best_rand_idx]), 4)},
         "gp_guided_best": {"amplitude_na": round(float(gp_X[best_gp_idx, 0]), 4), "loss_hz": round(float(gp_y[best_gp_idx]), 4)},
-        "low_vs_high_fidelity_spearman": round(float(np.nan_to_num(rho, nan=0.0)), 4),
-        "proxy_warning": "Low-fidelity 20 ms proxy can misrank boundary spikes; always verify final candidates at full duration.",
+        "low_vs_high_fidelity_spearman": round(rho_val, 4),
+        "proxy_reliable": proxy_reliable,
+        "proxy_action": "ALLOW_MULTI_FIDELITY" if proxy_reliable else "REJECT_LOW_FIDELITY_PROXY_USE_DIRECT_HIGH_FIDELITY",
+        "proxy_warning": (
+            "Low-fidelity 20 ms proxy has quantized boundary-spike aliasing (1 spike = 50 Hz); "
+            + ("proxy rank correlation acceptable." if proxy_reliable else "proxy rejected—using direct 100 ms evaluations.")
+        ),
     }

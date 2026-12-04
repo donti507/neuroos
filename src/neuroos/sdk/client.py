@@ -300,3 +300,28 @@ class NeuroOSClient:
 
     def ai_schedule(self, **kwargs: Any) -> dict[str, Any]:
         return self._req("POST", "/api/v1/ai/schedule", json=kwargs)
+
+    def multispecies_datasets(self) -> list[dict[str, Any]]:
+        return self._req("GET", "/api/v1/multispecies/datasets")
+
+    def multispecies_capabilities(self) -> list[dict[str, Any]]:
+        return self._req("GET", "/api/v1/multispecies/capabilities")
+
+    def multispecies_summary(self, dataset_id: str, *, max_nodes: int | None = None) -> dict[str, Any]:
+        params = {"max_nodes": max_nodes} if max_nodes is not None else None
+        return self._req("GET", f"/api/v1/multispecies/datasets/{dataset_id}/summary", params=params)
+
+    def multispecies_compare(self, dataset_ids: list[str], *, allow_cross_modality: bool = False) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/multispecies/compare", json={"dataset_ids": dataset_ids, "allow_cross_modality": allow_cross_modality})
+
+    def multispecies_analogy(self, dataset_a: str, dataset_b: str, *, circuit_role: str = "navigation") -> dict[str, Any]:
+        return self._req("POST", "/api/v1/multispecies/analogy", json={"dataset_a": dataset_a, "dataset_b": dataset_b, "circuit_role": circuit_role})
+
+    def multispecies_simulate(self, dataset_id: str, **kwargs: Any) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/multispecies/simulate", json={"dataset_id": dataset_id, **kwargs})
+
+    def multispecies_ai_query(self, query: str, dataset_ids: list[str], *, target_species: str | None = None) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/multispecies/ai-query", json={"query": query, "dataset_ids": dataset_ids, "target_species": target_species})
+
+    def ai_schedule(self, **kwargs: Any) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/ai/schedule", json=kwargs)
