@@ -343,3 +343,18 @@ class NeuroOSClient:
 
     def compute_slurm_script(self, **kwargs: Any) -> dict[str, Any]:
         return self._req("POST", "/api/v1/compute/hpc/slurm-script", json=kwargs)
+
+    def lab_protocol_templates(self) -> list[dict[str, Any]]:
+        return self._req("GET", "/api/v1/lab/protocols/templates")
+
+    def lab_execute_workflow(self, nodes: list[dict[str, Any]], edges: list[dict[str, str]]) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/lab/workflows/execute", json={"nodes": nodes, "edges": edges})
+
+    def lab_list_notebooks(self) -> list[dict[str, Any]]:
+        return self._req("GET", "/api/v1/lab/notebooks")
+
+    def lab_list_extensions(self) -> list[dict[str, Any]]:
+        return self._req("GET", "/api/v1/lab/extensions")
+
+    def lab_unified_demo(self) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/lab/unified-demo")

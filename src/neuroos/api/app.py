@@ -54,6 +54,18 @@ from neuroos.compute import (
     run_gpu_batched_simulation,
     run_partitioned_simulation,
 )
+from neuroos.lab import (
+    BUILTIN_PROTOCOL_TEMPLATES,
+    ExtensionRegistry,
+    LabAuthManager,
+    LabRole,
+    NotebookManager,
+    ProtocolRegistry,
+    ScientificReviewManager,
+    ScientificStatus,
+    execute_workflow_dag,
+    run_unified_research_workflow,
+)
 from neuroos.anatomy import (
     get_anatomy_provenance,
     get_ctsk_path,
@@ -1244,6 +1256,85 @@ def create_app(
     @v1.post("/compute/partitioned/simulate", tags=["Compute"])
     def compute_partitioned_sim(payload: dict[str, Any]) -> dict[str, Any]:
         return run_partitioned_simulation(**payload)
+
+    # --- Phase 5K Collaborative Laboratory Ecosystem ---
+    lab_auth = LabAuthManager(store_path / "lab_auth.db")
+    lab_protocols = ProtocolRegistry(store_path / "lab_protocols.db")
+    lab_reviews = ScientificReviewManager(store_path / "lab_reviews.db")
+    lab_notebooks = NotebookManager(repo_root / "notebooks")
+    lab_extensions = ExtensionRegistry()
+
+    @v1.post("/lab/auth/register", tags=["Lab"])
+    def lab_register(payload: dict[str, Any]) -> dict[str, Any]:
+        return lab_auth.register_user(
+            str(payload["username"]),
+            str(payload["password"]),
+            role=LabRole(str(payload.get("role", "researcher"))),
+            email=str(payload.get("email", "")),
+        )
+
+    @v1.post("/lab/auth/login", tags=["Lab"])
+    def lab_login(payload: dict[str, Any]) -> dict[str, Any]:
+        return lab_auth.authenticate(str(payload["username"]), str(payload["password"]))
+
+    @v1.get("/lab/protocols/templates", tags=["Lab"])
+    def lab_protocol_templates() -> list[dict[str, Any]]:
+        return BUILTIN_PROTOCOL_TEMPLATES
+
+    @v1.get("/lab/protocols", tags=["Lab"])
+    def lab_list_protocols() -> list[dict[str, Any]]:
+        return lab_protocols.list_protocols()
+
+    @v1.post("/lab/protocols", tags=["Lab"])
+    def lab_create_protocol(payload: dict[str, Any]) -> dict[str, Any]:
+        return lab_protocols.create_protocol(**payload)
+
+    @v1.post("/lab/workflows/execute", tags=["Lab"])
+    def lab_execute_workflow(payload: dict[str, Any]) -> dict[str, Any]:
+        return execute_workflow_dag(
+            nodes=list(payload.get("nodes", [])),
+            edges=list(payload.get("edges", [])),
+            references_dir=str(ref_path),
+        )
+
+    @v1.get("/lab/notebooks", tags=["Lab"])
+    def lab_list_notebooks() -> list[dict[str, Any]]:
+        return lab_notebooks.list_notebooks()
+
+    @v1.post("/lab/notebooks/run", tags=["Lab"])
+    def lab_run_notebook(payload: dict[str, Any]) -> dict[str, Any]:
+        return lab_notebooks.run_restricted_template(
+            str(payload.get("template_id", "")),
+            payload.get("params"),
+        )
+
+    @v1.get("/lab/extensions", tags=["Lab"])
+    def lab_list_extensions() -> list[dict[str, Any]]:
+        return lab_extensions.list_extensions()
+
+    @v1.post("/lab/reviews", tags=["Lab"])
+    def lab_submit_review(payload: dict[str, Any]) -> dict[str, Any]:
+        return lab_reviews.submit_for_review(
+            project_id=str(payload["project_id"]),
+            experiment_id=str(payload["experiment_id"]),
+            submitter=str(payload.get("submitter", "local_researcher")),
+        )
+
+    @v1.post("/lab/reviews/{review_id}/decision", tags=["Lab"])
+    def lab_review_decision(review_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+        return lab_reviews.record_decision(
+            review_id,
+            reviewer=str(payload.get("reviewer", "reviewer")),
+            target_status=ScientificStatus(str(payload["target_status"])),
+            comment=str(payload.get("comment", "")),
+        )
+
+    @v1.post("/lab/unified-demo", tags=["Lab"])
+    def lab_unified_demo() -> dict[str, Any]:
+        import tempfile
+
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
+            return run_unified_research_workflow(td, references_dir=ref_path)
 
     app.include_router(v1)
     frontend_dir = repo_root / "frontend"
