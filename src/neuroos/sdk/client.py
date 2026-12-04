@@ -202,3 +202,47 @@ class NeuroOSClient:
 
     def run_demo(self, demo_id: str) -> dict[str, Any]:
         return self._req("POST", f"/api/v1/demos/{demo_id}")
+
+    def whole_brain_stats(self) -> dict[str, Any]:
+        return self._req("GET", "/api/v1/whole-brain/stats")
+
+    def whole_brain_neuropils(self, limit: int = 100) -> list[dict[str, Any]]:
+        return self._req("GET", "/api/v1/whole-brain/neuropils", params={"limit": limit})
+
+    def search_whole_brain(
+        self,
+        *,
+        q: str = "",
+        neuropil: str = "",
+        simulation_supported_only: bool = False,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        return self._req(
+            "GET",
+            "/api/v1/whole-brain/neurons",
+            params={
+                "q": q,
+                "neuropil": neuropil,
+                "simulation_supported_only": simulation_supported_only,
+                "limit": limit,
+                "offset": offset,
+            },
+        )
+
+    def get_partners(self, version: str, node_ref: str | int, *, direction: str = "both", min_weight: float = 1.0) -> dict[str, Any]:
+        return self._req("GET", f"/api/v1/circuits/{version}/partners/{node_ref}", params={"direction": direction, "min_weight": min_weight})
+
+    def find_pathways(self, version: str, source: str | int, target: str | int, *, max_hops: int = 3, min_weight: float = 1.0) -> dict[str, Any]:
+        return self._req(
+            "POST",
+            f"/api/v1/circuits/{version}/pathways",
+            json={"source": source, "target": target, "max_hops": max_hops, "min_weight": min_weight},
+        )
+
+    def extract_subnetwork(self, version: str, seed_refs: list[str | int], *, hops: int = 1, min_weight: float = 5.0) -> dict[str, Any]:
+        return self._req(
+            "POST",
+            f"/api/v1/circuits/{version}/subnetwork",
+            json={"seed_refs": seed_refs, "hops": hops, "min_weight": min_weight},
+        )

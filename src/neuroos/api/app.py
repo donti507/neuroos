@@ -28,6 +28,7 @@ from neuroos.api.contracts import NeuroOSBackend, SimulationRequest
 from neuroos.api.jobs import JobManager, ResultCache, resolve_device
 from neuroos.importers import SUPPORTED_FORMATS, validate_import_payload
 from neuroos.projects import ProjectStore
+from neuroos.whole_brain import CircuitDiscoveryEngine, WholeBrainIndex
 from neuroos.workflows import run_demonstration, run_parameter_sweep
 from neuroos.api.schemas import (
     CausalRequest,
@@ -88,6 +89,14 @@ def create_app(
     cache = ResultCache(store_path)
     jobs = JobManager(store_path)
     projects = ProjectStore(store_path / "projects.db")
+    circuits = CircuitDiscoveryEngine(backend)
+    wb_data_dir = repo_root / "data" / "whole_brain" / "fafb_783"
+    _wb_holder: list[WholeBrainIndex] = []
+
+    def _get_wb() -> WholeBrainIndex:
+        if not _wb_holder:
+            _wb_holder.append(WholeBrainIndex(wb_data_dir / "wb_index.db", data_dir=wb_data_dir, references_dir=ref_path))
+        return _wb_holder[0]
 
     app = FastAPI(
         title="NeuroOS Scientific Intelligence API",
@@ -695,6 +704,62 @@ def create_app(
     @v1.post("/demos/{demo_id}", tags=["NeuroReproduce"])
     def execute_demo(demo_id: str) -> dict[str, Any]:
         return run_demonstration(backend, demo_id)
+
+    # --- Phase 5F: Whole-Brain Index & Circuit Discovery ---
+    @v1.get("/whole-brain/stats", tags=["Anatomy"])
+    def whole_brain_stats() -> dict[str, Any]:
+        return _get_wb().stats()
+
+    @v1.get("/whole-brain/neuropils", tags=["Anatomy"])
+    def whole_brain_neuropils(limit: int = 100) -> list[dict[str, Any]]:
+        return _get_wb().neuropil_stats(limit=limit)
+
+    @v1.get("/whole-brain/neurons", tags=["Anatomy"])
+    def whole_brain_neurons(
+        q: str = "",
+        neuropil: str = "",
+        simulation_supported_only: bool = False,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> dict[str, Any]:
+        return _get_wb().search_neurons(
+            q=q,
+            neuropil=neuropil,
+            simulation_supported_only=simulation_supported_only,
+            limit=limit,
+            offset=offset,
+        )
+
+    @v1.get("/circuits/{version}/partners/{node_ref}", tags=["Anatomy"])
+    def circuit_partners(
+        version: str,
+        node_ref: str,
+        direction: str = "both",
+        min_weight: float = 1.0,
+        limit: int = 25,
+    ) -> dict[str, Any]:
+        return circuits.get_partners(version, node_ref, direction=direction, min_weight=min_weight, limit=limit)
+
+    @v1.post("/circuits/{version}/pathways", tags=["Anatomy"])
+    def circuit_pathways(version: str, req: dict[str, Any]) -> dict[str, Any]:
+        return circuits.find_pathways(
+            version,
+            req["source"],
+            req["target"],
+            max_hops=int(req.get("max_hops", 3)),
+            min_weight=float(req.get("min_weight", 1.0)),
+            max_paths=int(req.get("max_paths", 15)),
+        )
+
+    @v1.post("/circuits/{version}/subnetwork", tags=["Anatomy"])
+    def circuit_subnetwork(version: str, req: dict[str, Any]) -> dict[str, Any]:
+        return circuits.extract_subnetwork(
+            version,
+            list(req.get("seed_refs", [])),
+            hops=int(req.get("hops", 1)),
+            min_weight=float(req.get("min_weight", 5.0)),
+            max_nodes=int(req.get("max_nodes", 60)),
+        )
 
     # --- Phase 5B: Anatomical Engine Endpoints ---
     @v1.get("/anatomy/coverage/{version}", tags=["Anatomy"])

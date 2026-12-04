@@ -61,6 +61,7 @@ export class AnatomicalRenderer {
   private orthoCanvases: { xy: HTMLCanvasElement; xz: HTMLCanvasElement; yz: HTMLCanvasElement } | null = null;
   private quadMode = false;
   private neuropilMeshes = new Map<string, THREE.Mesh>();
+  private highlightedIndices = new Set<number>();
   public onSelectNeuron?: (neuron: NeuronMeta | null) => void;
   public onTelemetry?: (stats: Record<string, number | string>) => void;
 
@@ -114,6 +115,31 @@ export class AnatomicalRenderer {
     this.clipPlanes[0].constant = xMax;
     this.clipPlanes[1].constant = yMax;
     this.clipPlanes[2].constant = zMax;
+  }
+
+  public setHighlightedIndices(indices: number[]): void {
+    this.highlightedIndices = new Set(indices);
+    this.refreshColors();
+    if (this.quadMode) this.drawOrthoViews();
+  }
+
+  public setNeuropilOpacity(opacity: number): void {
+    for (const m of this.neuropilMeshes.values()) {
+      (m.material as THREE.MeshPhongMaterial).opacity = opacity;
+    }
+  }
+
+  public setRegionIsolation(bboxMinUm: [number, number, number], bboxMaxUm: [number, number, number]): void {
+    if (!this.decoded) return;
+    const [cx, cy, cz] = this.decoded.center;
+    const sc = this.decoded.scale;
+    this.clipPlanes[0].constant = (bboxMaxUm[0] - cx) * sc + 0.05;
+    this.clipPlanes[1].constant = (bboxMaxUm[1] - cy) * sc + 0.05;
+    this.clipPlanes[2].constant = (bboxMaxUm[2] - cz) * sc + 0.05;
+  }
+
+  public clearRegionIsolation(): void {
+    this.setClipping(1.5, 1.5, 1.5);
   }
 
   public setCameraPreset(preset: "anterior" | "dorsal" | "lateral" | "reset"): void {
@@ -334,7 +360,9 @@ export class AnatomicalRenderer {
       }
 
       const isSel = ni === this.selectedIdx;
-      const alpha = !vis ? 0 : hasSel ? (isSel ? 255 : Math.round(this.dimmedAlpha * 255)) : 215;
+      const isHi = this.highlightedIndices.has(ni);
+      const hasHi = this.highlightedIndices.size > 0;
+      const alpha = !vis ? 0 : (hasSel || hasHi) ? (isSel || isHi ? 255 : Math.round(this.dimmedAlpha * 255)) : 215;
       const r = isSel ? 255 : rgb[0];
       const g = isSel ? 255 : rgb[1];
       const b = isSel ? 255 : rgb[2];

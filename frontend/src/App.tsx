@@ -4,6 +4,7 @@ import { Maximize2, Minimize2, Moon, Search, Sun } from "lucide-react";
 import { FAMILY_COLORS, familyOf, type NeuronMeta } from "./renderer";
 import { useNeuroStore, type WorkspaceId } from "./store/useNeuroStore";
 import { AnatomyViewport } from "./components/AnatomyViewport";
+import { CircuitDiscoveryModal } from "./components/CircuitDiscoveryModal";
 import { CommandPalette } from "./components/CommandPalette";
 import { LabPlatformModal, type LabModalTab } from "./components/LabPlatformModal";
 import { DirectedNeuralGraph } from "./components/charts/ScientificCharts";
@@ -38,6 +39,7 @@ const Shell: React.FC = () => {
   const [leftWidth, setLeftWidth] = useState(275);
   const [rightWidth, setRightWidth] = useState(315);
   const [labModal, setLabModal] = useState<LabModalTab | null>(null);
+  const [circuitModalOpen, setCircuitModalOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.dataset.theme = store.theme;
@@ -100,6 +102,7 @@ const Shell: React.FC = () => {
             <option value="banc">BANC v888</option>
           </select>
 
+          <button type="button" onClick={() => setCircuitModalOpen(true)}>Circuits (139k)</button>
           <button type="button" onClick={() => setLabModal("projects")}>Projects</button>
           <button type="button" onClick={() => setLabModal("sweep")}>Sweeps</button>
           <button type="button" onClick={() => setLabModal("import")}>Import</button>
@@ -325,6 +328,7 @@ const Shell: React.FC = () => {
 
       <CommandPalette neurons={neurons} />
       <LabPlatformModal tab={labModal} onClose={() => setLabModal(null)} />
+      <CircuitDiscoveryModal open={circuitModalOpen} onClose={() => setCircuitModalOpen(false)} />
     </div>
   );
 };
