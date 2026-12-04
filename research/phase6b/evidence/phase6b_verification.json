@@ -1,0 +1,98 @@
+{
+  "p6a_f01": {
+    "lam1_eq_j1_sq_state0": 1.0008461250749197,
+    "lam1_chain_rule_2step_state0": 0.9691099847521005,
+    "lam1_fd_2step_state0": 0.9691099846946659,
+    "chain_rule_vs_fd_diff": 5.743461262142091e-11,
+    "exp_euler_full_precision_abs_err_mv": 0.0
+  },
+  "dandi_calibration": {
+    "dataset": "DANDI_000289_real_flies",
+    "n_train_flies": 6,
+    "n_test_flies": 5,
+    "train_mean_D_rad2_s": 0.0726,
+    "test_mean_D_rad2_s": 0.05099,
+    "best_sigma": 0.15,
+    "heldout_mae_rad2_s": 1.531,
+    "zero_noise_baseline_mae_rad2_s": 0.05099,
+    "calibration_improves_heldout": false,
+    "scope_limitation": "Behavioral heading diffusivity calibration on DANDI 000289; intracellular LIF/AdEx patch-clamp calibration remains blocked by missing NWB recordings.",
+    "grid": [
+      {
+        "sigma": 0.02,
+        "est_D": 1.63113,
+        "train_mae": 1.55853
+      },
+      {
+        "sigma": 0.05,
+        "est_D": 1.62901,
+        "train_mae": 1.55642
+      },
+      {
+        "sigma": 0.1,
+        "est_D": 1.68973,
+        "train_mae": 1.61714
+      },
+      {
+        "sigma": 0.15,
+        "est_D": 1.58199,
+        "train_mae": 1.50939
+      }
+    ]
+  },
+  "uncertainty_feasibility": {
+    "n_mc_samples": 10,
+    "binomial_retention_p": 0.95,
+    "mean_relative_frobenius_perturbation": 0.04415,
+    "std_relative_frobenius_perturbation": 0.00026,
+    "feasibility_conclusion": "Monte-Carlo edge-dropout propagation is computationally cheap (~10ms) and captures sampling variance, but true posterior edge probabilities require CAVE synapse-confidence scores."
+  },
+  "mutation_campaign": {
+    "total_critical_mutants": 10,
+    "killed_mutants": 8,
+    "surviving_mutants": 2,
+    "kill_rate": 0.8,
+    "details": [
+      {
+        "name": "holm_lt_to_gte",
+        "killed": true
+      },
+      {
+        "name": "holm_mult_to_add",
+        "killed": true
+      },
+      {
+        "name": "holm_monotonic_max_to_min",
+        "killed": false
+      },
+      {
+        "name": "holm_cap_min_to_max",
+        "killed": true
+      },
+      {
+        "name": "anti_promotion_in_silico",
+        "killed": true
+      },
+      {
+        "name": "overgen_fly_to_human",
+        "killed": true
+      },
+      {
+        "name": "tost_equivalent_within_margin",
+        "killed": true
+      },
+      {
+        "name": "wrap_angle_pi_boundary",
+        "killed": true
+      },
+      {
+        "name": "wrap_angle_neg_pi_wraps_to_pi",
+        "killed": false
+      },
+      {
+        "name": "jacobian_unstable_flag",
+        "killed": true
+      }
+    ]
+  }
+}

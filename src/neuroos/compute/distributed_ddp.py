@@ -36,6 +36,7 @@ def _ddp_worker(
 ) -> None:
     os.environ["MASTER_ADDR"] = "127.0.0.1"
     os.environ["MASTER_PORT"] = str(port)
+    os.environ.setdefault("GLOO_SOCKET_IFNAME", "Loopback Pseudo-Interface 1")
     dist.init_process_group(backend="gloo", rank=rank, world_size=world_size)
     try:
         W = (_synthetic_sparse_ei(n_neurons, k_per_row=12, seed=seed) * weight_scale).T.tocsr()

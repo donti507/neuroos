@@ -99,19 +99,39 @@ def jacobian_spectrum(
     weights: np.ndarray,
     alpha: float = 0.5,
     stride: int = 8,
+    *,
+    mode: str = "equilibrium_j1_sq",
+    bias_u: np.ndarray | None = None,
 ) -> dict[str, Any]:
-    """Compute per-state and summary top-2 Jacobian eigenvalue moduli and flag |lambda_1| > 1."""
+    """Compute per-state and summary top-2 Jacobian eigenvalue moduli and flag |lambda_1| > 1.
+
+    Modes:
+      - 'equilibrium_j1_sq' (default, backward-compatible): J_2 = J(h_i)^2 assuming fixed active mask.
+      - 'chain_rule_2step': Exact 2-microstep composite Jacobian J(h_i) @ J(h_1) where
+        h_1 = (1 - alpha) * h_i + alpha * (relu(h_i) @ W + bias_u).
+    """
     if stride <= 0:
         raise ValueError(f"stride must be positive, got {stride}")
     if len(states) == 0:
         raise ValueError("states must be non-empty")
+    if mode not in {"equilibrium_j1_sq", "chain_rule_2step"}:
+        raise ValueError(f"Unsupported jacobian_spectrum mode: {mode!r}")
     n = weights.shape[0]
     eye = np.eye(n, dtype=np.float64)
+    u = np.zeros(n, dtype=np.float64) if bias_u is None else np.asarray(bias_u, dtype=np.float64)
     mults = []
     for i in range(0, len(states), stride):
-        active = (states[i] > 0).astype(np.float64)
-        j1 = (1.0 - alpha) * eye + alpha * active[:, None] * weights
-        eigs = np.sort(np.abs(eigvals(j1 @ j1, overwrite_a=True, check_finite=False)))[::-1][:2]
+        h0 = states[i]
+        active0 = (h0 > 0).astype(np.float64)
+        j0 = (1.0 - alpha) * eye + alpha * active0[:, None] * weights
+        if mode == "chain_rule_2step":
+            h1 = (1.0 - alpha) * h0 + alpha * (np.maximum(h0, 0.0) @ weights + u)
+            active1 = (h1 > 0).astype(np.float64)
+            j1 = (1.0 - alpha) * eye + alpha * active1[:, None] * weights
+            j_comp = j0 @ j1
+        else:
+            j_comp = j0 @ j0
+        eigs = np.sort(np.abs(eigvals(j_comp, overwrite_a=True, check_finite=False)))[::-1][:2]
         mults.append(eigs)
     arr = np.asarray(mults, dtype=np.float64)
     lam1_arr = arr[:, 0]
@@ -125,6 +145,7 @@ def jacobian_spectrum(
         per_state_rod = np.where(lam1_arr < 1.0, np.log(np.maximum(lam2_arr, 1e-12)) / np.log(lam1_arr), np.nan)
     rod_summary = float(np.log(max(lam2_mean, 1e-12)) / np.log(lam1_mean)) if lam1_mean < 1.0 else float("nan")
     return {
+        "mode": mode,
         "lam1": lam1_mean,
         "lam2": lam2_mean,
         "lam1_max": lam1_max,

@@ -1,0 +1,15 @@
+# Phase 6A Findings Closure Matrix
+
+**Repository:** `E:\NeuroOS`  
+**Baseline Commit:** `c5e89db8c2757451e445bbdf33094d5e1d8c039b`  
+**Phase 6B Target:** Remediate all technically feasible findings and transparently document external/data/environment blockers.
+
+| Finding ID | Severity | Title | Phase 6B Disposition | Verification / Evidence |
+| --- | --- | --- | --- | --- |
+| `P6A-F01` | HIGH | `jacobian_spectrum` evaluated 1-microstep equilibrium `J_1^2` instead of composed 2-microstep map (`J_0 @ J_1`), and `exp_euler` rounded traces by default (`1e-4` mV) | **REMEDIATED** | Added `mode="chain_rule_2step"` (with `bias_u`) to `src/neuroos/trust/slow_subspace.py` preserving `"equilibrium_j1_sq"` default; central FD diff `5.74e-11`. Added `round_traces: bool = True` to `SimulationConfig` (`abs_err = 0.0` mV when `False`). |
+| `P6A-F02` | HIGH | Biophysical LIF/AdEx/conductance-synapse models lack intracellular patch-clamp electrophysiological calibration | **PARTIALLY REMEDIATED / EXTERNAL DATA BLOCKED** | Executed behavioral heading-diffusivity calibration against 11 real *Drosophila* flies from DANDI 000289 (6 train / 5 held-out). Intracellular patch-clamp NWB recordings remain unavailable locally and blocked by host proxy. |
+| `P6A-F03` | HIGH | Multi-species comparative genomics/connectomics and experimental cross-species validation remain incomplete | **BLOCKED (EXTERNAL DATA)** | External multi-species raw connectome/electrophysiology repositories are unavailable locally and cannot be downloaded behind the host proxy. Cross-species overgeneralization guard remains active and verified. |
+| `P6A-F04` | MEDIUM | Phase 3 ConnectomeTwin `H2`/`H3` failures and $K=4$ behavioral scope limit | **DOCUMENTED / SCIENTIFICALLY CLOSED AS LIMITATION** | `H2` and `H3` remain `CONFIRMATORY_FAILED` per Preregistration v2; fresh Stage 4d `seeds 3-5` do not exist in `stage4d_params.npz` (`seeds 0-2` only). No result was softened or promoted. |
+| `P6A-F05` | MEDIUM | `torch.distributed` `gloo` backend failed to bind on Windows loopback (`c10d` hostname/IPv6 issue) | **REMEDIATED** | Added `os.environ.setdefault("GLOO_SOCKET_IFNAME", "Loopback Pseudo-Interface 1")` in `src/neuroos/compute/distributed_ddp.py`. `test_p6a_f05_ddp_gloo_equivalence` passes with `max_per_neuron_spike_diff == 0`. |
+| `P6A-F06` | MEDIUM | Weak statistical assertions in some tests and absence of mutation/coverage tooling | **REMEDIATED (TARGETED)** | Added `tests/test_phase6b_remediation.py` with exact Holm-Bonferroni monotonicity, anti-promotion, and `1e-11` FD/analytical assertions, plus 10-mutant AST critical scientific mutation campaign (`8/10` killed; 2 surviving cases explained by float64 `-pi` phase and AST `max` structure). |
+| `P6A-F07` | MEDIUM | Docker Hub TLS proxy CA failure and unverified remote HPC/Cloud/PostgreSQL/OIDC adapters | **BLOCKED (ENVIRONMENT)** | Docker Desktop `desktop-linux` VM lacks proxy CA (`x509` on `auth.docker.io`), and remote SLURM/AWS/GCP/PostgreSQL/OIDC endpoints are absent. |

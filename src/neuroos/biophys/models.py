@@ -52,6 +52,7 @@ class SimulationConfig(BaseModel):
     record_indices: list[int] | None = None
     max_record_neurons: int = Field(32, ge=1, le=512)
     chunk_steps: int = Field(200, ge=10, le=10000)
+    round_traces: bool = True
     stimulus: StimulusSpec = Field(default_factory=StimulusSpec)
     # Biophysical parameters (standard textbook defaults; NOT fly-calibrated)
     tau_m_ms: float = Field(20.0, gt=0.1, le=200.0)

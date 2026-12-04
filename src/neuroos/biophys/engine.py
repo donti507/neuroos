@@ -242,7 +242,7 @@ def run_biological_simulation(
         "resource_estimate": res_est,
         "recorded_indices": rec_idx,
         "time_ms": (np.arange(n_steps, dtype=np.float64) * config.dt_ms).round(4).tolist(),
-        "v_traces_mv": np.round(v_traces, 4).tolist(),
+        "v_traces_mv": (np.round(v_traces, 4) if config.round_traces else v_traces).tolist(),
         "lfp_proxy_mv": np.round(out["lfp_proxy_mv"], 4).tolist(),
         "lfp_proxy_note": "Simulated mean membrane potential proxy; NOT an experimental LFP recording.",
         "spike_times_ms": spikes_t,
