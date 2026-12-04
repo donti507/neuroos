@@ -323,5 +323,23 @@ class NeuroOSClient:
     def multispecies_ai_query(self, query: str, dataset_ids: list[str], *, target_species: str | None = None) -> dict[str, Any]:
         return self._req("POST", "/api/v1/multispecies/ai-query", json={"query": query, "dataset_ids": dataset_ids, "target_species": target_species})
 
-    def ai_schedule(self, **kwargs: Any) -> dict[str, Any]:
-        return self._req("POST", "/api/v1/ai/schedule", json=kwargs)
+    def compute_monitor(self) -> dict[str, Any]:
+        return self._req("GET", "/api/v1/compute/monitor")
+
+    def compute_submit_job(self, **spec_kwargs: Any) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/compute/jobs", json=spec_kwargs)
+
+    def compute_get_job(self, job_id: str) -> dict[str, Any]:
+        return self._req("GET", f"/api/v1/compute/jobs/{job_id}")
+
+    def compute_cancel_job(self, job_id: str, *, actor: str = "local_researcher", role: str = "researcher") -> dict[str, Any]:
+        return self._req("DELETE", f"/api/v1/compute/jobs/{job_id}", params={"actor": actor, "role": role})
+
+    def compute_schedule(self, **kwargs: Any) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/compute/schedule", json=kwargs)
+
+    def compute_budget(self) -> dict[str, Any]:
+        return self._req("GET", "/api/v1/compute/budget")
+
+    def compute_slurm_script(self, **kwargs: Any) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/compute/hpc/slurm-script", json=kwargs)

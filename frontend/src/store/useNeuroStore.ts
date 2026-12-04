@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { FAMILY_COLORS } from "../renderer";
 
-export type WorkspaceId = "anatomy" | "twin" | "biolab" | "neuroai" | "comparative" | "trust" | "causal" | "proof" | "experiment" | "reproduce";
+export type WorkspaceId = "anatomy" | "twin" | "biolab" | "neuroai" | "comparative" | "computelab" | "trust" | "causal" | "proof" | "experiment" | "reproduce";
 export type ViewMode = "single" | "quad";
 export type OverlayMode = "family" | "activity" | "uncertainty" | "isolated";
 

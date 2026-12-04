@@ -10,6 +10,7 @@ import { LabPlatformModal, type LabModalTab } from "./components/LabPlatformModa
 import { DirectedNeuralGraph } from "./components/charts/ScientificCharts";
 import { BioLabWorkspace } from "./components/workspaces/BioLabWorkspace";
 import { ComparativeLabWorkspace } from "./components/workspaces/ComparativeLabWorkspace";
+import { ComputeLabWorkspace } from "./components/workspaces/ComputeLabWorkspace";
 import { NeuroAIWorkspace } from "./components/workspaces/NeuroAIWorkspace";
 import {
   CausalWorkspace,
@@ -29,6 +30,7 @@ const WORKSPACE_LIST: Array<{ id: WorkspaceId; label: string }> = [
   { id: "biolab", label: "BioLab (5G)" },
   { id: "neuroai", label: "NeuroAI (5H)" },
   { id: "comparative", label: "ComparativeLab (5I)" },
+  { id: "computelab", label: "ComputeLab (5J)" },
   { id: "trust", label: "NeuroTrust" },
   { id: "causal", label: "NeuroCausal" },
   { id: "proof", label: "NeuroProof" },
@@ -328,6 +330,7 @@ const Shell: React.FC = () => {
         {store.activeWorkspace === "biolab" && <div className="center-main"><BioLabWorkspace /></div>}
         {store.activeWorkspace === "neuroai" && <div className="center-main"><NeuroAIWorkspace /></div>}
         {store.activeWorkspace === "comparative" && <div className="center-main"><ComparativeLabWorkspace /></div>}
+        {store.activeWorkspace === "computelab" && <div className="center-main"><ComputeLabWorkspace /></div>}
         {store.activeWorkspace === "trust" && <div className="center-main"><TrustWorkspace /></div>}
         {store.activeWorkspace === "causal" && <div className="center-main"><CausalWorkspace /></div>}
         {store.activeWorkspace === "proof" && <div className="center-main"><ProofWorkspace /></div>}

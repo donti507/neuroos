@@ -40,6 +40,20 @@ from neuroos.multispecies import (
     load_species_dataset,
     run_multispecies_simulation,
 )
+from neuroos.compute import (
+    CLOUD_PROVIDER_TEMPLATES,
+    CLUSTER_PROFILES,
+    ComputeMonitor,
+    JobSpec,
+    NeuroBudgetEngine,
+    NeuroComputeEngine,
+    NeuroScheduler,
+    PersistentComputeStore,
+    ScientificStorageManager,
+    SlurmAdapter,
+    run_gpu_batched_simulation,
+    run_partitioned_simulation,
+)
 from neuroos.anatomy import (
     get_anatomy_provenance,
     get_ctsk_path,
@@ -1160,6 +1174,76 @@ def create_app(
             dataset_ids=[str(x) for x in payload.get("dataset_ids", ["fafb", "mcns"])],
             target_species=payload.get("target_species"),
         )
+
+    # --- Phase 5J NeuroCompute, Scheduler, Budget, Storage, HPC & Cloud ---
+    compute_store = PersistentComputeStore(store_path / "compute")
+    compute_budget = NeuroBudgetEngine(compute_store)
+    compute_storage = ScientificStorageManager(store_path / "storage")
+    compute_engine = NeuroComputeEngine(compute_store, budget=compute_budget)
+    compute_scheduler = NeuroScheduler()
+    compute_monitor = ComputeMonitor(compute_store, compute_budget, compute_storage)
+    slurm_adapter = SlurmAdapter()
+
+    @v1.get("/compute/monitor", tags=["Compute"])
+    def compute_monitor_snapshot() -> dict[str, Any]:
+        return compute_monitor.snapshot()
+
+    @v1.get("/compute/jobs", tags=["Compute"])
+    def compute_list_jobs(state: str | None = None, limit: int = 50) -> list[dict[str, Any]]:
+        return compute_store.list_jobs(state=state, limit=limit)
+
+    @v1.post("/compute/jobs", tags=["Compute"])
+    def compute_submit_job(payload: dict[str, Any]) -> dict[str, Any]:
+        spec = JobSpec(**payload)
+        return compute_engine.submit_and_run(spec, actor=spec.owner)
+
+    @v1.get("/compute/jobs/{job_id}", tags=["Compute"])
+    def compute_get_job(job_id: str) -> dict[str, Any]:
+        return compute_store.get_job(job_id)
+
+    @v1.delete("/compute/jobs/{job_id}", tags=["Compute"])
+    def compute_cancel_job(job_id: str, actor: str = "local_researcher", role: str = "researcher") -> dict[str, Any]:
+        return compute_store.cancel_job(job_id, actor=actor, role=role)
+
+    @v1.post("/compute/jobs/recover", tags=["Compute"])
+    def compute_recover_jobs() -> list[dict[str, Any]]:
+        return compute_store.recover_stale_running_jobs()
+
+    @v1.post("/compute/schedule", tags=["Compute"])
+    def compute_schedule_eval(payload: dict[str, Any]) -> dict[str, Any]:
+        return compute_scheduler.evaluate_job(**payload)
+
+    @v1.get("/compute/budget", tags=["Compute"])
+    def compute_budget_report() -> dict[str, Any]:
+        return compute_budget.utilization_report()
+
+    @v1.get("/compute/storage", tags=["Compute"])
+    def compute_storage_report() -> dict[str, Any]:
+        return compute_storage.storage_stats()
+
+    @v1.get("/compute/workers", tags=["Compute"])
+    def compute_list_workers() -> list[dict[str, Any]]:
+        return compute_store.list_workers()
+
+    @v1.post("/compute/hpc/slurm-script", tags=["Compute"])
+    def compute_slurm_script(payload: dict[str, Any]) -> dict[str, Any]:
+        return slurm_adapter.generate_script(**payload)
+
+    @v1.get("/compute/hpc/profiles", tags=["Compute"])
+    def compute_hpc_profiles() -> dict[str, Any]:
+        return CLUSTER_PROFILES
+
+    @v1.get("/compute/cloud/templates", tags=["Compute"])
+    def compute_cloud_templates() -> dict[str, Any]:
+        return CLOUD_PROVIDER_TEMPLATES
+
+    @v1.post("/compute/gpu/batch", tags=["Compute"])
+    def compute_gpu_batch(payload: dict[str, Any]) -> dict[str, Any]:
+        return run_gpu_batched_simulation(**payload)
+
+    @v1.post("/compute/partitioned/simulate", tags=["Compute"])
+    def compute_partitioned_sim(payload: dict[str, Any]) -> dict[str, Any]:
+        return run_partitioned_simulation(**payload)
 
     app.include_router(v1)
     frontend_dir = repo_root / "frontend"
