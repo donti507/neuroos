@@ -66,6 +66,12 @@ from neuroos.lab import (
     execute_workflow_dag,
     run_unified_research_workflow,
 )
+from neuroos.benchmarks import (
+    COMPETITOR_CAPABILITY_MATRIX,
+    run_20_step_unified_workflow,
+    run_scientific_benchmark_suite,
+)
+from neuroos.multispecies.acquisition import DATASET_ACQUISITION_MANIFEST
 from neuroos.anatomy import (
     get_anatomy_provenance,
     get_ctsk_path,
@@ -1335,6 +1341,20 @@ def create_app(
 
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as td:
             return run_unified_research_workflow(td, references_dir=ref_path)
+
+    # --- Phase 5L Benchmarks & Acquisition Manifest ---
+    @v1.get("/multispecies/manifest", tags=["MultiSpecies"])
+    def multispecies_manifest() -> list[dict[str, Any]]:
+        return DATASET_ACQUISITION_MANIFEST
+
+    @v1.get("/benchmarks/competitors", tags=["Benchmarks"])
+    def benchmarks_competitors() -> list[dict[str, Any]]:
+        return COMPETITOR_CAPABILITY_MATRIX
+
+    @v1.post("/benchmarks/run", tags=["Benchmarks"])
+    def benchmarks_run(payload: dict[str, Any] | None = None) -> dict[str, Any]:
+        n_rep = int((payload or {}).get("n_repeats", 3))
+        return run_scientific_benchmark_suite(n_repeats=n_rep, references_dir=ref_path)
 
     app.include_router(v1)
     frontend_dir = repo_root / "frontend"
