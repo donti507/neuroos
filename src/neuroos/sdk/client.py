@@ -279,3 +279,24 @@ class NeuroOSClient:
 
     def biophys_closed_loop(self, **kwargs: Any) -> dict[str, Any]:
         return self._req("POST", "/api/v1/biophys/closed-loop", json=kwargs)
+
+    def ai_query(self, prompt: str, *, provider: str = "deterministic", approved_tools: bool = False) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/ai/query", json={"prompt": prompt, "provider": provider, "approved_tools": approved_tools})
+
+    def ai_hypotheses(self, domain: str = "") -> dict[str, Any]:
+        return self._req("GET", "/api/v1/ai/hypotheses", params={"domain": domain})
+
+    def ai_fit(self, **kwargs: Any) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/ai/fit", json=kwargs)
+
+    def ai_predict(self, **kwargs: Any) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/ai/predict", json=kwargs)
+
+    def ai_discover(self, **kwargs: Any) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/ai/discover", json=kwargs)
+
+    def ai_optimize(self, **kwargs: Any) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/ai/optimize", json=kwargs)
+
+    def ai_schedule(self, **kwargs: Any) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/ai/schedule", json=kwargs)

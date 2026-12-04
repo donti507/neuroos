@@ -9,6 +9,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import { LabPlatformModal, type LabModalTab } from "./components/LabPlatformModal";
 import { DirectedNeuralGraph } from "./components/charts/ScientificCharts";
 import { BioLabWorkspace } from "./components/workspaces/BioLabWorkspace";
+import { NeuroAIWorkspace } from "./components/workspaces/NeuroAIWorkspace";
 import {
   CausalWorkspace,
   ExperimentWorkspace,
@@ -25,6 +26,7 @@ const WORKSPACE_LIST: Array<{ id: WorkspaceId; label: string }> = [
   { id: "anatomy", label: "Anatomy Explorer" },
   { id: "twin", label: "NeuroTwin" },
   { id: "biolab", label: "BioLab (5G)" },
+  { id: "neuroai", label: "NeuroAI (5H)" },
   { id: "trust", label: "NeuroTrust" },
   { id: "causal", label: "NeuroCausal" },
   { id: "proof", label: "NeuroProof" },
@@ -322,6 +324,7 @@ const Shell: React.FC = () => {
 
         {store.activeWorkspace === "twin" && <div className="center-main"><TwinWorkspace /></div>}
         {store.activeWorkspace === "biolab" && <div className="center-main"><BioLabWorkspace /></div>}
+        {store.activeWorkspace === "neuroai" && <div className="center-main"><NeuroAIWorkspace /></div>}
         {store.activeWorkspace === "trust" && <div className="center-main"><TrustWorkspace /></div>}
         {store.activeWorkspace === "causal" && <div className="center-main"><CausalWorkspace /></div>}
         {store.activeWorkspace === "proof" && <div className="center-main"><ProofWorkspace /></div>}

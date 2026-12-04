@@ -14,6 +14,21 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from neuroos.ai import (
+    NeuroAIAssistant,
+    RestrictedToolRegistry,
+    ScientificKnowledgeBase,
+    benchmark_cpu_vs_gpu_repeated,
+    build_experiment_plan,
+    discover_circuit_structure,
+    evaluate_scientific_reliability,
+    execute_experiment_plan,
+    fit_lif_to_synthetic_ground_truth,
+    generate_and_rank_hypotheses,
+    recommend_compute_device,
+    run_budget_optimization,
+)
+from neuroos.ai.neuropredict import train_and_evaluate_predictor
 from neuroos.anatomy import (
     get_anatomy_provenance,
     get_ctsk_path,
@@ -147,6 +162,13 @@ def create_app(
                     content={"error_code": "UNAUTHORIZED", "message": "Valid Bearer token required in laboratory-server mode"},
                 )
         return await call_next(request)
+
+    @app.exception_handler(PermissionError)
+    async def _perm_err(_: Request, exc: PermissionError) -> JSONResponse:
+        return JSONResponse(
+            status_code=403,
+            content=ErrorEnvelope(error_code="FORBIDDEN", message=str(exc)).model_dump(),
+        )
 
     @app.exception_handler(ParityError)
     async def _parity_err(_: Request, exc: ParityError) -> JSONResponse:
@@ -868,6 +890,126 @@ def create_app(
             sensory_noise_deg=float(req.get("sensory_noise_deg", 2.0)),
             feedback_gain=float(req.get("feedback_gain", 0.85)),
             seed=int(req.get("seed", 0)),
+        )
+
+    # --- Phase 5H: NeuroAI Scientific Intelligence & Autonomous Research Lab ---
+    ai_kb = ScientificKnowledgeBase(repo_root)
+    ai_registry = RestrictedToolRegistry(audit_path=store_path / "ai_audit.jsonl")
+    ai_registry.register("whole_brain_stats", lambda: _get_wb().stats(), description="Query 139k FAFB v783 whole-brain stats")
+    ai_registry.register("run_twin", lambda **kw: backend.run_twin(SimulationRequest(**kw)), description="Run NeuroTwin compass simulation")
+    ai_registry.register("run_trust", lambda **kw: backend.run_trust(**kw), description="Run NeuroTrust cross-reconstruction analysis", requires_approval=True, estimated_cost="medium")
+    ai_registry.register("run_causal", lambda **kw: _exec_causal(CausalRequest(**kw))[0], description="Run NeuroCausal in-silico ablation", requires_approval=True, estimated_cost="medium")
+    ai_registry.register("biophys_simulate", lambda **kw: biophys_simulate(SimulationConfig(**kw)), description="Run BioLab biophysical simulation", requires_approval=True, estimated_cost="medium")
+    ai_assistant = NeuroAIAssistant(knowledge=ai_kb, registry=ai_registry)
+
+    @v1.get("/ai/providers", tags=["NeuroReproduce"])
+    def ai_providers() -> dict[str, Any]:
+        return ai_assistant.list_providers()
+
+    @v1.get("/ai/tools", tags=["NeuroReproduce"])
+    def ai_tools() -> list[dict[str, Any]]:
+        return ai_registry.list_tools()
+
+    @v1.post("/ai/query", tags=["NeuroReproduce"])
+    def ai_query(req: dict[str, Any]) -> dict[str, Any]:
+        return ai_assistant.query(
+            str(req.get("prompt", "")),
+            session_id=str(req.get("session_id", "default")),
+            provider=str(req.get("provider", "deterministic")),
+            model=str(req.get("model", "nexus-qwen:latest")),
+            external_authorized=bool(req.get("external_authorized", False)),
+            approved_tools=bool(req.get("approved_tools", False)),
+        )
+
+    @v1.post("/ai/knowledge/search", tags=["NeuroReproduce"])
+    def ai_knowledge_search(req: dict[str, Any]) -> list[dict[str, Any]]:
+        return ai_kb.search(str(req.get("query", "")), top_k=int(req.get("top_k", 5)))
+
+    @v1.post("/ai/knowledge/verify-citation", tags=["NeuroReproduce"])
+    def ai_verify_citation(req: dict[str, Any]) -> dict[str, Any]:
+        return ai_kb.verify_citation(str(req.get("citation", "")))
+
+    @v1.get("/ai/hypotheses", tags=["NeuroExperiment"])
+    def ai_hypotheses(domain: str = "") -> dict[str, Any]:
+        return generate_and_rank_hypotheses(domain=domain)
+
+    @v1.post("/ai/auto-experiment/plan", tags=["NeuroExperiment"])
+    def ai_auto_plan(req: dict[str, Any]) -> dict[str, Any]:
+        return build_experiment_plan(
+            goal=str(req.get("goal", "Delta7 silencing specificity")),
+            dataset_version=str(req.get("dataset_version", "fafb")),
+            target_prefix=str(req.get("target_prefix", "Delta7")),
+            n_seeds=int(req.get("n_seeds", 2)),
+            max_budget_runs=int(req.get("max_budget_runs", 8)),
+        )
+
+    @v1.post("/ai/auto-experiment/execute", tags=["NeuroExperiment"])
+    def ai_auto_execute(req: dict[str, Any]) -> dict[str, Any]:
+        return execute_experiment_plan(req["plan"], ai_registry, approved=bool(req.get("approved", False)))
+
+    @v1.post("/ai/fit", tags=["NeuroTwin"])
+    def ai_fit(req: dict[str, Any]) -> dict[str, Any]:
+        return fit_lif_to_synthetic_ground_truth(
+            true_tau_m_ms=float(req.get("true_tau_m_ms", 18.0)),
+            true_r_m_mohm=float(req.get("true_r_m_mohm", 12.0)),
+            method=str(req.get("method", "differential_evolution")),
+            max_evals=int(req.get("max_evals", 20)),
+            seed=int(req.get("seed", 0)),
+        )
+
+    @v1.post("/ai/predict", tags=["NeuroCausal"])
+    def ai_predict(req: dict[str, Any]) -> dict[str, Any]:
+        return train_and_evaluate_predictor(
+            backend,
+            dataset_version=str(req.get("dataset_version", "fafb")),
+            n_samples=int(req.get("n_samples", 20)),
+            seed=int(req.get("seed", 0)),
+        )
+
+    @v1.post("/ai/discover", tags=["Anatomy"])
+    def ai_discover(req: dict[str, Any]) -> dict[str, Any]:
+        return discover_circuit_structure(
+            backend,
+            dataset_version=str(req.get("dataset_version", "fafb")),
+            min_weight=float(req.get("min_weight", 5.0)),
+        )
+
+    @v1.post("/ai/optimize", tags=["NeuroExperiment"])
+    def ai_optimize(req: dict[str, Any]) -> dict[str, Any]:
+        return run_budget_optimization(
+            target_rate_hz=float(req.get("target_rate_hz", 30.0)),
+            budget_evals=int(req.get("budget_evals", 10)),
+            seed=int(req.get("seed", 0)),
+        )
+
+    @v1.post("/ai/schedule", tags=["Health"])
+    def ai_schedule(req: dict[str, Any]) -> dict[str, Any]:
+        if req.get("benchmark", False):
+            return benchmark_cpu_vs_gpu_repeated(
+                n_neurons=int(req.get("n_neurons", 433)),
+                duration_ms=float(req.get("duration_ms", 20.0)),
+                n_repeats=int(req.get("n_repeats", 3)),
+            )
+        return recommend_compute_device(
+            n_neurons=int(req.get("n_neurons", 433)),
+            n_edges=int(req.get("n_edges", 4330)),
+            model_type=str(req.get("model_type", "lif")),
+            duration_ms=float(req.get("duration_ms", 100.0)),
+            batch_size=int(req.get("batch_size", 1)),
+        )
+
+    @v1.post("/ai/evidence/audit", tags=["NeuroReproduce"])
+    def ai_evidence_audit(req: dict[str, Any]) -> dict[str, Any]:
+        return evaluate_scientific_reliability(
+            claim=str(req.get("claim", "")),
+            epistemic_tag=str(req.get("epistemic_tag", "EXPLORATORY")),
+            n_animals=req.get("n_animals"),
+            n_seeds=int(req.get("n_seeds", 1)),
+            effect_size=req.get("effect_size"),
+            p_values=req.get("p_values"),
+            has_negative_control=bool(req.get("has_negative_control", False)),
+            cross_reconstruction_tested=bool(req.get("cross_reconstruction_tested", False)),
+            leakage_checked=bool(req.get("leakage_checked", True)),
         )
 
     # --- Phase 5B: Anatomical Engine Endpoints ---
