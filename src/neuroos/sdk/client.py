@@ -246,3 +246,36 @@ class NeuroOSClient:
             f"/api/v1/circuits/{version}/subnetwork",
             json={"seed_refs": seed_refs, "hops": hops, "min_weight": min_weight},
         )
+
+    def biophys_simulate(self, **config_kwargs: Any) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/biophys/simulate", json=config_kwargs)
+
+    def biophys_voltage_clamp(self, *, v_hold_mv: float = -65.0, v_step_mv: float = -20.0, duration_ms: float = 100.0) -> dict[str, Any]:
+        return self._req(
+            "POST",
+            "/api/v1/biophys/voltage-clamp",
+            json={"v_hold_mv": v_hold_mv, "v_step_mv": v_step_mv, "duration_ms": duration_ms},
+        )
+
+    def biophys_fi_curve(self, *, config: dict[str, Any] | None = None, amplitudes_na: list[float] | None = None) -> dict[str, Any]:
+        return self._req(
+            "POST",
+            "/api/v1/biophys/fi-curve",
+            json={"config": config or {}, "amplitudes_na": amplitudes_na or [0.5, 1.0, 1.5, 2.0, 2.5, 3.0]},
+        )
+
+    def biophys_perturb(self, *, kind: str = "silencing", target_indices: list[int] | None = None, config: dict[str, Any] | None = None, magnitude: float = 0.5) -> dict[str, Any]:
+        return self._req(
+            "POST",
+            "/api/v1/biophys/perturb",
+            json={"kind": kind, "target_indices": target_indices or [0, 1, 2], "config": config or {}, "magnitude": magnitude},
+        )
+
+    def biophys_plasticity(self, **kwargs: Any) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/biophys/plasticity", json=kwargs)
+
+    def biophys_dynamics(self, **config_kwargs: Any) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/biophys/dynamics", json=config_kwargs)
+
+    def biophys_closed_loop(self, **kwargs: Any) -> dict[str, Any]:
+        return self._req("POST", "/api/v1/biophys/closed-loop", json=kwargs)

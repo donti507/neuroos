@@ -7,6 +7,8 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+import numpy as np
+
 from fastapi import APIRouter, FastAPI, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
@@ -26,6 +28,12 @@ from neuroos.anatomy import (
 
 from neuroos.api.contracts import NeuroOSBackend, SimulationRequest
 from neuroos.api.jobs import JobManager, ResultCache, resolve_device
+from neuroos.biophys import SimulationConfig, estimate_simulation_resources, run_biological_simulation
+from neuroos.biophys.dynamics import analyze_network_dynamics
+from neuroos.biophys.electrophysiology import analyze_electrophysiology, compute_fi_curve, run_voltage_clamp
+from neuroos.biophys.environments import run_closed_loop_environment
+from neuroos.biophys.perturbations import run_perturbation_experiment
+from neuroos.biophys.plasticity import run_plasticity_protocol
 from neuroos.importers import SUPPORTED_FORMATS, validate_import_payload
 from neuroos.projects import ProjectStore
 from neuroos.whole_brain import CircuitDiscoveryEngine, WholeBrainIndex
@@ -761,6 +769,107 @@ def create_app(
             max_nodes=int(req.get("max_nodes", 60)),
         )
 
+    # --- Phase 5G: Biological Simulation & Virtual Laboratory ---
+    def _load_biophys_graph(cfg: SimulationConfig) -> tuple[Any, Any, bool]:
+        if cfg.n_neurons is not None:
+            return None, None, True
+        g = backend._load_graph(cfg.dataset_version)
+        W_signed = g.signed_normalized_matrix()
+        from scipy import sparse as _sp
+
+        return _sp.csr_matrix(W_signed), np.asarray(g.signs, dtype=np.float64), False
+
+    @v1.get("/ready", tags=["Health"])
+    def readiness() -> dict[str, Any]:
+        return {"status": "ready", "references_exists": ref_path.exists()}
+
+    @v1.post("/biophys/estimate", tags=["NeuroTwin"])
+    def biophys_estimate(cfg: SimulationConfig) -> dict[str, Any]:
+        W_s, _, _ = _load_biophys_graph(cfg)
+        n_n = cfg.n_neurons or W_s.shape[0]
+        n_e = int(W_s.nnz) if W_s is not None else n_n * 10
+        return estimate_simulation_resources(
+            n_neurons=n_n,
+            n_edges=n_e,
+            n_steps=max(1, int(round(cfg.duration_ms / cfg.dt_ms))),
+            delay_steps=int(round(cfg.delay_ms / cfg.dt_ms)),
+            precision=cfg.precision,
+            n_recorded=cfg.max_record_neurons,
+        )
+
+    @v1.post("/biophys/simulate", tags=["NeuroTwin"])
+    def biophys_simulate(cfg: SimulationConfig) -> dict[str, Any]:
+        W_s, signs, is_syn = _load_biophys_graph(cfg)
+        res = run_biological_simulation(cfg, W_signed=W_s, signs=signs, is_synthetic=is_syn)
+        res["electrophysiology"] = analyze_electrophysiology(res)
+        return res
+
+    @v1.post("/biophys/voltage-clamp", tags=["NeuroTwin"])
+    def biophys_voltage_clamp(req: dict[str, Any]) -> dict[str, Any]:
+        return run_voltage_clamp(
+            v_hold_mv=float(req.get("v_hold_mv", -65.0)),
+            v_step_mv=float(req.get("v_step_mv", -20.0)),
+            duration_ms=float(req.get("duration_ms", 100.0)),
+            dt_ms=float(req.get("dt_ms", 0.25)),
+        )
+
+    @v1.post("/biophys/fi-curve", tags=["NeuroTwin"])
+    def biophys_fi_curve(req: dict[str, Any]) -> dict[str, Any]:
+        cfg = SimulationConfig(**req.get("config", {}))
+        W_s, signs, _ = _load_biophys_graph(cfg)
+        amps = [float(x) for x in req.get("amplitudes_na", [0.5, 1.0, 1.5, 2.0, 2.5, 3.0])]
+        return compute_fi_curve(cfg, amps, W_signed=W_s, signs=signs)
+
+    @v1.post("/biophys/perturb", tags=["NeuroCausal"])
+    def biophys_perturb(req: dict[str, Any]) -> dict[str, Any]:
+        cfg = SimulationConfig(**req.get("config", {}))
+        W_s, signs, _ = _load_biophys_graph(cfg)
+        if W_s is None:
+            from neuroos.biophys.engine import _build_synthetic_ei_sparse
+
+            W_s, signs = _build_synthetic_ei_sparse(cfg.n_neurons or 68, seed=cfg.seed)
+        return run_perturbation_experiment(
+            cfg,
+            kind=str(req.get("kind", "silencing")),  # type: ignore[arg-type]
+            target_indices=[int(x) for x in req.get("target_indices", [0, 1, 2])],
+            W_signed=W_s,
+            signs=signs,
+            magnitude=float(req.get("magnitude", 0.5)),
+            n_trials=int(req.get("n_trials", 3)),
+            n_random_controls=int(req.get("n_random_controls", 2)),
+        )
+
+    @v1.post("/biophys/plasticity", tags=["NeuroTwin"])
+    def biophys_plasticity(req: dict[str, Any]) -> dict[str, Any]:
+        return run_plasticity_protocol(
+            n_pre=int(req.get("n_pre", 10)),
+            duration_ms=float(req.get("duration_ms", 200.0)),
+            a_plus=float(req.get("a_plus", 0.015)),
+            a_minus=float(req.get("a_minus", 0.012)),
+            neuromodulator_gain=float(req.get("neuromodulator_gain", 1.0)),
+            seed=int(req.get("seed", 0)),
+        )
+
+    @v1.post("/biophys/dynamics", tags=["NeuroTrust"])
+    def biophys_dynamics(cfg: SimulationConfig) -> dict[str, Any]:
+        W_s, signs, is_syn = _load_biophys_graph(cfg)
+        if W_s is None:
+            from neuroos.biophys.engine import _build_synthetic_ei_sparse
+
+            W_s, signs = _build_synthetic_ei_sparse(cfg.n_neurons or 68, seed=cfg.seed)
+        sim = run_biological_simulation(cfg, W_signed=W_s, signs=signs, is_synthetic=is_syn)
+        return analyze_network_dynamics(W_s.toarray(), np.asarray(sim["v_traces_mv"]))
+
+    @v1.post("/biophys/closed-loop", tags=["NeuroTwin"])
+    def biophys_closed_loop(req: dict[str, Any]) -> dict[str, Any]:
+        return run_closed_loop_environment(
+            n_steps=int(req.get("n_steps", 80)),
+            angular_velocity_deg_per_step=float(req.get("angular_velocity_deg_per_step", 3.0)),
+            sensory_noise_deg=float(req.get("sensory_noise_deg", 2.0)),
+            feedback_gain=float(req.get("feedback_gain", 0.85)),
+            seed=int(req.get("seed", 0)),
+        )
+
     # --- Phase 5B: Anatomical Engine Endpoints ---
     @v1.get("/anatomy/coverage/{version}", tags=["Anatomy"])
     def anatomy_coverage(version: str) -> dict[str, Any]:
@@ -825,6 +934,7 @@ def create_app(
     frontend_dir = repo_root / "frontend"
     dist_dir = frontend_dir / "dist"
     if dist_dir.exists():
+        @app.get("/", include_in_schema=False)
         @app.get("/anatomy", include_in_schema=False)
         @app.get("/anatomy/", include_in_schema=False)
         def anatomy_ui() -> FileResponse:
