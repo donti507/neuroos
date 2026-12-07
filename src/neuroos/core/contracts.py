@@ -106,7 +106,7 @@ class SimResult:
     readout_amp_ratio_flag: np.ndarray
     diverged_mask: np.ndarray
     bump_lost_mask: np.ndarray | None = None
-    bump_lost_definition: str = "chessfly_epg_norm_vs_settled_ring"
+    bump_lost_definition: str = "not_computed"
     epistemic_tag: EpistemicStatus = EpistemicStatus.EXPLORATORY
 
 

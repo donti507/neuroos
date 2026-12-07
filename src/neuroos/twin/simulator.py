@@ -136,7 +136,7 @@ def simulate_hold(
         readout_amp_ratio_flag=readout_flag,
         diverged_mask=diverged,
         bump_lost_mask=None,
-        bump_lost_definition="chessfly_epg_norm_vs_settled_ring",
+        bump_lost_definition="not_computed",
         epistemic_tag=epistemic_tag,
     )
 
