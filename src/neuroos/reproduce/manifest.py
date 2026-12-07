@@ -209,7 +209,7 @@ def verify_reference_parity(
 
     bl_records: list[dict[str, Any]] = []
     bl_file = adapter.references_dir / "bump_loss_cases.json"
-    if bl_file.is_file():
+    if bl_file.is_file() and adapter.zip_path.is_file():
         from neuroos.twin.simulator import bump_lost_vs_settled_ring, settle_ring
 
         bl_cases = json.loads(bl_file.read_text(encoding="utf-8"))
