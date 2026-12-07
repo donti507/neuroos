@@ -15,22 +15,6 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from neuroos.ai import (
-    NeuroAIAssistant,
-    RestrictedToolRegistry,
-    ScientificKnowledgeBase,
-    benchmark_cpu_vs_gpu_repeated,
-    build_experiment_plan,
-    discover_circuit_structure,
-    evaluate_scientific_reliability,
-    execute_experiment_plan,
-    fit_lif_to_synthetic_ground_truth,
-    generate_and_rank_hypotheses,
-    recommend_compute_device,
-    run_budget_optimization,
-)
-from neuroos.ai.neuropredict import train_and_evaluate_predictor
-from neuroos.ai.comparative_ai import run_comparative_ai_query
 from neuroos.multispecies import (
     SPECIES_SIM_PRESETS,
     analyze_circuit_similarity,
@@ -183,6 +167,23 @@ def create_app(
     auth_token: str | None = None,
 ) -> FastAPI:
     """Create the versioned NeuroOS FastAPI application with OpenAPI docs, caching, and async jobs."""
+    from neuroos.ai import (
+        NeuroAIAssistant,
+        RestrictedToolRegistry,
+        ScientificKnowledgeBase,
+        benchmark_cpu_vs_gpu_repeated,
+        build_experiment_plan,
+        discover_circuit_structure,
+        evaluate_scientific_reliability,
+        execute_experiment_plan,
+        fit_lif_to_synthetic_ground_truth,
+        generate_and_rank_hypotheses,
+        recommend_compute_device,
+        run_budget_optimization,
+    )
+    from neuroos.ai.comparative_ai import run_comparative_ai_query
+    from neuroos.ai.neuropredict import train_and_evaluate_predictor
+
     ref_path = Path(references_dir)
     repo_root = ref_path.parent if ref_path.name == "references" else Path(".")
     store_path = Path(cache_dir) if cache_dir is not None else (repo_root / ".neuroos_cache")
