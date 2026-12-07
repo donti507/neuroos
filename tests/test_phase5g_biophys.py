@@ -19,6 +19,11 @@ from neuroos.biophys.plasticity import compute_stdp_window, run_plasticity_proto
 from neuroos.sdk import NeuroOSClient
 
 
+@pytest.fixture(autouse=True)
+def _enable_experimental(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("NEUROOS_EXPERIMENTAL", "1")
+
+
 def test_analytical_passive_rc_membrane_and_dt_convergence() -> None:
     """Verify LIF subthreshold passive charging against analytical V(t) = V_rest + R*I*(1 - exp(-t/tau))."""
     tau_m = 20.0

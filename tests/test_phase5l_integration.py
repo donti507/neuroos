@@ -12,6 +12,11 @@ from fastapi.testclient import TestClient
 
 from neuroos.ai.security import sanitize_untrusted_text
 from neuroos.api.app import create_app
+
+
+@pytest.fixture(autouse=True)
+def _enable_experimental(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("NEUROOS_EXPERIMENTAL", "1")
 from neuroos.benchmarks import run_20_step_unified_workflow, run_scientific_benchmark_suite
 from neuroos.compute.distributed_ddp import run_torch_distributed_simulation
 from neuroos.lab.db_oidc import DatabaseMigrator, LocalTestOIDCProvider, PostgresPoolConfig

@@ -25,19 +25,19 @@ import {
 // Add MorphologySummaryChart export check: let's render inline or export cleanly
 const queryClient = new QueryClient();
 
-const WORKSPACE_LIST: Array<{ id: WorkspaceId; label: string }> = [
-  { id: "anatomy", label: "Anatomy Explorer" },
-  { id: "twin", label: "NeuroTwin" },
-  { id: "biolab", label: "BioLab (5G)" },
-  { id: "neuroai", label: "NeuroAI (5H)" },
-  { id: "comparative", label: "ComparativeLab (5I)" },
-  { id: "computelab", label: "ComputeLab (5J)" },
-  { id: "labhub", label: "LabHub (5K)" },
-  { id: "trust", label: "NeuroTrust" },
-  { id: "causal", label: "NeuroCausal" },
-  { id: "proof", label: "NeuroProof" },
-  { id: "experiment", label: "NeuroExperiment" },
-  { id: "reproduce", label: "NeuroReproduce" },
+const WORKSPACE_LIST: Array<{ id: WorkspaceId; label: string; experimental: boolean }> = [
+  { id: "anatomy", label: "Anatomy Explorer", experimental: true },
+  { id: "twin", label: "NeuroTwin", experimental: false },
+  { id: "biolab", label: "BioLab (5G) [EXPERIMENTAL]", experimental: true },
+  { id: "neuroai", label: "NeuroAI (5H) [EXPERIMENTAL]", experimental: true },
+  { id: "comparative", label: "ComparativeLab (5I) [EXPERIMENTAL]", experimental: true },
+  { id: "computelab", label: "ComputeLab (5J) [EXPERIMENTAL]", experimental: true },
+  { id: "labhub", label: "LabHub (5K) [EXPERIMENTAL]", experimental: true },
+  { id: "trust", label: "NeuroTrust", experimental: false },
+  { id: "causal", label: "NeuroCausal", experimental: false },
+  { id: "proof", label: "NeuroProof", experimental: false },
+  { id: "experiment", label: "NeuroExperiment", experimental: false },
+  { id: "reproduce", label: "NeuroReproduce", experimental: false },
 ];
 
 const Shell: React.FC = () => {
@@ -50,6 +50,27 @@ const Shell: React.FC = () => {
   const [rightWidth, setRightWidth] = useState(315);
   const [labModal, setLabModal] = useState<LabModalTab | null>(null);
   const [circuitModalOpen, setCircuitModalOpen] = useState(false);
+  const [experimentalEnabled, setExperimentalEnabled] = useState<boolean>(
+    (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_NEUROOS_EXPERIMENTAL === "1"
+  );
+
+  useEffect(() => {
+    fetch("/api/v1/health")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && typeof data.experimental_enabled === "boolean") {
+          setExperimentalEnabled(data.experimental_enabled);
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    const activeMeta = WORKSPACE_LIST.find((w) => w.id === store.activeWorkspace);
+    if (!experimentalEnabled && activeMeta?.experimental) {
+      store.setWorkspace("twin");
+    }
+  }, [experimentalEnabled, store.activeWorkspace]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = store.theme;
@@ -85,7 +106,7 @@ const Shell: React.FC = () => {
         <div className="topbar-group">
           <span className="brand">NeuroOS <span className="badge accent">v0.5.3</span></span>
           <nav className="ws-tabs" aria-label="Workspaces">
-            {WORKSPACE_LIST.map((ws) => (
+            {WORKSPACE_LIST.filter((ws) => !ws.experimental || experimentalEnabled).map((ws) => (
               <button
                 key={ws.id}
                 type="button"
@@ -112,7 +133,9 @@ const Shell: React.FC = () => {
             <option value="banc">BANC v888</option>
           </select>
 
-          <button type="button" onClick={() => setCircuitModalOpen(true)}>Circuits (139k)</button>
+          {experimentalEnabled && (
+            <button type="button" onClick={() => setCircuitModalOpen(true)}>Circuits (139k)</button>
+          )}
           <button type="button" onClick={() => setLabModal("projects")}>Projects</button>
           <button type="button" onClick={() => setLabModal("sweep")}>Sweeps</button>
           <button type="button" onClick={() => setLabModal("import")}>Import</button>

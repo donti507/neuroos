@@ -4,10 +4,16 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from neuroos.api import create_app
 from neuroos.sdk import NeuroOSClient
+
+
+@pytest.fixture(autouse=True)
+def _enable_experimental(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("NEUROOS_EXPERIMENTAL", "1")
 
 
 def test_phase5f_whole_brain_index_and_circuit_discovery(references_dir: Path, tmp_path: Path) -> None:

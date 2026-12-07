@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import uuid
 from pathlib import Path
@@ -140,6 +141,42 @@ def _make_provenance(
     ).to_dict()
 
 
+EXPERIMENTAL_PREFIXES: tuple[str, ...] = (
+    "/api/v1/whole-brain/",
+    "/api/v1/biophys/",
+    "/api/v1/ai/",
+    "/api/v1/multispecies/",
+    "/api/v1/compute/",
+    "/api/v1/lab/",
+    "/api/v1/benchmarks/",
+)
+
+MODULE_TIERS: dict[str, str] = {
+    "NeuroTwin": "CORE",
+    "NeuroTrust": "CORE",
+    "NeuroProof": "CORE",
+    "NeuroExperiment": "CORE",
+    "NeuroReproduce": "CORE",
+    "NeuroCausal": "CORE",
+    "BioLab": "EXPERIMENTAL",
+    "ComparativeLab": "EXPERIMENTAL",
+    "ComputeLab": "EXPERIMENTAL",
+    "LabHub": "EXPERIMENTAL",
+    "NeuroAI": "EXPERIMENTAL",
+    "NeuroStudio": "EXPERIMENTAL",
+    "NeuroVault": "EXPERIMENTAL",
+    "NeuroReview": "EXPERIMENTAL",
+    "NeuroNotebook": "EXPERIMENTAL",
+    "whole-brain explorer": "EXPERIMENTAL",
+    "extensions": "EXPERIMENTAL",
+}
+
+
+def is_experimental_enabled() -> bool:
+    """Return True when NEUROOS_EXPERIMENTAL is explicitly enabled (default off)."""
+    return os.environ.get("NEUROOS_EXPERIMENTAL", "0").strip().lower() in {"1", "true", "yes", "on"}
+
+
 def create_app(
     references_dir: str | Path = "references",
     cache_dir: str | Path | None = None,
@@ -204,6 +241,45 @@ def create_app(
                     status_code=401,
                     content={"error_code": "UNAUTHORIZED", "message": "Valid Bearer token required in laboratory-server mode"},
                 )
+        if request.url.path.startswith(EXPERIMENTAL_PREFIXES):
+            if not is_experimental_enabled():
+                return JSONResponse(
+                    status_code=404,
+                    content={
+                        "error_code": "EXPERIMENTAL_DISABLED",
+                        "message": "Experimental module is disabled. Set NEUROOS_EXPERIMENTAL=1 to enable.",
+                        "status": "EXPERIMENTAL",
+                    },
+                )
+            response = await call_next(request)
+            if 200 <= response.status_code < 300 and "application/json" in response.headers.get("content-type", ""):
+                body = b""
+                async for chunk in response.body_iterator:
+                    body += chunk
+                try:
+                    payload = json.loads(body.decode("utf-8"))
+                except Exception:
+                    return Response(content=body, status_code=response.status_code, media_type=response.media_type)
+                if isinstance(payload, dict):
+                    payload.setdefault("status", "EXPERIMENTAL")
+                    payload["experimental_status"] = "EXPERIMENTAL"
+                    payload["epistemic_status"] = "EXPERIMENTAL"
+                    return JSONResponse(status_code=response.status_code, content=payload)
+                if isinstance(payload, list):
+                    tagged = [
+                        {
+                            **item,
+                            "status": item.get("status", "EXPERIMENTAL"),
+                            "experimental_status": "EXPERIMENTAL",
+                            "epistemic_status": "EXPERIMENTAL",
+                        }
+                        if isinstance(item, dict)
+                        else item
+                        for item in payload
+                    ]
+                    return JSONResponse(status_code=response.status_code, content=tagged)
+                return Response(content=body, status_code=response.status_code, media_type="application/json")
+            return response
         return await call_next(request)
 
     @app.exception_handler(PermissionError)
@@ -260,6 +336,8 @@ def create_app(
             "status": "ok",
             "api_version": "v1",
             "default_device": resolve_device("auto"),
+            "experimental_enabled": is_experimental_enabled(),
+            "module_tiers": MODULE_TIERS,
         }
 
     @v1.get("/datasets", response_model=list[DatasetSummary], tags=["Datasets"])
