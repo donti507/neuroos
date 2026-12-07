@@ -217,6 +217,7 @@ def test_bump_loss_cases_reference_file_and_parity(references_dir: Path) -> None
 
 
 def test_import_api_contracts_without_torch() -> None:
+    import os
     import subprocess
     import sys
 
@@ -230,6 +231,7 @@ def test_import_api_contracts_without_torch() -> None:
         "import neuroos.api.contracts\n"
         "assert 'neuroos.ai' not in sys.modules, 'neuroos.ai should be imported lazily'\n"
     )
-    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    env = {**os.environ, "PYTHONPATH": "src"}
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env)
     if proc.returncode != 0:
         raise RuntimeError(f"Importing neuroos.api.contracts without torch failed:\n{proc.stderr}")
