@@ -82,12 +82,13 @@ jobs:
           pip install -r requirements.lock.txt
           pip install -e . --no-deps
 
-      - name: Fresh clone, verify SHA256SUMS, and run 46-case parity gate
+      - name: Fresh clone, verify SHA256SUMS, clone chessfly, and run parity gate
         shell: bash
         run: |
           rm -rf /tmp/neuroos_fresh
           git clone . /tmp/neuroos_fresh
           cd /tmp/neuroos_fresh
+          git clone --depth 1 https://github.com/donti507/chessfly.git references/chessfly
           python -c "
           import hashlib
           from pathlib import Path
@@ -106,9 +107,9 @@ jobs:
           from neuroos.core.adapters import ChessFlyZipAdapter
           from neuroos.reproduce.manifest import verify_reference_parity
           res = verify_reference_parity(ChessFlyZipAdapter('references'), tolerance_deg=0.05)
-          if not res['passed'] or res['cases_checked'] != 46:
+          if not res['passed'] or res['cases_checked'] != 46 or res.get('bump_loss_cases_checked') != 4 or res.get('bump_loss_passed') is not True:
               raise SystemExit(f'Parity failed: {res}')
-          print('PARITY OK:', res['cases_checked'], 'max_diff:', res['max_abs_diff_deg'])
+          print('PARITY OK:', 'cases_checked=', res['cases_checked'], 'bump_loss_cases_checked=', res['bump_loss_cases_checked'], 'max_diff=', res['max_abs_diff_deg'])
           "
 
   test-nightly:
