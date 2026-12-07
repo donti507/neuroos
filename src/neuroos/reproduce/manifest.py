@@ -207,6 +207,37 @@ def verify_reference_parity(
             "passed": ok,
         })
 
+    bl_cases_checked = 0
+    bl_file = adapter.references_dir / "bump_loss_cases.json"
+    if bl_file.is_file():
+        from neuroos.twin.simulator import bump_lost_vs_settled_ring, settle_ring
+
+        bl_cases = json.loads(bl_file.read_text(encoding="utf-8"))
+        for case in bl_cases:
+            v = str(case["version"])
+            noise = float(case["noise_level"])
+            sc = float(case["scale"])
+            seed = int(case.get("seed", 0))
+            horizon = int(case.get("steps", 200))
+            n_h = int(case.get("n_headings", 64))
+            exp_bl = float(case["expected_bump_lost"])
+            g = adapter.load_graph(v)
+            p = adapter.load_stage4d_params(v, seed=seed, noise_level=noise)
+            masks = g.family_masks()
+            W_unpert = g.signed_normalized_matrix() * np.exp(p.g)[:, None]
+            ring, _, _ = settle_ring(W_unpert, masks, p, n_headings=n_h)
+            got_bl = float(bump_lost_vs_settled_ring(ring, W_unpert * sc, masks, p, horizon=horizon).mean())
+            bl_ok = bool(np.isfinite(got_bl) and abs(got_bl - exp_bl) <= 1e-3)
+            records.append({
+                "kind": "bump_loss",
+                "key": f"{v}|noise={noise}|scale={sc}|seed={seed}",
+                "got_bump_lost": got_bl,
+                "expected_bump_lost": exp_bl,
+                "diff_deg": 0.0,
+                "passed": bl_ok,
+            })
+            bl_cases_checked += 1
+
     failures = [r for r in records if not r["passed"]]
     max_diff = max((r["diff_deg"] for r in records), default=0.0)
     passed = len(failures) == 0 and len(records) > 0
@@ -214,6 +245,7 @@ def verify_reference_parity(
         raise ParityError(f"{len(failures)}/{len(records)} reference parity cases exceeded {tolerance_deg} deg: {failures[:3]}")
     return {
         "cases_checked": len(records),
+        "bump_loss_cases_checked": bl_cases_checked,
         "max_abs_diff_deg": float(max_diff),
         "passed": passed,
         "failures": failures,
