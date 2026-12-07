@@ -19,6 +19,7 @@ def backend() -> NeuroOSBackend:
     return NeuroOSBackend("references")
 
 
+@pytest.mark.slow
 def test_c1_all_12_cross_fly_target_in_source_order(adapter: ChessFlyZipAdapter, backend: NeuroOSBackend) -> None:
     """C-1: Target-in-source-order mapping must have len == n_src and max < n_tgt for all 12 pairs."""
     flies = ("fafb", "mcns", "hemibrain", "banc")
@@ -172,6 +173,7 @@ def test_m1_m8_proof_nonlinear_fd_and_bodyid_alignment(adapter: ChessFlyZipAdapt
 
 def test_m2_ring_geometry_h1_and_random_control(adapter: ChessFlyZipAdapter) -> None:
     """M-2: ring_geometry_metrics reports H1 persistence and matched random ablation control."""
+    pytest.importorskip("ripser", exc_type=ImportError)
     from neuroos.causal.mechanisms import run_silencing_intervention
 
     g = adapter.load_graph("fafb")

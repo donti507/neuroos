@@ -1,0 +1,90 @@
+name: NeuroOS CI
+
+on:
+  push:
+    branches: [main, core-hardening]
+  pull_request:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  readonly-guard:
+    name: Read-Only Reference & Prereg Guard
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fail if reference/, references/, or prereg/ changed
+        shell: bash
+        run: |
+          CHANGED=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" -- reference/ references/ prereg/)
+          if [ -n "$CHANGED" ]; then
+            echo "ERROR: Read-only reference or preregistration files were modified:"
+            echo "$CHANGED"
+            exit 1
+          fi
+          echo "OK: No files under reference/, references/, or prereg/ were modified."
+
+  test-fast:
+    name: Fast Suite (python -O, skip slow) & Frontend Build
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.lock.txt
+          pip install -e . --no-deps
+
+      - name: Run fast pytest suite under python -O
+        run: python -O -m pytest -m "not slow" -v
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+  test-nightly:
+    name: Nightly Full Suite (Linux, macOS, Windows)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.lock.txt
+          pip install -e . --no-deps
+
+      - name: Run full pytest suite under python -O
+        run: python -O -m pytest -v

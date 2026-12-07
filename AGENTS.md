@@ -9,7 +9,7 @@
 - **Allowed Status Labels:** Use only `VERIFIED`, `EXPERIMENTAL`, `NEGATIVE`, and `SYNTHETIC_DEMO` for new outputs, documentation, and module/claim classifications. Never use `CONFIRMATORY` in new work or documentation.
 - **No Hard-Coded Numeric Results:** Never hard-code numeric scientific results; every reported number must be computed directly from input files or live model execution.
 - **Independent Verification:** Every scientific function must be tested against an independent calculation (analytical closed form, finite differences, or external reference table), never against its own output.
-- **No `assert` for Runtime Validation:** Never use `assert` for input or runtime validation; raise named Python exceptions (`ValueError`, `KeyError`, `FileNotFoundError`, `NotImplementedError`, `PermissionError`). All tests and parity checks must pass under `python -O`.
+- **No `assert` for Runtime Validation:** Never use `assert` for input or runtime validation in `src/`; raise named Python exceptions (`ValueError`, `KeyError`, `FileNotFoundError`, `NotImplementedError`, `PermissionError`). This no-`assert` rule applies to validation code in `src/`, not to `pytest` tests. All validation and tests must pass under `python -O`.
 
 ## 3. Module Tiers (`NEUROOS_EXPERIMENTAL`)
 - **CORE:** `NeuroTwin` (rate model), `NeuroTrust`, `NeuroProof`, `NeuroExperiment`, `NeuroReproduce`, `NeuroCausal`.

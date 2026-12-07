@@ -106,6 +106,7 @@ def test_finite_difference_sensitivity_verification(chessfly_adapter):
 
 
 def test_ripser_h1_persistent_homology_validated():
+    pytest.importorskip("ripser", exc_type=ImportError)
     phi = np.linspace(0, 2 * np.pi, 64, endpoint=False)
     circle = np.column_stack([np.cos(phi), np.sin(phi), np.zeros_like(phi)])
     geom = ring_geometry_metrics(circle)

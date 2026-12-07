@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 from neuroos.api.app import create_app
 
 
+@pytest.mark.slow
 def test_experimental_routes_return_404_when_disabled(
     monkeypatch: pytest.MonkeyPatch, references_dir: Path, tmp_path: Path
 ) -> None:
@@ -47,6 +48,7 @@ def test_experimental_routes_return_404_when_disabled(
             raise RuntimeError(f"Expected 404 for disabled /biophys/estimate, got {biophys.status_code}")
 
 
+@pytest.mark.slow
 def test_experimental_routes_carry_experimental_status_when_enabled(
     monkeypatch: pytest.MonkeyPatch, references_dir: Path, tmp_path: Path
 ) -> None:
@@ -84,3 +86,20 @@ def test_core_hardening_docs_and_agents_present() -> None:
     status_text = Path("docs/STATUS.md").read_text(encoding="utf-8")
     if "CONFIRMATORY" in status_text:
         raise ValueError("docs/STATUS.md must not use CONFIRMATORY status label")
+
+
+def test_ring_geometry_ripser_unavailable_status(monkeypatch: pytest.MonkeyPatch) -> None:
+    import sys
+    import numpy as np
+    from neuroos.causal.mechanisms import ring_geometry_metrics
+
+    monkeypatch.setitem(sys.modules, "ripser", None)
+    phi = np.linspace(0, 2 * np.pi, 32, endpoint=False)
+    circle = np.column_stack([np.cos(phi), np.sin(phi), np.zeros_like(phi)])
+    geom = ring_geometry_metrics(circle)
+    if geom["h1_top"] is not None:
+        raise RuntimeError(f"Expected h1_top=None when ripser unavailable, got {geom['h1_top']}")
+    if geom["h1_pass"] is not None:
+        raise RuntimeError(f"Expected h1_pass=None when ripser unavailable, got {geom['h1_pass']}")
+    if not str(geom.get("h1_status", "")).startswith("UNAVAILABLE:"):
+        raise RuntimeError(f"Expected h1_status='UNAVAILABLE: ...', got {geom.get('h1_status')}")

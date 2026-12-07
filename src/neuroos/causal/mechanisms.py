@@ -14,7 +14,7 @@ from neuroos.twin.simulator import settle_ring, simulate_hold
 def ring_geometry_metrics(
     epg_rates: np.ndarray,
     theta: np.ndarray | None = None,
-) -> dict[str, float | bool | None]:
+) -> dict[str, float | bool | str | None]:
     """Compute PCA variance, winding number, radius CV, and Ripser H1 persistence."""
     rates = np.asarray(epg_rates, dtype=np.float64)
     if theta is not None:
@@ -33,9 +33,13 @@ def ring_geometry_metrics(
     h1_top: float | None = None
     h1_second: float | None = None
     h1_ratio: float | None = None
+    h1_pass: bool | None = None
+    h1_status: str = "UNAVAILABLE: ripser not executed"
     try:
         from ripser import ripser
-
+    except Exception as exc:
+        h1_status = f"UNAVAILABLE: {exc}"
+    else:
         if np.abs(xc).sum() > 1e-9:
             normed = xc / (np.linalg.norm(xc, axis=1).mean() + 1e-12)
             dg = ripser(normed, maxdim=1)["dgms"][1]
@@ -43,10 +47,12 @@ def ring_geometry_metrics(
             h1_top = float(pers[0])
             h1_second = float(pers[1]) if len(pers) > 1 else 0.0
             h1_ratio = float(pers[0] / (h1_second if h1_second > 0 else 1e-3))
-    except ImportError:
-        pass
+            h1_pass = bool(h1_top > 0.1 and h1_ratio >= 2.0)
+            h1_status = "OK"
+        else:
+            h1_pass = False
+            h1_status = "DEGENERATE_ZERO_VARIANCE"
 
-    h1_pass = bool(h1_top is not None and h1_ratio is not None and h1_top > 0.1 and h1_ratio >= 2.0)
     return {
         "pc2_variance": pc2,
         "winding": winding,
@@ -55,6 +61,7 @@ def ring_geometry_metrics(
         "h1_second": h1_second,
         "h1_ratio": h1_ratio,
         "h1_pass": h1_pass,
+        "h1_status": h1_status,
         "ring_pc2_pass": bool(pc2 >= 0.70 and abs(abs(winding) - 1.0) < 0.1),
     }
 
