@@ -116,7 +116,7 @@ def verify_reference_parity(
     """Verify NeuroTwin simulator reproduces ConnectomeTwin's 46 reference.json cases within +-0.05 deg."""
     ref = adapter.load_connectometwin_reference()
     theta = np.array(ref["theta"], dtype=np.float64)
-    maps = json.loads((adapter.references_dir / "connectometwin" / "connectometwin" / "web" / "data" / "maps.json").read_text(encoding="utf-8"))
+    maps = json.loads(adapter.verify_connectometwin_file("maps.json").read_text(encoding="utf-8"))
 
     records: list[dict[str, Any]] = []
 

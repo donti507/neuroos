@@ -130,9 +130,9 @@ def test_parity_gate_fails_on_bump_lost_mismatch(references_dir: Path, tmp_path:
     from neuroos.core.adapters import ChessFlyZipAdapter
     from neuroos.reproduce.manifest import verify_reference_parity
 
-    # Copy minimal ConnectomeTwin web/data JSONs to tmp_path and inject a mismatched bump_lost
-    ct_data = references_dir / "connectometwin" / "connectometwin" / "web" / "data"
-    tmp_ct = tmp_path / "connectometwin" / "connectometwin" / "web" / "data"
+    # Copy minimal ConnectomeTwin public JSONs + SHA256SUMS.txt to tmp_path and inject a mismatched bump_lost
+    ct_data = references_dir / "connectometwin_public"
+    tmp_ct = tmp_path / "connectometwin_public"
     tmp_ct.mkdir(parents=True)
     for fn in ["reference.json", "maps.json", "fafb.json", "mcns.json", "banc.json", "hemibrain.json", "fafb_buhmann.json", "fafb_unfiltered.json", "mcns_neuprint.json"]:
         shutil.copy2(ct_data / fn, tmp_ct / fn)
@@ -141,7 +141,14 @@ def test_parity_gate_fails_on_bump_lost_mismatch(references_dir: Path, tmp_path:
     ref_obj = json.loads(ref_path.read_text(encoding="utf-8"))
     # Inject impossible bump_lost=1.0 on mcns|clean (settled ring does not lose bump)
     ref_obj["own"]["mcns|clean"]["bump_lost"] = 1.0
-    ref_path.write_text(json.dumps(ref_obj), encoding="utf-8")
+    ref_bytes = json.dumps(ref_obj).encode("utf-8")
+    ref_path.write_bytes(ref_bytes)
+
+    import hashlib
+    ref_sha = hashlib.sha256(ref_bytes).hexdigest()
+    sums = (ct_data / "SHA256SUMS.txt").read_text(encoding="utf-8").splitlines()
+    new_sums = [f"{ref_sha}  connectometwin/web/data/reference.json" if ln.endswith("reference.json") else ln for ln in sums]
+    (tmp_ct / "SHA256SUMS.txt").write_text("\n".join(new_sums) + "\n", encoding="utf-8")
 
     with pytest.raises(Exception):
         verify_reference_parity(ChessFlyZipAdapter(tmp_path), tolerance_deg=0.05, raise_on_failure=True)
@@ -156,21 +163,55 @@ def test_parity_gate_fails_on_bump_lost_mismatch(references_dir: Path, tmp_path:
 def test_connectometwin_sha256_manifest(references_dir: Path) -> None:
     import hashlib
 
-    manifest = references_dir / "connectometwin" / "SHA256SUMS.txt"
+    base = references_dir / "connectometwin_public"
+    manifest = base / "SHA256SUMS.txt"
     if not manifest.is_file():
         raise FileNotFoundError(f"Missing SHA-256 manifest: {manifest}")
     lines = [ln.strip() for ln in manifest.read_text(encoding="utf-8").splitlines() if ln.strip()]
     if len(lines) < 9:
         raise RuntimeError(f"Expected at least 9 entries in SHA256SUMS.txt, got {len(lines)}")
-    base = references_dir / "connectometwin"
     for line in lines:
         expected_hex, rel_path = line.split(None, 1)
-        target = base / rel_path
+        target = base / Path(rel_path).name
         if not target.is_file():
             raise FileNotFoundError(f"Missing referenced file: {target}")
         actual_hex = hashlib.sha256(target.read_bytes()).hexdigest()
         if actual_hex != expected_hex:
             raise RuntimeError(f"SHA-256 mismatch for {rel_path}: {actual_hex} != {expected_hex}")
+
+
+def test_connectometwin_sha256_mismatch_raises(references_dir: Path, tmp_path: Path) -> None:
+    import shutil
+    from neuroos.core.adapters import ChessFlyZipAdapter
+
+    ct_pub = references_dir / "connectometwin_public"
+    tmp_pub = tmp_path / "connectometwin_public"
+    shutil.copytree(ct_pub, tmp_pub)
+    (tmp_pub / "reference.json").write_text("{}", encoding="utf-8")
+    adapter = ChessFlyZipAdapter(tmp_path)
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        adapter.load_connectometwin_reference()
+
+
+@pytest.mark.slow
+def test_fresh_clone_parity_with_only_chessfly(references_dir: Path, tmp_path: Path) -> None:
+    import shutil
+    import subprocess
+    from neuroos.core.adapters import ChessFlyZipAdapter
+    from neuroos.reproduce.manifest import verify_reference_parity
+
+    clone_dir = tmp_path / "neuroos_clone"
+    proc = subprocess.run(
+        ["git", "clone", "--no-hardlinks", "--branch", "core-hardening", ".", str(clone_dir)],
+        capture_output=True,
+        text=True,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"git clone failed: {proc.stderr}")
+    shutil.copytree(references_dir / "chessfly", clone_dir / "references" / "chessfly")
+    out = verify_reference_parity(ChessFlyZipAdapter(clone_dir / "references"), tolerance_deg=0.05)
+    if out["passed"] is not True or out["cases_checked"] != 46 or out.get("bump_loss_cases_checked") != 4:
+        raise RuntimeError(f"Fresh clone parity failed: {out}")
 
 
 @pytest.mark.slow
