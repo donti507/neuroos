@@ -209,33 +209,42 @@ def verify_reference_parity(
 
     bl_records: list[dict[str, Any]] = []
     bl_file = adapter.references_dir / "bump_loss_cases.json"
-    if bl_file.is_file() and adapter.zip_path.is_file():
-        from neuroos.twin.simulator import bump_lost_vs_settled_ring, settle_ring
+    bump_loss_status = "SKIPPED: bump_loss_cases.json not present"
+    bump_loss_passed: bool | None = None
+    if bl_file.is_file():
+        if adapter.zip_path.is_file() and adapter.params_path.is_file():
+            from neuroos.twin.simulator import bump_lost_vs_settled_ring, settle_ring
 
-        bl_cases = json.loads(bl_file.read_text(encoding="utf-8"))
-        for case in bl_cases:
-            v = str(case["version"])
-            noise = float(case["noise_level"])
-            sc = float(case["scale"])
-            seed = int(case.get("seed", 0))
-            horizon = int(case.get("steps", 200))
-            n_h = int(case.get("n_headings", 64))
-            exp_bl = float(case["expected_bump_lost"])
-            g = adapter.load_graph(v)
-            p = adapter.load_stage4d_params(v, seed=seed, noise_level=noise)
-            masks = g.family_masks()
-            W_unpert = g.signed_normalized_matrix() * np.exp(p.g)[:, None]
-            ring, _, _ = settle_ring(W_unpert, masks, p, n_headings=n_h)
-            got_bl = float(bump_lost_vs_settled_ring(ring, W_unpert * sc, masks, p, horizon=horizon).mean())
-            bl_ok = bool(np.isfinite(got_bl) and abs(got_bl - exp_bl) <= 1e-3)
-            bl_records.append({
-                "kind": "bump_loss",
-                "key": f"{v}|noise={noise}|scale={sc}|seed={seed}",
-                "got_bump_lost": got_bl,
-                "expected_bump_lost": exp_bl,
-                "diff_deg": 0.0,
-                "passed": bl_ok,
-            })
+            bl_cases = json.loads(bl_file.read_text(encoding="utf-8"))
+            for case in bl_cases:
+                v = str(case["version"])
+                noise = float(case["noise_level"])
+                sc = float(case["scale"])
+                seed = int(case.get("seed", 0))
+                horizon = int(case.get("steps", 200))
+                n_h = int(case.get("n_headings", 64))
+                exp_bl = float(case["expected_bump_lost"])
+                g = adapter.load_graph(v)
+                p = adapter.load_stage4d_params(v, seed=seed, noise_level=noise)
+                masks = g.family_masks()
+                W_unpert = g.signed_normalized_matrix() * np.exp(p.g)[:, None]
+                ring, _, _ = settle_ring(W_unpert, masks, p, n_headings=n_h)
+                got_bl = float(bump_lost_vs_settled_ring(ring, W_unpert * sc, masks, p, horizon=horizon).mean())
+                bl_ok = bool(np.isfinite(got_bl) and abs(got_bl - exp_bl) <= 1e-3)
+                bl_records.append({
+                    "kind": "bump_loss",
+                    "key": f"{v}|noise={noise}|scale={sc}|seed={seed}",
+                    "got_bump_lost": got_bl,
+                    "expected_bump_lost": exp_bl,
+                    "diff_deg": 0.0,
+                    "passed": bl_ok,
+                })
+            bump_loss_passed = all(r["passed"] for r in bl_records) and len(bl_records) > 0
+            bump_loss_status = "OK" if bump_loss_passed else "FAILED"
+        else:
+            missing = [str(p) for p in (adapter.zip_path, adapter.params_path) if not p.is_file()]
+            bump_loss_status = f"SKIPPED: missing Stage 4d archive ({', '.join(missing)})"
+            bump_loss_passed = None
 
     failures = [r for r in (records + bl_records) if not r["passed"]]
     max_diff = max((r["diff_deg"] for r in records), default=0.0)
@@ -245,6 +254,8 @@ def verify_reference_parity(
     return {
         "cases_checked": len(records),
         "bump_loss_cases_checked": len(bl_records),
+        "bump_loss_passed": bump_loss_passed,
+        "bump_loss_status": bump_loss_status,
         "max_abs_diff_deg": float(max_diff),
         "passed": passed,
         "failures": failures,

@@ -214,6 +214,25 @@ def test_fresh_clone_parity_with_only_chessfly(references_dir: Path, tmp_path: P
         raise RuntimeError(f"Fresh clone parity failed: {out}")
 
 
+def test_parity_gate_reports_skipped_when_stage4d_missing(references_dir: Path, tmp_path: Path) -> None:
+    import shutil
+    from neuroos.core.adapters import ChessFlyZipAdapter
+    from neuroos.reproduce.manifest import verify_reference_parity
+
+    shutil.copytree(references_dir / "connectometwin_public", tmp_path / "connectometwin_public")
+    shutil.copy2(references_dir / "bump_loss_cases.json", tmp_path / "bump_loss_cases.json")
+
+    out = verify_reference_parity(ChessFlyZipAdapter(tmp_path), tolerance_deg=0.05)
+    if out["passed"] is not True or out["cases_checked"] != 46:
+        raise RuntimeError(f"Expected 46-case ConnectomeTwin parity to pass, got {out}")
+    if out.get("bump_loss_passed") is not None:
+        raise RuntimeError(f"Expected bump_loss_passed=None when Stage 4d missing, got {out.get('bump_loss_passed')!r}")
+    if out.get("bump_loss_cases_checked") != 0:
+        raise RuntimeError(f"Expected bump_loss_cases_checked=0, got {out.get('bump_loss_cases_checked')}")
+    if not str(out.get("bump_loss_status", "")).startswith("SKIPPED:"):
+        raise RuntimeError(f"Expected bump_loss_status='SKIPPED: ...', got {out.get('bump_loss_status')!r}")
+
+
 @pytest.mark.slow
 def test_run_twin_settles_unperturbed_ring_for_bump_loss(references_dir: Path) -> None:
     from neuroos.api.contracts import NeuroOSBackend, SimulationRequest
