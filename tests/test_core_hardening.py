@@ -120,6 +120,8 @@ def test_simresult_readout_flag_distinct_from_chessfly_bump_lost(references_dir:
         raise RuntimeError("SimResult.readout_amp_ratio_flag must be populated by simulate_hold")
     if res.bump_lost_mask is not None:
         raise RuntimeError("SimResult.bump_lost_mask must be None unless computed via bump_lost_vs_settled_ring")
+    if res.bump_lost_definition != "not_computed":
+        raise RuntimeError(f"Expected bump_lost_definition='not_computed' when bump_lost_mask is None, got {res.bump_lost_definition!r}")
 
 
 def test_parity_gate_fails_on_bump_lost_mismatch(references_dir: Path, tmp_path: Path) -> None:
@@ -169,3 +171,65 @@ def test_connectometwin_sha256_manifest(references_dir: Path) -> None:
         actual_hex = hashlib.sha256(target.read_bytes()).hexdigest()
         if actual_hex != expected_hex:
             raise RuntimeError(f"SHA-256 mismatch for {rel_path}: {actual_hex} != {expected_hex}")
+
+
+@pytest.mark.slow
+def test_run_twin_settles_unperturbed_ring_for_bump_loss(references_dir: Path) -> None:
+    from neuroos.api.contracts import NeuroOSBackend, SimulationRequest
+
+    backend = NeuroOSBackend(references_dir)
+    expected_cases = [
+        ("fafb", 0.0, 0.98, 0.0),
+        ("hemibrain", 0.5, 1.0, 0.0),
+        ("banc", 0.5, 1.02, 0.078),
+        ("fafb", 0.0, 1.02, 1.0),
+    ]
+    for version, noise, scale, exp_bl in expected_cases:
+        out = backend.run_twin(
+            SimulationRequest(
+                version=version,
+                seed=0,
+                noise_level=noise,
+                steps=200,
+                scale=scale,
+                n_headings=64,
+            )
+        )
+        got = round(float(out["bump_lost_fraction"]), 3)
+        if got != exp_bl:
+            raise RuntimeError(f"run_twin bump_lost mismatch for {version} noise={noise} scale={scale}: {got} != {exp_bl}")
+
+
+def test_bump_loss_cases_reference_file_and_parity(references_dir: Path) -> None:
+    import json
+    from neuroos.core.adapters import ChessFlyZipAdapter
+    from neuroos.reproduce.manifest import verify_reference_parity
+
+    bl_path = references_dir / "bump_loss_cases.json"
+    if not bl_path.is_file():
+        raise FileNotFoundError(f"Missing read-only reference file: {bl_path}")
+    cases = json.loads(bl_path.read_text(encoding="utf-8"))
+    if len(cases) != 4:
+        raise RuntimeError(f"Expected 4 bump-loss cases, got {len(cases)}")
+    out = verify_reference_parity(ChessFlyZipAdapter(references_dir), tolerance_deg=0.05)
+    if out.get("bump_loss_cases_checked") != 4 or out.get("passed") is not True:
+        raise RuntimeError(f"Parity gate did not verify all 4 bump_loss_cases: {out}")
+
+
+def test_import_api_contracts_without_torch() -> None:
+    import subprocess
+    import sys
+
+    code = (
+        "import importlib.abc, sys\n"
+        "class _BlockTorch(importlib.abc.MetaPathFinder):\n"
+        "    def find_spec(self, fullname, path, target=None):\n"
+        "        if fullname == 'torch' or fullname.startswith('torch.'):\n"
+        "            raise ModuleNotFoundError('No module named torch')\n"
+        "sys.meta_path.insert(0, _BlockTorch())\n"
+        "import neuroos.api.contracts\n"
+        "assert 'neuroos.ai' not in sys.modules, 'neuroos.ai should be imported lazily'\n"
+    )
+    proc = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    if proc.returncode != 0:
+        raise RuntimeError(f"Importing neuroos.api.contracts without torch failed:\n{proc.stderr}")

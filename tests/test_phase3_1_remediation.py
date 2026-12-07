@@ -47,7 +47,7 @@ def test_c2_bump_lost_vs_settled_ring_definition(adapter: ChessFlyZipAdapter, ba
 
     headings = np.linspace(-np.pi, np.pi, 64, endpoint=False)
     sim = simulate_hold(W0, masks, p, headings, steps=200)
-    assert sim.bump_lost_definition == "chessfly_epg_norm_vs_settled_ring"
+    assert sim.bump_lost_definition == "not_computed"
     assert sim.bump_lost_mask is None
     assert sim.readout_amp_ratio_flag is not None
 
