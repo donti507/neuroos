@@ -95,7 +95,7 @@ class NeuroOSBackend:
         W_eff = W0 * (req.scale * np.exp(params.g)[:, None])
         ring, _, _ = settle_ring(W_eff, masks, params, n_headings=req.n_headings)
         lost_ring = bump_lost_vs_settled_ring(ring, W_eff, masks, params, horizon=req.steps)
-        readout_flag = sim.readout_amp_ratio_flag if sim.readout_amp_ratio_flag is not None else sim.bump_lost_mask
+        readout_flag = sim.readout_amp_ratio_flag
         return {
             "error_40": sim.error_40,
             "error_200": sim.error_200,

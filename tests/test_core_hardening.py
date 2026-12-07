@@ -103,3 +103,69 @@ def test_ring_geometry_ripser_unavailable_status(monkeypatch: pytest.MonkeyPatch
         raise RuntimeError(f"Expected h1_pass=None when ripser unavailable, got {geom['h1_pass']}")
     if not str(geom.get("h1_status", "")).startswith("UNAVAILABLE:"):
         raise RuntimeError(f"Expected h1_status='UNAVAILABLE: ...', got {geom.get('h1_status')}")
+
+
+def test_simresult_readout_flag_distinct_from_chessfly_bump_lost(references_dir: Path) -> None:
+    import numpy as np
+    from neuroos.core.adapters import ChessFlyZipAdapter
+    from neuroos.twin.simulator import simulate_hold
+
+    adapter = ChessFlyZipAdapter(references_dir)
+    g = adapter.load_graph("fafb")
+    p = adapter.load_stage4d_params("fafb", seed=0, noise_level=0.0)
+    W_eff = g.signed_normalized_matrix() * np.exp(p.g)[:, None]
+    theta = np.linspace(-np.pi, np.pi, 8, endpoint=False)
+    res = simulate_hold(W_eff, g.family_masks(), p, theta, steps=40)
+    if res.readout_amp_ratio_flag is None or res.readout_amp_ratio_flag.shape != (8,):
+        raise RuntimeError("SimResult.readout_amp_ratio_flag must be populated by simulate_hold")
+    if res.bump_lost_mask is not None:
+        raise RuntimeError("SimResult.bump_lost_mask must be None unless computed via bump_lost_vs_settled_ring")
+
+
+def test_parity_gate_fails_on_bump_lost_mismatch(references_dir: Path, tmp_path: Path) -> None:
+    import json
+    import shutil
+    from neuroos.core.adapters import ChessFlyZipAdapter
+    from neuroos.reproduce.manifest import verify_reference_parity
+
+    # Copy minimal ConnectomeTwin web/data JSONs to tmp_path and inject a mismatched bump_lost
+    ct_data = references_dir / "connectometwin" / "connectometwin" / "web" / "data"
+    tmp_ct = tmp_path / "connectometwin" / "connectometwin" / "web" / "data"
+    tmp_ct.mkdir(parents=True)
+    for fn in ["reference.json", "maps.json", "fafb.json", "mcns.json", "banc.json", "hemibrain.json", "fafb_buhmann.json", "fafb_unfiltered.json", "mcns_neuprint.json"]:
+        shutil.copy2(ct_data / fn, tmp_ct / fn)
+
+    ref_path = tmp_ct / "reference.json"
+    ref_obj = json.loads(ref_path.read_text(encoding="utf-8"))
+    # Inject impossible bump_lost=1.0 on mcns|clean (settled ring does not lose bump)
+    ref_obj["own"]["mcns|clean"]["bump_lost"] = 1.0
+    ref_path.write_text(json.dumps(ref_obj), encoding="utf-8")
+
+    with pytest.raises(Exception):
+        verify_reference_parity(ChessFlyZipAdapter(tmp_path), tolerance_deg=0.05, raise_on_failure=True)
+    out = verify_reference_parity(ChessFlyZipAdapter(tmp_path), tolerance_deg=0.05, raise_on_failure=False)
+    if out["passed"] is not False:
+        raise RuntimeError("verify_reference_parity must fail when bump_lost differs from ChessFly definition")
+    mcns_rec = next(r for r in out["records"] if r["kind"] == "own" and r["key"] == "mcns|clean")
+    if mcns_rec["passed"] is not False or mcns_rec.get("bump_lost_passed") is not False:
+        raise RuntimeError(f"Expected mcns|clean to fail on bump_lost mismatch, got {mcns_rec}")
+
+
+def test_connectometwin_sha256_manifest(references_dir: Path) -> None:
+    import hashlib
+
+    manifest = references_dir / "connectometwin" / "SHA256SUMS.txt"
+    if not manifest.is_file():
+        raise FileNotFoundError(f"Missing SHA-256 manifest: {manifest}")
+    lines = [ln.strip() for ln in manifest.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    if len(lines) < 9:
+        raise RuntimeError(f"Expected at least 9 entries in SHA256SUMS.txt, got {len(lines)}")
+    base = references_dir / "connectometwin"
+    for line in lines:
+        expected_hex, rel_path = line.split(None, 1)
+        target = base / rel_path
+        if not target.is_file():
+            raise FileNotFoundError(f"Missing referenced file: {target}")
+        actual_hex = hashlib.sha256(target.read_bytes()).hexdigest()
+        if actual_hex != expected_hex:
+            raise RuntimeError(f"SHA-256 mismatch for {rel_path}: {actual_hex} != {expected_hex}")

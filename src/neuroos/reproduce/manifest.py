@@ -160,10 +160,18 @@ def verify_reference_parity(
             "passed": ok,
         }
         if "bump_lost" in val:
-            got_bl = float(res.bump_lost_mask.mean())
+            from neuroos.twin.simulator import bump_lost_vs_settled_ring, settle_ring
+
+            ring, _, _ = settle_ring(W, masks, p, n_headings=len(theta))
+            bl_mask = bump_lost_vs_settled_ring(ring, W, masks, p, horizon=40)
+            got_bl = float(bl_mask.mean())
             exp_bl = float(val["bump_lost"])
+            bl_ok = bool(np.isfinite(got_bl) and abs(got_bl - exp_bl) <= 1e-6)
+            ok = bool(ok and bl_ok)
             rec["got_bump_lost"] = got_bl
             rec["expected_bump_lost"] = exp_bl
+            rec["bump_lost_passed"] = bl_ok
+            rec["passed"] = ok
         records.append(rec)
 
     for key, expected in ref["scale"].items():
