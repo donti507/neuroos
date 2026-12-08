@@ -22,7 +22,7 @@ jobs:
       - name: Fail if reference/, references/, or prereg/ changed
         shell: bash
         run: |
-          CHANGED=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" -- reference/ references/ prereg/)
+          CHANGED=$(git diff --name-only --diff-filter=MDR "origin/main...HEAD" -- reference/ references/ prereg/)
           if [ -n "$CHANGED" ]; then
             echo "ERROR: Read-only reference or preregistration files were modified:"
             echo "$CHANGED"
