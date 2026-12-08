@@ -3,10 +3,42 @@
 from __future__ import annotations
 
 import argparse
+import subprocess
 from pathlib import Path
 from typing import Sequence
 
 from neuroos.report import robustness_report
+
+CHESSFLY_REPO_URL = "https://github.com/donti507/chessfly.git"
+CHESSFLY_PINNED_COMMIT = "c33db9f6fe3d672c89af2d3ddad84c3dc15b976e"
+DEFAULT_FETCH_DEST = Path.home() / ".neuroos" / "references"
+
+
+def fetch_data(
+    dest: Path | str | None = None,
+    *,
+    commit: str = CHESSFLY_PINNED_COMMIT,
+    repo_url: str = CHESSFLY_REPO_URL,
+) -> Path:
+    """Clone donti507/chessfly at the pinned commit into ~/.neuroos/references/chessfly."""
+    ref_dir = Path(dest).expanduser() if dest is not None else DEFAULT_FETCH_DEST
+    chessfly_dir = ref_dir / "chessfly"
+    ref_dir.mkdir(parents=True, exist_ok=True)
+    if not (chessfly_dir / ".git").exists():
+        subprocess.run(["git", "init", str(chessfly_dir)], check=True)
+        subprocess.run(
+            ["git", "-C", str(chessfly_dir), "remote", "add", "origin", repo_url],
+            check=True,
+        )
+    subprocess.run(
+        ["git", "-C", str(chessfly_dir), "fetch", "--depth", "1", "origin", commit],
+        check=True,
+    )
+    subprocess.run(
+        ["git", "-C", str(chessfly_dir), "checkout", "FETCH_HEAD"],
+        check=True,
+    )
+    return ref_dir
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -24,6 +56,22 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional path to references/ directory",
     )
+
+    fetch = subparsers.add_parser(
+        "fetch-data",
+        help="Clone pinned donti507/chessfly reference data into ~/.neuroos/references",
+    )
+    fetch.add_argument(
+        "--dest",
+        type=Path,
+        default=DEFAULT_FETCH_DEST,
+        help="Destination references directory (default: ~/.neuroos/references)",
+    )
+    fetch.add_argument(
+        "--commit",
+        default=CHESSFLY_PINNED_COMMIT,
+        help=f"Pinned chessfly commit (default: {CHESSFLY_PINNED_COMMIT[:7]})",
+    )
     return parser
 
 
@@ -39,6 +87,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             references_dir=args.references_dir,
         )
         print(f"Report written to {args.out}")
+        return 0
+    if args.command == "fetch-data":
+        ref_dir = fetch_data(args.dest, commit=args.commit)
+        print(f"References fetched to {ref_dir}")
         return 0
     return 1
 
