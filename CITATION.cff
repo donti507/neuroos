@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use NeuroOS, please cite both the software and the underlying paper."
+title: "NeuroOS"
+version: 0.1.0
+repository-code: "https://github.com/donti507/neuroos"
+authors:
+  - family-names: "Yad"
+    given-names: "M. A. A."
+  - family-names: "Nabila"
+    given-names: "N. T."
+references:
+  - type: article
+    title: "Connectome-Constrained Circuit Modeling and Cross-Reconstruction Robustness"
+    authors:
+      - family-names: "Yad"
+        given-names: "M. A. A."
+      - family-names: "Nabila"
+        given-names: "N. T."
+    identifiers:
+      - type: other
+        value: "arXiv:2610.29205"
+    url: "https://arxiv.org/abs/2610.29205"

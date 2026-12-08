@@ -2,14 +2,14 @@
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/donti507/neuroos/blob/main/notebooks/NeuroOS_Quickstart.ipynb)
 
-**NeuroOS** is a Python-first scientific platform for connectome-constrained neural circuit modeling, reconstruction-aware uncertainty quantification, slow-subspace drift prediction, bump-loss early warning, and reproducible neuroscience benchmarking across *Drosophila* central-complex connectomes.
+NeuroOS checks whether predictions from trained connectome-constrained models survive a change of connectome reconstruction. Version 0.1 is validated on Drosophila head-direction (compass) rate models; other models run but are labelled EXPERIMENTAL.
 
 ---
 
 ## Quick Start
 
 ```bash
-pip install neuroos
+pip install "git+https://github.com/donti507/neuroos"
 neuroos fetch-data
 neuroos report --source "mcns|neuron|0|0.5" --target fafb --out out/
 ```
@@ -46,11 +46,20 @@ Every NeuroOS report section and scientific output carries an explicit epistemic
 If you use NeuroOS or the underlying ChessFly / ConnectomeTwin benchmarks in your work, please cite:
 
 ```bibtex
-@software{neuroos2026,
-  title  = {NeuroOS: Connectome-Constrained Circuit Modeling and Robustness Verification},
-  author = {NeuroOS Contributors},
-  year   = {2026},
-  url    = {https://github.com/donti507/neuroos}
+@software{yad_nabila_neuroos_2026,
+  title   = {NeuroOS},
+  author  = {Yad, M. A. A. and Nabila, N. T.},
+  version = {0.1.0},
+  year    = {2026},
+  url     = {https://github.com/donti507/neuroos}
+}
+
+@misc{yad_nabila_2026_arxiv,
+  author        = {Yad, M. A. A. and Nabila, N. T.},
+  year          = {2026},
+  eprint        = {2610.29205},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2610.29205}
 }
 ```
 
