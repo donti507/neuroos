@@ -13,23 +13,33 @@ dependencies = [
     "scipy>=1.12",
     "pandas>=2.1",
     "pyarrow>=14.0",
+    "jsonschema>=4.20",
+]
+
+[project.optional-dependencies]
+full = [
     "httpx>=0.27",
     "fastapi>=0.115",
     "uvicorn>=0.30",
     "pydantic>=2.9",
+    "torch>=2.1",
+    "ripser>=0.6",
+    "pynwb>=2.6",
+    "dandi>=0.60",
 ]
-
-[project.optional-dependencies]
 torch = ["torch>=2.1"]
 topology = ["ripser>=0.6"]
 nwb = ["pynwb>=2.6", "dandi>=0.60"]
-dev = ["pytest>=8.0", "ruff>=0.4"]
+dev = ["pytest>=8.0", "ruff>=0.4", "build>=1.0"]
 
 [project.scripts]
 neuroos = "neuroos.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"neuroos.report" = ["schema.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

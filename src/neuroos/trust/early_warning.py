@@ -31,7 +31,20 @@ def early_warning_label(hold_trained_compass_rate: bool) -> EarlyWarningLabel:
 
 def load_frozen_x2b_model(model_path: str | Path | None = None) -> dict[str, Any]:
     """Load the frozen X2b multinomial logistic model without refitting."""
-    path = Path(model_path) if model_path is not None else DEFAULT_FROZEN_MODEL_PATH
+    if model_path is not None:
+        path = Path(model_path)
+    elif DEFAULT_FROZEN_MODEL_PATH.exists():
+        path = DEFAULT_FROZEN_MODEL_PATH
+    else:
+        path = (
+            Path.home()
+            / ".neuroos"
+            / "references"
+            / "chessfly"
+            / "new_study"
+            / "results_v3"
+            / "x2b_frozen_model.json"
+        )
     if not path.exists():
         raise FileNotFoundError(f"Missing frozen X2b model JSON: {path}")
     model = json.loads(path.read_text(encoding="utf-8"))

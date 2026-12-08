@@ -13,7 +13,11 @@ import numpy as np
 
 from neuroos.core.adapters import ChessFlyZipAdapter
 from neuroos.trust.distances import depth_matched_distance
-from neuroos.trust.early_warning import early_warning_label, score_p3_bump_loss
+from neuroos.trust.early_warning import (
+    early_warning_label,
+    load_frozen_x2b_model,
+    score_p3_bump_loss,
+)
 from neuroos.trust.slow_subspace import predict_slow_subspace_drift
 from neuroos.twin.simulator import (
     advance_microsteps,
@@ -25,6 +29,20 @@ from neuroos.twin.simulator import (
 DISCLAIMER = "In-silico result; not biological evidence."
 SCHEMA_PATH = Path(__file__).resolve().parent / "schema.json"
 DEFAULT_REFERENCES_DIR = Path(__file__).resolve().parents[3] / "references"
+
+
+def _resolve_references_dir(references_dir: str | Path | None) -> Path:
+    if references_dir is not None:
+        return Path(references_dir)
+    env_dir = os.environ.get("NEUROOS_REFERENCES_DIR")
+    if env_dir:
+        return Path(env_dir)
+    if (DEFAULT_REFERENCES_DIR / "chessfly").exists():
+        return DEFAULT_REFERENCES_DIR
+    user_refs = Path.home() / ".neuroos" / "references"
+    if (user_refs / "chessfly").exists():
+        return user_refs
+    return DEFAULT_REFERENCES_DIR
 
 
 def _git_commit_hash(repo_dir: Path) -> str:
@@ -257,7 +275,7 @@ def robustness_report(
     drift_threshold_rad: float = float(np.deg2rad(15.0)),
 ) -> dict[str, Any]:
     """Generate the 4-section NeuroOS robustness report using parity-tested NeuroOS functions."""
-    ref_dir = Path(references_dir) if references_dir is not None else DEFAULT_REFERENCES_DIR
+    ref_dir = _resolve_references_dir(references_dir)
     repo_root = ref_dir.parent
     commit_hash = _git_commit_hash(repo_root)
 
@@ -356,6 +374,9 @@ def robustness_report(
     delta32 = tgt_w32.astype(np.float64) - w32
     pert32 = (w32 + np.asarray([float(scale)])[:, None, None] * delta32).astype(w32.dtype)
     bias32 = (params.bc.astype(np.float32) * er_mask + params.bv.astype(np.float32) * pen_mask).astype(np.float32)
+    frozen_model = load_frozen_x2b_model(
+        ref_dir / "chessfly" / "new_study" / "results_v3" / "x2b_frozen_model.json"
+    )
     ew = score_p3_bump_loss(
         weights=w32,
         perturbed=pert32,
@@ -366,6 +387,7 @@ def robustness_report(
         readout=params.R[epg_mask].astype(np.float32),
         offset=params.r.astype(np.float32),
         scales=[float(scale)],
+        frozen_model=frozen_model,
         hold_trained_compass_rate=ew_verified,
     )
     prob_any_loss = np.asarray(ew["prob_any_loss"], dtype=np.float64)

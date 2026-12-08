@@ -143,6 +143,35 @@ jobs:
           test -s docker_out/report.json
           test -s docker_out/report.html
 
+  package-build:
+    name: Build Wheel/Sdist & Test Clean Venv Install
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build wheel and sdist
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+
+      - name: Install wheel in clean venv and test neuroos CLI
+        run: |
+          python -m venv /tmp/clean_venv
+          /tmp/clean_venv/bin/pip install --upgrade pip
+          /tmp/clean_venv/bin/pip install dist/*.whl
+          /tmp/clean_venv/bin/neuroos --help
+          /tmp/clean_venv/bin/neuroos fetch-data
+          /tmp/clean_venv/bin/neuroos report --source "mcns|neuron|0|0.5" --target fafb --out /tmp/clean_out
+          test -s /tmp/clean_out/report.json
+          test -s /tmp/clean_out/report.html
+
   test-nightly:
     name: Nightly Full Suite (Linux, macOS, Windows)
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

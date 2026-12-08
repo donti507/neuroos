@@ -169,3 +169,15 @@ def test_neuroos_report_cli(references_dir, tmp_path):
     assert f"Report written to {cli_out}" in proc.stdout
     assert (cli_out / "report.json").exists()
     assert (cli_out / "report.html").exists()
+
+
+def test_fetch_data_cli_help_and_resolve_references_dir(monkeypatch, tmp_path):
+    from neuroos.report.generator import _resolve_references_dir
+
+    neuroos_bin = Path(sys.executable).parent / "neuroos"
+    proc = subprocess.run([str(neuroos_bin), "fetch-data", "--help"], capture_output=True, text=True, check=False)
+    assert proc.returncode == 0, proc.stderr
+    assert "c33db9f" in proc.stdout
+
+    monkeypatch.setenv("NEUROOS_REFERENCES_DIR", str(tmp_path / "env_refs"))
+    assert _resolve_references_dir(None) == tmp_path / "env_refs"
