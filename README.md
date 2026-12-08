@@ -2,76 +2,56 @@
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/donti507/neuroos/blob/main/notebooks/NeuroOS_Quickstart.ipynb)
 
-**NeuroOS** is an independent, Python-first scientific research platform for connectome-constrained neural circuit modelling, reconstruction-aware uncertainty quantification, causal mechanism probing, function-aware proofreading prioritization, information-gain experimental design, and reproducible neuroscience benchmarking.
-
-> **Reference Boundary:** Original research repositories and large raw datasets (`references/`, `reference/`, `prereg/`) are read-only and excluded from modification.
+**NeuroOS** is a Python-first scientific platform for connectome-constrained neural circuit modeling, reconstruction-aware uncertainty quantification, slow-subspace drift prediction, bump-loss early warning, and reproducible neuroscience benchmarking across *Drosophila* central-complex connectomes.
 
 ---
 
-## 1. Module Tiers & `NEUROOS_EXPERIMENTAL`
-
-- **CORE Modules (Always Enabled):**
-  - **`neuroos.twin`** (`src/neuroos/twin/`): **NeuroTwin** (2-microstep leaky ReLU rate simulator, parameter mapping, ring settling, Fix C cell-type gain refitting, MSD diffusion calibration, DANDI 000289 EPG bump metrics).
-  - **`neuroos.trust`** (`src/neuroos/trust/`): **NeuroTrust** (MDS compass positioning, oriented angular wiring-map distance, Fix A depth-matched distances, slow-subspace drift theory, `chain_rule_2step` Jacobian spectrum).
-  - **`neuroos.causal`** (`src/neuroos/causal/`): **NeuroCausal** (Ring-attractor geometry, Ripser $H_1$ persistent homology, `IN_SILICO_CAUSAL` silencing interventions).
-  - **`neuroos.proof`** (`src/neuroos/proof/`): **NeuroProof** (Slow-subspace synapse drift sensitivity, central finite-difference verification, same-fly release diff auditing).
-  - **`neuroos.experiment`** (`src/neuroos/experiment/`): **NeuroExperiment** (Dependence-aware permutations, TOST equivalence, Bayesian EIG).
-  - **`neuroos.reproduce`** (`src/neuroos/reproduce/`): **NeuroReproduce** (`ProvenanceManifest` builder/serializer and 46-case `reference.json` parity gate).
-- **EXPERIMENTAL Modules (`NEUROOS_EXPERIMENTAL=1`, default off):**
-  - `BioLab`, `ComparativeLab`, `ComputeLab`, `LabHub`, `NeuroAI`, `NeuroStudio`, `NeuroVault`, `NeuroReview`, `NeuroNotebook`, whole-brain explorer, and extensions.
-  - When `NEUROOS_EXPERIMENTAL` is off (default), experimental API routes return HTTP `404` and experimental frontend tabs are hidden. When enabled, every experimental output carries status `EXPERIMENTAL`.
-  - See [docs/STATUS.md](docs/STATUS.md) for full module status, test coverage, and open issues.
-
-- **`neuroos.core`** (`src/neuroos/core/`): Shared data contracts and dataset adapters.
-- **`neuroos.api`** (`src/neuroos/api/`): Versioned FastAPI application and typed contracts.
-- **`neuroos.pipelines`** (`src/neuroos/pipelines/fly_compass_milestone.py`): End-to-end 6-module *Drosophila* compass milestone.
-
----
-
-## 2. Installation
-
-Requires **Python >= 3.11** (verified on Python `3.12.10`).
+## Quick Start
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.lock.txt
-pip install -e . --no-deps
+pip install neuroos
+neuroos fetch-data
+neuroos report --source "mcns|neuron|0|0.5" --target fafb --out out/
 ```
 
-Optional extras (`pyarrow` for Parquet, `pynwb`/`dandi` for live NWB/DANDI) can be installed via `pip install -e ".[nwb]"`.
+For experimental modules (`NEUROOS_EXPERIMENTAL=1`, off by default), install extras with `pip install "neuroos[full]"`.
 
----
+## Docker Option
 
-## 3. Obtaining Required Reference Data
-
-To run the full reference parity and integration tests, place the read-only `references/` directory at the repository root:
-
-1. **ChessFly** (`references/chessfly/`):
-   ```bash
-   git clone https://github.com/donti507/chessfly.git references/chessfly
-   ```
-   Provides `new_study/networks/hd_networks_all.zip`, `new_study/results_v3/stage4d_params.npz`, `new_study/results/difference_decomposition.csv`, `new_study/results_v3/fixB_stats.csv`, and `new_study/results/fly_data/`.
-2. **ConnectomeTwin** (`references/connectometwin/`):
-   Provides `connectometwin/web/data/reference.json`, `maps.json`, and the 7 exported `<version>.json` files for the 46-case parity gate.
-3. **External Review Archive** (`research/external_review/review_scripts_and_outputs.zip`, optional for `test_reproduce_claude_exploratory_aucs`):
-   Contains `h3_alt_table.csv` and `rho_theta.csv` used to verify the exploratory M1 AUCs.
-
-*(Unit tests in `tests/test_audit_independent.py` and `tests/test_phase2_hardening.py` that use synthetic/analytical fixtures run even without `references/`.)*
-
----
-
-## 4. Running Tests & Benchmarks
+See [docs/REPRODUCE.md](docs/REPRODUCE.md) for full instructions, including prerequisites and running the 46-case parity gate inside the container:
 
 ```bash
-# Full test suite (39 tests, including 46-case reference.json parity)
-python -m pytest
-
-# Phase 2 & Phase 3 regression tests only
-python -m pytest tests/test_phase2_hardening.py tests/test_phase3_intelligence.py
-
-# Benchmarks (included under research/audit/benchmarks/)
-python research/audit/benchmarks/benchmark_phase2.py
+docker build --build-arg GIT_COMMIT=$(git rev-parse HEAD) -t neuroos .
+mkdir -p out && docker run --rm -v "$(pwd)/out:/out" neuroos
 ```
 
-See `AGENTS.md` for permanent scientific/engineering standards and `research/audit/INDEPENDENT_REVIEW_CHECKLIST.md` for the verification checklist.
+## Status Labels
+
+Every NeuroOS report section and scientific output carries an explicit epistemic status label:
+
+- **`VERIFIED`**: Recomputed directly from parity-tested reference pipelines within their validated regime (e.g., `wiring_difference` Fix A measurement, `failure_type_simulation` 200-step measurement, `drift_prediction` for clean `noise_level == 0.0` models at `scale <= 0.02`, and `bump_loss_early_warning` for hold-trained `noise_level == 0.5` or `p3_networks.csv` set B models).
+- **`EXPERIMENTAL`**: Output evaluated outside its validated regime (with a one-line `reason`) or produced by an experimental module (`NEUROOS_EXPERIMENTAL=1`).
+- **`NEGATIVE`**: Hypothesis or diagnostic explicitly falsified or failing its preregistered criterion.
+- **`SYNTHETIC_DEMO`**: Synthetic or toy demonstration fixture, not derived from empirical connectome data.
+
+## What NeuroOS Cannot Tell You
+
+- **In-silico result; not biological evidence.** All predictions and simulations are properties of rate-model abstractions constrained by EM connectome graphs and do not establish biological ground truth in vivo.
+- **Extrapolation outside validated regimes.** Drift predictions on noisy (`noise_level != 0.0`) or large-perturbation (`scale > 0.02`) networks, and early-warning scores on non-hold-trained models, are marked `EXPERIMENTAL` and can be unreliable (e.g., when few starts have a valid slow subspace).
+- **Early-warning vs. settled-ring amplitude disagreement.** Section 3 (`score_p3_bump_loss`) uses the paper's P3 bump-loss label relative to cue offset (frozen model, pooled AUC 0.765, so false alarms are expected), whereas Section 4 uses the settled-ring amplitude check; the two can disagree.
+- **Reconstruction coverage.** Results reflect the specific connectome releases and proofreading thresholds (e.g., `mcns v1.0`, `fafb v783`); unmapped neurons or synapse-detection biases outside Fix A depth matching are not modeled.
+
+## How to Cite
+
+If you use NeuroOS or the underlying ChessFly / ConnectomeTwin benchmarks in your work, please cite:
+
+```bibtex
+@software{neuroos2026,
+  title  = {NeuroOS: Connectome-Constrained Circuit Modeling and Robustness Verification},
+  author = {NeuroOS Contributors},
+  year   = {2026},
+  url    = {https://github.com/donti507/neuroos}
+}
+```
+
+See [AGENTS.md](AGENTS.md) for engineering and epistemic standards and [docs/STATUS.md](docs/STATUS.md) for module status details.
