@@ -1,6 +1,15 @@
 # Reproducing NeuroOS Results with Docker
 
-This container uses `python:3.12-slim` (CPU only, no PyTorch), installs pinned dependencies from `requirements.lock.txt`, and pins `donti507/chessfly` at commit `c33db9f6fe3d672c89af2d3ddad84c3dc15b976e` inside `references/chessfly`.
+This container uses `python:3.12-slim` (CPU only, no PyTorch), installs pinned core dependencies from `requirements-core.txt`, and pins `donti507/chessfly` at commit `c33db9f6fe3d672c89af2d3ddad84c3dc15b976e` inside `references/chessfly`.
+
+## Before you start
+
+1. Install and start **Docker Desktop** (ensure the Docker daemon is running).
+2. Open a **normal** (non-admin / non-elevated) terminal.
+3. Start in your home directory:
+   ```bash
+   cd $HOME
+   ```
 
 ## 1. Build the Image
 
