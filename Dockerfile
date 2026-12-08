@@ -6,14 +6,15 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends git \
     && rm -rf /var/lib/apt/lists/*
 
-COPY pyproject.toml requirements.lock.txt ./
+COPY pyproject.toml requirements-core.txt ./
+RUN pip install --no-cache-dir --upgrade pip \
+    && pip install --no-cache-dir -r requirements-core.txt
+
 COPY src ./src
 COPY references/bump_loss_cases.json ./references/bump_loss_cases.json
 COPY references/connectometwin_public ./references/connectometwin_public
 
-RUN pip install --no-cache-dir --upgrade pip \
-    && pip install --no-cache-dir -r requirements.lock.txt \
-    && pip install --no-cache-dir -e . --no-deps
+RUN pip install --no-cache-dir -e . --no-deps
 
 ARG CHESSFLY_COMMIT=c33db9f6fe3d672c89af2d3ddad84c3dc15b976e
 RUN git init references/chessfly \
