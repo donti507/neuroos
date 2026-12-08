@@ -6,6 +6,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+
+pytestmark = pytest.mark.experimental
 import torch
 from fastapi.testclient import TestClient
 

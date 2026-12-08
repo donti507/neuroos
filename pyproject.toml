@@ -37,4 +37,5 @@ pythonpath = ["src"]
 addopts = "-v"
 markers = [
     "slow: tests slower than 60 s (skipped in default CI; run in nightly matrix)",
+    "experimental: tests of EXPERIMENTAL modules (skipped in fast CI; run in nightly matrix)",
 ]

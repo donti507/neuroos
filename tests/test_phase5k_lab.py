@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+
+pytestmark = pytest.mark.experimental
 from fastapi.testclient import TestClient
 
 from neuroos.api.app import create_app

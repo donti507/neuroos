@@ -8,6 +8,8 @@ from pathlib import Path
 import httpx
 import pandas as pd
 import pytest
+
+pytestmark = pytest.mark.experimental
 from fastapi.testclient import TestClient
 
 from neuroos.ai.security import sanitize_untrusted_text
