@@ -149,8 +149,14 @@ def render_report_html(report: dict[str, Any]) -> str:
         ("4. Failure Type (200-Step Simulation)", report["sections"]["failure_type_simulation"]),
     ]
 
+    how_to_read_3_4 = (
+        "Section 3 uses the paper's P3 bump-loss label (endpoint profile relative to cue offset; "
+        "frozen model, pooled AUC 0.765, so false alarms are expected). "
+        "Section 4 uses the settled-ring amplitude check. The two can disagree."
+    )
+
     blocks: list[str] = []
-    for title, sec in sections_meta:
+    for sec_idx, (title, sec) in enumerate(sections_meta, start=1):
         rows: list[tuple[str, Any]] = [
             ("Status Label", sec["label"]),
             ("Model Class", sec["model_class"]),
@@ -172,8 +178,11 @@ def render_report_html(report: dict[str, Any]) -> str:
             f"      <tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>"
             for k, v in rows
         )
+        note_html = ""
+        if sec_idx in (3, 4):
+            note_html = f'\n    <p class="note"><strong>How to read this:</strong> {html.escape(how_to_read_3_4)}</p>'
         blocks.append(
-            f"  <section>\n    <h2>{html.escape(title)}</h2>\n    <table>\n{row_html}\n    </table>\n  </section>"
+            f"  <section>\n    <h2>{html.escape(title)}</h2>\n    <table>\n{row_html}\n    </table>{note_html}\n  </section>"
         )
 
     body = "\n".join(blocks)
