@@ -1,0 +1,356 @@
+"""NeuroOS robustness report generator (JSON + plain HTML) reusing parity-tested modules."""
+
+from __future__ import annotations
+
+import html
+import json
+import subprocess
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from neuroos.core.adapters import ChessFlyZipAdapter
+from neuroos.trust.distances import depth_matched_distance
+from neuroos.trust.early_warning import early_warning_label, score_p3_bump_loss
+from neuroos.trust.slow_subspace import predict_slow_subspace_drift
+from neuroos.twin.simulator import (
+    advance_microsteps,
+    bump_lost_vs_settled_ring,
+    settle_ring,
+    wrap_angle,
+)
+
+DISCLAIMER = "In-silico result; not biological evidence."
+SCHEMA_PATH = Path(__file__).resolve().parent / "schema.json"
+DEFAULT_REFERENCES_DIR = Path(__file__).resolve().parents[3] / "references"
+
+
+def _git_commit_hash(repo_dir: Path) -> str:
+    try:
+        out = subprocess.check_output(
+            ["git", "-C", str(repo_dir), "rev-parse", "HEAD"],
+            stderr=subprocess.DEVNULL,
+            text=True,
+        ).strip()
+        return out or "unknown"
+    except Exception:
+        return "unknown"
+
+
+def _parse_source_network(source_network: str) -> tuple[str, str, int, float]:
+    parts = source_network.split("|")
+    if len(parts) != 4:
+        raise ValueError(
+            f"Expected source_network 'version|gain_type|seed|noise', got {source_network!r}"
+        )
+    return parts[0], parts[1], int(parts[2]), float(parts[3])
+
+
+def _finite_or_none(value: float) -> float | None:
+    v = float(value)
+    return v if np.isfinite(v) else None
+
+
+def _array_to_json_list(arr: np.ndarray) -> list[float | None]:
+    return [_finite_or_none(v) for v in np.asarray(arr, dtype=np.float64).ravel()]
+
+
+def validate_report_schema(report: dict[str, Any], schema: dict[str, Any] | None = None) -> None:
+    """Validate a robustness report dict against src/neuroos/report/schema.json."""
+    sch = schema if schema is not None else json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    _validate_node(report, sch, path="$")
+
+
+def _validate_node(value: Any, schema: dict[str, Any], path: str) -> None:
+    if "const" in schema and value != schema["const"]:
+        raise ValueError(f"Schema mismatch at {path}: expected {schema['const']!r}, got {value!r}")
+    if "enum" in schema and value not in schema["enum"]:
+        raise ValueError(f"Schema mismatch at {path}: {value!r} not in {schema['enum']!r}")
+
+    expected_type = schema.get("type")
+    if expected_type is not None:
+        types = expected_type if isinstance(expected_type, list) else [expected_type]
+        if not any(_matches_type(value, t) for t in types):
+            raise ValueError(f"Schema type mismatch at {path}: expected {types}, got {type(value).__name__}")
+
+    if isinstance(value, str) and "minLength" in schema:
+        if len(value) < int(schema["minLength"]):
+            raise ValueError(f"Schema minLength mismatch at {path}")
+    if isinstance(value, (int, float)) and not isinstance(value, bool) and "minimum" in schema:
+        if value < schema["minimum"]:
+            raise ValueError(f"Schema minimum mismatch at {path}: {value} < {schema['minimum']}")
+
+    if isinstance(value, dict):
+        for req in schema.get("required", []):
+            if req not in value:
+                raise ValueError(f"Schema missing required key at {path}: {req!r}")
+        props = schema.get("properties", {})
+        for key, subschema in props.items():
+            if key in value:
+                _validate_node(value[key], subschema, path=f"{path}.{key}")
+    elif isinstance(value, list) and "items" in schema:
+        for idx, item in enumerate(value):
+            _validate_node(item, schema["items"], path=f"{path}[{idx}]")
+
+
+def _matches_type(value: Any, json_type: str) -> bool:
+    if json_type == "null":
+        return value is None
+    if json_type == "boolean":
+        return isinstance(value, bool)
+    if json_type == "integer":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if json_type == "number":
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    if json_type == "string":
+        return isinstance(value, str)
+    if json_type == "array":
+        return isinstance(value, list)
+    if json_type == "object":
+        return isinstance(value, dict)
+    return True
+
+
+def _endpoint_states_200(
+    ring: np.ndarray,
+    W_eff: np.ndarray,
+    masks: dict[str, np.ndarray],
+    params: Any,
+    horizon: int = 200,
+    alpha: float = 0.5,
+    micro_steps: int = 2,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Run 200-step rate evolution from settled ring and return endpoint theta and EPG norm ratio."""
+    epg = masks["EPG"] > 0
+    bias = params.bc * masks["ER"] + params.bv * masks["PEN"]
+    h = np.array(ring, dtype=np.float64, copy=True)
+    a0 = np.linalg.norm(np.maximum(h[:, epg], 0.0), axis=1)
+    with np.errstate(over="ignore", invalid="ignore"):
+        for _ in range(horizon):
+            h = advance_microsteps(h, W_eff, bias, alpha=alpha, micro_steps=micro_steps)
+        act_end = np.maximum(h[:, epg], 0.0)
+        a_end = np.linalg.norm(act_end, axis=1)
+        ratio = np.divide(a_end, a0, out=np.full_like(a0, np.nan), where=a0 > 0)
+        xy = act_end @ params.R[epg] + params.r
+        theta_end = np.arctan2(xy[:, 1], xy[:, 0])
+    return theta_end, ratio
+
+
+def render_report_html(report: dict[str, Any]) -> str:
+    """Render plain HTML with one table per section and no external JS."""
+    sections_meta = [
+        ("1. Wiring Difference", report["sections"]["wiring_difference"]),
+        ("2. Drift Prediction", report["sections"]["drift_prediction"]),
+        ("3. Bump-Loss Early Warning", report["sections"]["bump_loss_early_warning"]),
+        ("4. Failure Type (200-Step Simulation)", report["sections"]["failure_type_simulation"]),
+    ]
+
+    blocks: list[str] = []
+    for title, sec in sections_meta:
+        rows: list[tuple[str, Any]] = [
+            ("Status Label", sec["label"]),
+            ("Model Class", sec["model_class"]),
+            ("Data Versions", json.dumps(sec["data_versions"])),
+            ("Commit Hash", sec["commit_hash"]),
+            ("Disclaimer", sec["disclaimer"]),
+        ]
+        for key, val in sec.items():
+            if key in {"label", "model_class", "data_versions", "commit_hash", "disclaimer"}:
+                continue
+            if isinstance(val, list):
+                rows.append((key, f"{len(val)} values"))
+            elif isinstance(val, dict):
+                rows.append((key, json.dumps(val)))
+            else:
+                rows.append((key, val))
+
+        row_html = "\n".join(
+            f"      <tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>"
+            for k, v in rows
+        )
+        blocks.append(
+            f"  <section>\n    <h2>{html.escape(title)}</h2>\n    <table>\n{row_html}\n    </table>\n  </section>"
+        )
+
+    body = "\n".join(blocks)
+    return (
+        "<!DOCTYPE html>\n"
+        "<html lang=\"en\">\n"
+        "<head>\n"
+        "  <meta charset=\"utf-8\">\n"
+        f"  <title>NeuroOS Robustness Report: {html.escape(report['source_network'])} -> {html.escape(report['target_version'])}</title>\n"
+        "  <style>\n"
+        "    body { font-family: sans-serif; margin: 2rem; color: #111; }\n"
+        "    table { border-collapse: collapse; margin-bottom: 1.5rem; width: 100%; max-width: 900px; }\n"
+        "    th, td { border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: left; }\n"
+        "    th { background: #f4f4f4; width: 260px; }\n"
+        "  </style>\n"
+        "</head>\n"
+        "<body>\n"
+        f"  <h1>NeuroOS Robustness Report ({html.escape(report['source_network'])} &rarr; {html.escape(report['target_version'])}, scale={report['scale']})</h1>\n"
+        f"{body}\n"
+        "</body>\n"
+        "</html>\n"
+    )
+
+
+def robustness_report(
+    source_network: str,
+    target_version: str,
+    scale: float = 0.02,
+    *,
+    out_dir: str | Path | None = None,
+    references_dir: str | Path | None = None,
+    hold_trained_compass_rate: bool = True,
+    depth_matched_reps: int = 5,
+    drift_threshold_rad: float = float(np.deg2rad(15.0)),
+) -> dict[str, Any]:
+    """Generate the 4-section NeuroOS robustness report using parity-tested NeuroOS functions."""
+    ref_dir = Path(references_dir) if references_dir is not None else DEFAULT_REFERENCES_DIR
+    repo_root = ref_dir.parent
+    commit_hash = _git_commit_hash(repo_root)
+
+    source_version, _gain_type, seed, noise_level = _parse_source_network(source_network)
+    adapter = ChessFlyZipAdapter(ref_dir)
+    g_src = adapter.load_graph(source_version)
+    g_tgt = adapter.load_graph(target_version)
+    params = adapter.load_stage4d_params(source_version, seed=seed, noise_level=noise_level)
+    mapped = adapter.load_target_in_source_order(source_version, target_version)
+
+    masks = g_src.family_masks()
+    epg_mask = masks["EPG"] > 0
+    er_mask = masks["ER"] > 0
+    pen_mask = masks["PEN"] > 0
+
+    W_base = g_src.signed_normalized_matrix() * np.exp(params.g)[:, None]
+    W_tgt_mapped = g_tgt.signed_normalized_matrix()[np.ix_(mapped, mapped)] * np.exp(params.g)[:, None]
+    W_pert = W_base + float(scale) * (W_tgt_mapped - W_base)
+
+    model_class = "hold_trained_compass_rate" if hold_trained_compass_rate else "unverified_compass_rate"
+    model_label = early_warning_label(hold_trained_compass_rate)
+    data_versions = {
+        "source_network": source_network,
+        "source_version": source_version,
+        "source_release": g_src.release,
+        "target_version": target_version,
+        "target_release": g_tgt.release,
+    }
+    common_meta = {
+        "model_class": model_class,
+        "data_versions": data_versions,
+        "commit_hash": commit_hash,
+        "disclaimer": DISCLAIMER,
+    }
+
+    # Section 1: Wiring difference (Fix A)
+    fixa = depth_matched_distance(g_src, g_tgt, thresh=5, reps=depth_matched_reps, seed=0)
+    sec1 = {
+        "label": "VERIFIED",
+        **common_meta,
+        "raw_thinned_mean": float(fixa["raw_thinned_mean"]),
+        "noise_floor_mean": float(fixa["noise_floor_mean"]),
+        "excess_mean": float(fixa["excess_mean"]),
+        "depth": float(fixa["depth"]),
+        "threshold": float(fixa["threshold"]),
+        "reps": float(fixa["reps"]),
+    }
+
+    # Section 2: Drift prediction (H1 slow-subspace theory)
+    ring, theta, _own_err = settle_ring(W_base, masks, params, n_headings=64)
+    drift = predict_slow_subspace_drift(
+        ring, theta, W_base, W_pert, masks["EPG"], params.R, params.r
+    )
+    pred_change = np.asarray(drift["predicted_change_200"], dtype=np.float64)
+    abs_finite = np.abs(pred_change[np.isfinite(pred_change)])
+    sec2 = {
+        "label": model_label,
+        **common_meta,
+        "predicted_change_200": _array_to_json_list(pred_change),
+        "median_abs_change_rad": float(np.median(abs_finite)) if len(abs_finite) else None,
+        "max_abs_change_rad": float(np.max(abs_finite)) if len(abs_finite) else None,
+        "valid_fraction": float(drift["valid_fraction"]),
+    }
+
+    # Section 3: Bump-loss early warning (Frozen X2b P3)
+    norm32 = g_src.signed_normalized_matrix().astype(np.float32)
+    gain32 = np.exp(params.g.astype(np.float32))[:, None]
+    w32 = norm32 * gain32
+    tgt_w32 = g_tgt.signed_normalized_matrix().astype(np.float32)[np.ix_(mapped, mapped)] * gain32
+    delta32 = tgt_w32.astype(np.float64) - w32
+    pert32 = (w32 + np.asarray([float(scale)])[:, None, None] * delta32).astype(w32.dtype)
+    bias32 = (params.bc.astype(np.float32) * er_mask + params.bv.astype(np.float32) * pen_mask).astype(np.float32)
+    ew = score_p3_bump_loss(
+        weights=w32,
+        perturbed=pert32,
+        bias=bias32,
+        cue_weights=params.Wc.astype(np.float32),
+        er_mask=er_mask,
+        epg_mask=epg_mask,
+        readout=params.R[epg_mask].astype(np.float32),
+        offset=params.r.astype(np.float32),
+        scales=[float(scale)],
+        hold_trained_compass_rate=hold_trained_compass_rate,
+    )
+    prob_any_loss = np.asarray(ew["prob_any_loss"], dtype=np.float64)
+    prob_finite = prob_any_loss[np.isfinite(prob_any_loss)]
+    sec3 = {
+        "label": model_label,
+        **common_meta,
+        "prob_any_loss": _array_to_json_list(prob_any_loss),
+        "median_prob_any_loss": float(np.median(prob_finite)) if len(prob_finite) else None,
+        "fraction_gt_0_5": float(np.mean(prob_any_loss > 0.5)),
+    }
+
+    # Section 4: Failure type from 200-step simulation using bump_lost_vs_settled_ring
+    horizon = 200
+    lost_pert = bump_lost_vs_settled_ring(ring, W_pert, masks, params, horizon=horizon)
+    lost_base = bump_lost_vs_settled_ring(ring, W_base, masks, params, horizon=horizon)
+    theta_pert, ratio_pert = _endpoint_states_200(ring, W_pert, masks, params, horizon=horizon)
+    theta_base, _ratio_base = _endpoint_states_200(ring, W_base, masks, params, horizon=horizon)
+    heading_diff = np.abs(wrap_angle(theta_pert - theta_base))
+
+    collapse_mask = lost_pert & np.isfinite(ratio_pert) & (ratio_pert < 1.0)
+    runaway_mask = lost_pert & ~collapse_mask
+    drift_mask = (~lost_pert) & (
+        ~np.isfinite(heading_diff) | (heading_diff > drift_threshold_rad)
+    )
+    intact_mask = (~lost_pert) & ~drift_mask
+
+    sec4 = {
+        "label": "VERIFIED",
+        **common_meta,
+        "horizon": horizon,
+        "n_starts": int(len(ring)),
+        "counts": {
+            "intact": int(np.sum(intact_mask)),
+            "drift": int(np.sum(drift_mask)),
+            "collapse": int(np.sum(collapse_mask)),
+            "runaway": int(np.sum(runaway_mask)),
+        },
+        "baseline_lost_count": int(np.sum(lost_base)),
+    }
+
+    report: dict[str, Any] = {
+        "source_network": source_network,
+        "target_version": target_version,
+        "scale": float(scale),
+        "model_class": model_class,
+        "commit_hash": commit_hash,
+        "disclaimer": DISCLAIMER,
+        "sections": {
+            "wiring_difference": sec1,
+            "drift_prediction": sec2,
+            "bump_loss_early_warning": sec3,
+            "failure_type_simulation": sec4,
+        },
+    }
+    validate_report_schema(report)
+
+    if out_dir is not None:
+        out_path = Path(out_dir)
+        out_path.mkdir(parents=True, exist_ok=True)
+        (out_path / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+        (out_path / "report.html").write_text(render_report_html(report), encoding="utf-8")
+
+    return report

@@ -25,6 +25,9 @@ topology = ["ripser>=0.6"]
 nwb = ["pynwb>=2.6", "dandi>=0.60"]
 dev = ["pytest>=8.0", "ruff>=0.4"]
 
+[project.scripts]
+neuroos = "neuroos.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
