@@ -5,7 +5,7 @@ This container uses `python:3.12-slim` (CPU only, no PyTorch), installs pinned d
 ## 1. Build the Image
 
 ```bash
-docker build -t neuroos:reproduce .
+docker build --build-arg GIT_COMMIT=$(git rev-parse HEAD) -t neuroos .
 ```
 
 ## 2. Run the Default Robustness Report
@@ -14,7 +14,7 @@ By default, the container runs `neuroos report --source "mcns|neuron|0|0.5" --ta
 
 ```bash
 mkdir -p out
-docker run --rm -v "$(pwd)/out:/out" neuroos:reproduce
+docker run --rm -v "$(pwd)/out:/out" neuroos
 ```
 
 ## 3. Verify the 46-Case Parity Gate Inside the Container
@@ -22,7 +22,7 @@ docker run --rm -v "$(pwd)/out:/out" neuroos:reproduce
 Run under `python -O` (without `assert`, which `-O` strips):
 
 ```bash
-docker run --rm neuroos:reproduce python -O -c "
+docker run --rm neuroos python -O -c "
 from neuroos.core.adapters import ChessFlyZipAdapter
 from neuroos.reproduce.manifest import verify_reference_parity
 res = verify_reference_parity(ChessFlyZipAdapter('references'), tolerance_deg=0.05)

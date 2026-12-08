@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -33,9 +34,11 @@ def _git_commit_hash(repo_dir: Path) -> str:
             stderr=subprocess.DEVNULL,
             text=True,
         ).strip()
-        return out or "unknown"
+        if out:
+            return out
     except Exception:
-        return "unknown"
+        pass
+    return os.environ.get("NEUROOS_COMMIT") or "unknown"
 
 
 def _parse_source_network(source_network: str) -> tuple[str, str, int, float]:
