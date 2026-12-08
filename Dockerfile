@@ -8,6 +8,7 @@ RUN apt-get update \
 
 COPY pyproject.toml requirements.lock.txt ./
 COPY src ./src
+COPY references/bump_loss_cases.json ./references/bump_loss_cases.json
 COPY references/connectometwin_public ./references/connectometwin_public
 
 RUN pip install --no-cache-dir --upgrade pip \
