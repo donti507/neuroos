@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from neuroos.anatomy import get_ctsk_path, parse_ctsk_bundle
 from neuroos.api import create_app
 
 
+@pytest.mark.local_data
 def test_ctsk0001_full_and_overview_integrity(references_dir: Path) -> None:
     full = parse_ctsk_bundle(get_ctsk_path(references_dir, "full"), expected_neurons=433)
     assert full["n_neurons"] == 433
@@ -24,6 +26,7 @@ def test_ctsk0001_full_and_overview_integrity(references_dir: Path) -> None:
     assert overview["sha256"] == "a16d2d42efe78caaedb3fc095fa9b5cedb9eb53c962cdca159847327438b125d"
 
 
+@pytest.mark.local_data
 def test_anatomy_api_endpoints_and_missing_data_guard(references_dir: Path, tmp_path: Path) -> None:
     app = create_app(references_dir=references_dir, cache_dir=tmp_path)
     with TestClient(app) as client:
