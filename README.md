@@ -1,5 +1,7 @@
 # NeuroOS
 
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/donti507/neuroos/blob/main/notebooks/NeuroOS_Quickstart.ipynb)
+
 **NeuroOS** is an independent, Python-first scientific research platform for connectome-constrained neural circuit modelling, reconstruction-aware uncertainty quantification, causal mechanism probing, function-aware proofreading prioritization, information-gain experimental design, and reproducible neuroscience benchmarking.
 
 > **Reference Boundary:** Original research repositories and large raw datasets (`references/`, `reference/`, `prereg/`) are read-only and excluded from modification.
