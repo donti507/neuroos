@@ -1,6 +1,7 @@
 # NeuroOS
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/donti507/neuroos/blob/main/notebooks/NeuroOS_Quickstart.ipynb)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24989279.svg)](https://doi.org/10.5281/zenodo.24989279)
 
 NeuroOS checks whether predictions from trained connectome-constrained models survive a change of connectome reconstruction. Version 0.1 is validated on Drosophila head-direction (compass) rate models; other models run but are labelled EXPERIMENTAL.
 
@@ -43,7 +44,8 @@ Every NeuroOS report section and scientific output carries an explicit epistemic
 
 ## How to Cite
 
-If you use NeuroOS or the underlying ChessFly / ConnectomeTwin benchmarks in your work, please cite:
+If you use NeuroOS, please cite the software (DOI 10.5281/zenodo.24989279)
+and the paper (arXiv 2610.29205).
 
 ```bibtex
 @software{yad_nabila_neuroos_2026,
