@@ -257,14 +257,23 @@ def robustness_report(
     }
 
     # Section 2: Drift prediction (H1 slow-subspace theory)
+    drift_verified = hold_trained_compass_rate and np.isclose(noise_level, 0.0) and float(scale) <= 0.02
+    drift_label = "VERIFIED" if drift_verified else "EXPERIMENTAL"
+    drift_reason = (
+        None
+        if drift_verified
+        else f"Outside validated H1 range (requires noise_level == 0.0 and scale <= 0.02; got noise_level={noise_level}, scale={scale})."
+    )
+
     ring, theta, _own_err = settle_ring(W_base, masks, params, n_headings=64)
     drift = predict_slow_subspace_drift(
         ring, theta, W_base, W_pert, masks["EPG"], params.R, params.r
     )
     pred_change = np.asarray(drift["predicted_change_200"], dtype=np.float64)
     abs_finite = np.abs(pred_change[np.isfinite(pred_change)])
-    sec2 = {
-        "label": model_label,
+    sec2: dict[str, Any] = {
+        "label": drift_label,
+        **({"reason": drift_reason} if drift_reason is not None else {}),
         **common_meta,
         "predicted_change_200": _array_to_json_list(pred_change),
         "median_abs_change_rad": float(np.median(abs_finite)) if len(abs_finite) else None,
@@ -273,6 +282,23 @@ def robustness_report(
     }
 
     # Section 3: Bump-loss early warning (Frozen X2b P3)
+    in_p3_set_b = False
+    p3_networks_path = ref_dir / "chessfly" / "new_study" / "results_v3" / "p3_networks.csv"
+    if p3_networks_path.exists():
+        import pandas as pd
+
+        p3_df = pd.read_csv(p3_networks_path)
+        in_p3_set_b = bool(
+            ((p3_df["network"] == source_network) & (p3_df["set"] == "B")).any()
+        )
+    ew_verified = hold_trained_compass_rate and (np.isclose(noise_level, 0.5) or in_p3_set_b)
+    ew_label = early_warning_label(ew_verified)
+    ew_reason = (
+        None
+        if ew_verified
+        else f"Outside validated P3 range (requires noise_level == 0.5 or p3_networks.csv set B; got noise_level={noise_level})."
+    )
+
     norm32 = g_src.signed_normalized_matrix().astype(np.float32)
     gain32 = np.exp(params.g.astype(np.float32))[:, None]
     w32 = norm32 * gain32
@@ -290,12 +316,13 @@ def robustness_report(
         readout=params.R[epg_mask].astype(np.float32),
         offset=params.r.astype(np.float32),
         scales=[float(scale)],
-        hold_trained_compass_rate=hold_trained_compass_rate,
+        hold_trained_compass_rate=ew_verified,
     )
     prob_any_loss = np.asarray(ew["prob_any_loss"], dtype=np.float64)
     prob_finite = prob_any_loss[np.isfinite(prob_any_loss)]
-    sec3 = {
-        "label": model_label,
+    sec3: dict[str, Any] = {
+        "label": ew_label,
+        **({"reason": ew_reason} if ew_reason is not None else {}),
         **common_meta,
         "prob_any_loss": _array_to_json_list(prob_any_loss),
         "median_prob_any_loss": float(np.median(prob_finite)) if len(prob_finite) else None,

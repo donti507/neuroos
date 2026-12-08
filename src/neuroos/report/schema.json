@@ -71,6 +71,7 @@
           ],
           "properties": {
             "label": { "enum": ["VERIFIED", "EXPERIMENTAL"] },
+            "reason": { "type": "string" },
             "model_class": { "type": "string" },
             "data_versions": { "type": "object" },
             "commit_hash": { "type": "string" },
@@ -98,6 +99,7 @@
           ],
           "properties": {
             "label": { "enum": ["VERIFIED", "EXPERIMENTAL"] },
+            "reason": { "type": "string" },
             "model_class": { "type": "string" },
             "data_versions": { "type": "object" },
             "commit_hash": { "type": "string" },

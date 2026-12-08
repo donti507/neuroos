@@ -88,8 +88,15 @@ def test_robustness_report_exact_parity_and_schema(chessfly_adapter, references_
     np.testing.assert_array_equal(sec3_vals, expected_ew["prob_any_loss"])
 
     # Verify section labels, metadata, and plain HTML requirements
-    for sec in loaded["sections"].values():
-        assert sec["label"] == "VERIFIED"
+    secs = loaded["sections"]
+    assert secs["wiring_difference"]["label"] == "VERIFIED"
+    assert secs["drift_prediction"]["label"] == "VERIFIED"
+    assert "reason" not in secs["drift_prediction"]
+    assert secs["bump_loss_early_warning"]["label"] == "EXPERIMENTAL"
+    assert secs["bump_loss_early_warning"]["reason"]
+    assert secs["failure_type_simulation"]["label"] == "VERIFIED"
+
+    for sec in secs.values():
         assert sec["disclaimer"] == "In-silico result; not biological evidence."
         assert sec["commit_hash"] == loaded["commit_hash"]
         assert sec["model_class"] == loaded["model_class"]
@@ -103,6 +110,22 @@ def test_robustness_report_exact_parity_and_schema(chessfly_adapter, references_
     assert html_text.count("<table>") == 4
     assert "<script" not in html_text.lower()
     assert "In-silico result; not biological evidence." in html_text
+
+
+def test_robustness_report_noise_0_5_labels(references_dir):
+    report = robustness_report(
+        "mcns|neuron|0|0.5",
+        "fafb",
+        scale=0.02,
+        references_dir=references_dir,
+    )
+    secs = report["sections"]
+    assert secs["wiring_difference"]["label"] == "VERIFIED"
+    assert secs["drift_prediction"]["label"] == "EXPERIMENTAL"
+    assert secs["drift_prediction"]["reason"]
+    assert secs["bump_loss_early_warning"]["label"] == "VERIFIED"
+    assert "reason" not in secs["bump_loss_early_warning"]
+    assert secs["failure_type_simulation"]["label"] == "VERIFIED"
 
 
 def test_neuroos_report_cli(references_dir, tmp_path):
