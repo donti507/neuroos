@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -33,9 +34,11 @@ def _git_commit_hash(repo_dir: Path) -> str:
             stderr=subprocess.DEVNULL,
             text=True,
         ).strip()
-        return out or "unknown"
+        if out:
+            return out
     except Exception:
-        return "unknown"
+        pass
+    return os.environ.get("NEUROOS_COMMIT") or "unknown"
 
 
 def _parse_source_network(source_network: str) -> tuple[str, str, int, float]:
@@ -137,21 +140,59 @@ def _endpoint_states_200(
     return theta_end, ratio
 
 
+def _fmt_sig3(val: Any) -> str:
+    if isinstance(val, bool) or isinstance(val, int):
+        return str(val)
+    if isinstance(val, float):
+        return f"{val:.3g}" if np.isfinite(val) else "nan"
+    return str(val)
+
+
+def _fmt_data_versions(dv: dict[str, Any]) -> str:
+    return f"{dv.get('source_version', '?')} {dv.get('source_release', '')} \u2192 {dv.get('target_version', '?')} {dv.get('target_release', '')}".strip()
+
+
+def _fmt_array_summary(vals: list[Any]) -> str:
+    finite = [float(v) for v in vals if v is not None and np.isfinite(v)]
+    if not finite:
+        return "n/a (0 finite)"
+    arr = np.asarray(finite, dtype=np.float64)
+    return f"{float(np.min(arr)):.3g} / {float(np.median(arr)):.3g} / {float(np.max(arr)):.3g} (min / median / max)"
+
+
 def render_report_html(report: dict[str, Any]) -> str:
     """Render plain HTML with one table per section and no external JS."""
+    secs = report["sections"]
     sections_meta = [
-        ("1. Wiring Difference", report["sections"]["wiring_difference"]),
-        ("2. Drift Prediction", report["sections"]["drift_prediction"]),
-        ("3. Bump-Loss Early Warning", report["sections"]["bump_loss_early_warning"]),
-        ("4. Failure Type (200-Step Simulation)", report["sections"]["failure_type_simulation"]),
+        ("1. Wiring Difference", secs["wiring_difference"]),
+        ("2. Drift Prediction", secs["drift_prediction"]),
+        ("3. Bump-Loss Early Warning", secs["bump_loss_early_warning"]),
+        ("4. Failure Type (200-Step Simulation)", secs["failure_type_simulation"]),
     ]
 
+    how_to_read_3_4 = (
+        "Section 3 uses the paper's P3 bump-loss label (endpoint profile relative to cue offset; "
+        "frozen model, pooled AUC 0.765, so false alarms are expected). "
+        "Section 4 uses the settled-ring amplitude check. The two can disagree."
+    )
+
+    counts = secs["failure_type_simulation"]["counts"]
+    dv_top = secs["wiring_difference"]["data_versions"]
+    summary_line = (
+        f"{_fmt_data_versions(dv_top)} (scale={_fmt_sig3(report['scale'])}): "
+        f"excess distance {_fmt_sig3(secs['wiring_difference']['excess_mean'])}, "
+        f"drift [{secs['drift_prediction']['label']}], "
+        f"early warning [{secs['bump_loss_early_warning']['label']}], "
+        f"200-step intact={counts['intact']}/{secs['failure_type_simulation']['n_starts']} "
+        f"(drift={counts['drift']}, collapse={counts['collapse']}, runaway={counts['runaway']})."
+    )
+
     blocks: list[str] = []
-    for title, sec in sections_meta:
+    for sec_idx, (title, sec) in enumerate(sections_meta, start=1):
         rows: list[tuple[str, Any]] = [
             ("Status Label", sec["label"]),
             ("Model Class", sec["model_class"]),
-            ("Data Versions", json.dumps(sec["data_versions"])),
+            ("Data Versions", _fmt_data_versions(sec["data_versions"])),
             ("Commit Hash", sec["commit_hash"]),
             ("Disclaimer", sec["disclaimer"]),
         ]
@@ -159,18 +200,26 @@ def render_report_html(report: dict[str, Any]) -> str:
             if key in {"label", "model_class", "data_versions", "commit_hash", "disclaimer"}:
                 continue
             if isinstance(val, list):
-                rows.append((key, f"{len(val)} values"))
+                rows.append((key, _fmt_array_summary(val)))
             elif isinstance(val, dict):
-                rows.append((key, json.dumps(val)))
+                rows.append((key, ", ".join(f"{k}={_fmt_sig3(v)}" for k, v in val.items())))
             else:
-                rows.append((key, val))
+                rows.append((key, _fmt_sig3(val)))
 
         row_html = "\n".join(
             f"      <tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>"
             for k, v in rows
         )
+        note_html = ""
+        if sec_idx == 2 and sec.get("label") == "EXPERIMENTAL" and sec.get("valid_fraction", 1.0) < 0.5:
+            note_html = (
+                '\n    <p class="note">Few starts have a valid slow subspace: '
+                "this network is not a clean ring attractor, so drift predictions are not meaningful.</p>"
+            )
+        elif sec_idx in (3, 4):
+            note_html = f'\n    <p class="note"><strong>How to read this:</strong> {html.escape(how_to_read_3_4)}</p>'
         blocks.append(
-            f"  <section>\n    <h2>{html.escape(title)}</h2>\n    <table>\n{row_html}\n    </table>\n  </section>"
+            f"  <section>\n    <h2>{html.escape(title)}</h2>\n    <table>\n{row_html}\n    </table>{note_html}\n  </section>"
         )
 
     body = "\n".join(blocks)
@@ -188,7 +237,8 @@ def render_report_html(report: dict[str, Any]) -> str:
         "  </style>\n"
         "</head>\n"
         "<body>\n"
-        f"  <h1>NeuroOS Robustness Report ({html.escape(report['source_network'])} &rarr; {html.escape(report['target_version'])}, scale={report['scale']})</h1>\n"
+        f"  <h1>NeuroOS Robustness Report ({html.escape(report['source_network'])} &rarr; {html.escape(report['target_version'])}, scale={_fmt_sig3(report['scale'])})</h1>\n"
+        f"  <p class=\"summary\"><strong>Summary:</strong> {html.escape(summary_line)}</p>\n"
         f"{body}\n"
         "</body>\n"
         "</html>\n"

@@ -38,6 +38,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             out_dir=args.out,
             references_dir=args.references_dir,
         )
+        print(f"Report written to {args.out}")
         return 0
     return 1
 

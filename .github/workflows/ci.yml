@@ -124,7 +124,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build Docker image
-        run: docker build -t neuroos:ci .
+        run: docker build --build-arg GIT_COMMIT=${{ github.sha }} -t neuroos:ci .
 
       - name: Run 46-case parity gate inside container
         run: |

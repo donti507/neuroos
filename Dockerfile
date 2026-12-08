@@ -23,5 +23,7 @@ RUN git init references/chessfly \
     && mkdir -p /out
 
 ENV PYTHONPATH=/app/src
+ARG GIT_COMMIT=unknown
+ENV NEUROOS_COMMIT=$GIT_COMMIT
 
 CMD ["neuroos", "report", "--source", "mcns|neuron|0|0.5", "--target", "fafb", "--out", "/out"]
