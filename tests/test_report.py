@@ -110,13 +110,20 @@ def test_robustness_report_exact_parity_and_schema(chessfly_adapter, references_
     assert html_text.count("<table>") == 4
     assert "<script" not in html_text.lower()
     assert "In-silico result; not biological evidence." in html_text
+    assert "Summary:" in html_text
+    assert "mcns v1.0 → fafb v783" in html_text
+    assert "min / median / max" in html_text
+    assert "How to read this:" in html_text
+    assert "pooled AUC 0.765" in html_text
 
 
-def test_robustness_report_noise_0_5_labels(references_dir):
+def test_robustness_report_noise_0_5_labels(references_dir, tmp_path):
+    out_dir = tmp_path / "out_05"
     report = robustness_report(
         "mcns|neuron|0|0.5",
         "fafb",
         scale=0.02,
+        out_dir=out_dir,
         references_dir=references_dir,
     )
     secs = report["sections"]
@@ -126,6 +133,18 @@ def test_robustness_report_noise_0_5_labels(references_dir):
     assert secs["bump_loss_early_warning"]["label"] == "VERIFIED"
     assert "reason" not in secs["bump_loss_early_warning"]
     assert secs["failure_type_simulation"]["label"] == "VERIFIED"
+    if secs["drift_prediction"]["valid_fraction"] < 0.5:
+        html_text = (out_dir / "report.html").read_text(encoding="utf-8")
+        assert "Few starts have a valid slow subspace" in html_text
+
+
+def test_git_commit_hash_fallback(monkeypatch, tmp_path):
+    from neuroos.report.generator import _git_commit_hash
+
+    monkeypatch.setenv("NEUROOS_COMMIT", "deadbeef1234")
+    assert _git_commit_hash(tmp_path) == "deadbeef1234"
+    monkeypatch.delenv("NEUROOS_COMMIT", raising=False)
+    assert _git_commit_hash(tmp_path) == "unknown"
 
 
 def test_neuroos_report_cli(references_dir, tmp_path):
@@ -147,5 +166,6 @@ def test_neuroos_report_cli(references_dir, tmp_path):
     ]
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     assert proc.returncode == 0, proc.stderr
+    assert f"Report written to {cli_out}" in proc.stdout
     assert (cli_out / "report.json").exists()
     assert (cli_out / "report.html").exists()
