@@ -10,7 +10,6 @@ import numpy as np
 from scipy.linalg import eigvals
 from scipy.special import softmax
 
-from neuroos.core.contracts import EpistemicStatus
 from neuroos.twin.simulator import advance_microsteps
 
 EarlyWarningLabel = Literal["VERIFIED", "EXPERIMENTAL"]
@@ -211,17 +210,12 @@ def score_from_features(
 
     prob_any_loss = 1.0 - probs_by_class["intact"]
     label = early_warning_label(hold_trained_compass_rate)
-    epistemic = (
-        EpistemicStatus.CONFIRMATORY_PASSED
-        if hold_trained_compass_rate
-        else EpistemicStatus.EXPLORATORY
-    )
     return {
         **features,
         **{f"prob_{cls}": arr for cls, arr in probs_by_class.items()},
         "prob_any_loss": prob_any_loss,
         "label": label,
-        "epistemic_status": epistemic,
+        "epistemic_status": label,
     }
 
 

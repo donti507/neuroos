@@ -6,7 +6,6 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from neuroos.core.contracts import EpistemicStatus
 from neuroos.trust.early_warning import (
     early_warning_label,
     load_frozen_x2b_model,
@@ -78,7 +77,7 @@ def test_p3_recompute_matches_p3_starts(chessfly_adapter, references_dir, networ
             hold_trained_compass_rate=True,
         )
         assert res["label"] == "VERIFIED"
-        assert res["epistemic_status"] == EpistemicStatus.CONFIRMATORY_PASSED
+        assert res["epistemic_status"] == "VERIFIED"
 
         ref = (
             net_starts.loc[net_starts["target"] == target]
