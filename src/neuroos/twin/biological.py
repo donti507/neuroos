@@ -170,7 +170,7 @@ def simulate_stochastic_and_gain_controlled(
     post_err = np.degrees(np.abs(wrap_angle(decoded[:, cue_steps:] - theta[:, None])))
     err_40 = float(np.mean(post_err[:, : max(1, min(40, steps) - cue_steps)]))
     err_200 = float(np.mean(post_err)) if steps >= 200 else None
-    bump_lost = np.any((amp_ratio[:, cue_steps:] < 0.5) | (amp_ratio[:, cue_steps:] > 2.0) | ~np.isfinite(amp_ratio[:, cue_steps:]), axis=1)
+    readout_flag = np.any((amp_ratio[:, cue_steps:] < 0.5) | (amp_ratio[:, cue_steps:] > 2.0) | ~np.isfinite(amp_ratio[:, cue_steps:]), axis=1)
     diverged = ~np.isfinite(decoded).all(axis=1)
 
     return SimResult(
@@ -180,7 +180,8 @@ def simulate_stochastic_and_gain_controlled(
         bump_amplitude_ratio=amp_ratio,
         error_40=err_40,
         error_200=err_200,
-        bump_lost_mask=bump_lost,
+        readout_amp_ratio_flag=readout_flag,
         diverged_mask=diverged,
+        bump_lost_mask=None,
         epistemic_tag=EpistemicStatus.EXPLORATORY,
     )

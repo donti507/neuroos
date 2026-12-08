@@ -6,6 +6,8 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+
+pytestmark = pytest.mark.experimental
 import torch
 from fastapi.testclient import TestClient
 
@@ -17,6 +19,11 @@ from neuroos.biophys.environments import run_closed_loop_environment
 from neuroos.biophys.perturbations import run_perturbation_experiment
 from neuroos.biophys.plasticity import compute_stdp_window, run_plasticity_protocol
 from neuroos.sdk import NeuroOSClient
+
+
+@pytest.fixture(autouse=True)
+def _enable_experimental(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("NEUROOS_EXPERIMENTAL", "1")
 
 
 def test_analytical_passive_rc_membrane_and_dt_convergence() -> None:

@@ -1,0 +1,6 @@
+[
+  {"version": "fafb", "noise_level": 0.0, "scale": 0.98, "seed": 0, "steps": 200, "n_headings": 64, "expected_bump_lost": 0.0},
+  {"version": "hemibrain", "noise_level": 0.5, "scale": 1.0, "seed": 0, "steps": 200, "n_headings": 64, "expected_bump_lost": 0.0},
+  {"version": "banc", "noise_level": 0.5, "scale": 1.02, "seed": 0, "steps": 200, "n_headings": 64, "expected_bump_lost": 0.078125},
+  {"version": "fafb", "noise_level": 0.0, "scale": 1.02, "seed": 0, "steps": 200, "n_headings": 64, "expected_bump_lost": 1.0}
+]

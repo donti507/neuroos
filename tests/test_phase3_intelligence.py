@@ -33,6 +33,7 @@ from neuroos.twin.dandi import extract_epg_bump_metrics, load_dandi_000289_refer
 from neuroos.twin.simulator import settle_ring
 
 
+@pytest.mark.local_data
 def test_reproduce_claude_exploratory_aucs(repo_root):
     zip_path = repo_root / "research" / "external_review" / "review_scripts_and_outputs.zip"
     res = reproduce_exploratory_aucs(zip_path)

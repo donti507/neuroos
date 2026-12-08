@@ -222,7 +222,8 @@ class ChessFlyZipAdapter(ConnectomeAdapter):
         self.references_dir = Path(references_dir)
         self.zip_path = self.references_dir / "chessfly" / "new_study" / "networks" / "hd_networks_all.zip"
         self.params_path = self.references_dir / "chessfly" / "new_study" / "results_v3" / "stage4d_params.npz"
-        self.ct_reference_path = self.references_dir / "connectometwin" / "connectometwin" / "web" / "data" / "reference.json"
+        self.ct_public_dir = self.references_dir / "connectometwin_public"
+        self.ct_reference_path = self.ct_public_dir / "reference.json"
 
     def load_graph(self, version: str) -> ConnectomeGraph:
         if not self.zip_path.exists():
@@ -302,13 +303,38 @@ class ChessFlyZipAdapter(ConnectomeAdapter):
                 epistemic_tag=EpistemicStatus.EXPLORATORY,
             )
 
+    def verify_connectometwin_file(self, filename: str) -> Path:
+        """Verify `filename` in `references/connectometwin_public/` against `SHA256SUMS.txt`."""
+        manifest_path = self.ct_public_dir / "SHA256SUMS.txt"
+        if not manifest_path.is_file():
+            raise FileNotFoundError(f"Missing ConnectomeTwin SHA-256 manifest: {manifest_path}")
+        expected_by_name: dict[str, str] = {}
+        for line in manifest_path.read_text(encoding="utf-8").splitlines():
+            stripped = line.strip()
+            if not stripped:
+                continue
+            digest, rel_path = stripped.split(None, 1)
+            expected_by_name[Path(rel_path).name] = digest
+        if filename not in expected_by_name:
+            raise KeyError(f"File {filename!r} not listed in {manifest_path}")
+        target = self.ct_public_dir / filename
+        if not target.is_file():
+            raise FileNotFoundError(f"Missing ConnectomeTwin reference file: {target}")
+        actual = hashlib.sha256(target.read_bytes()).hexdigest()
+        if actual != expected_by_name[filename]:
+            raise ValueError(
+                f"SHA-256 mismatch for {target}: expected {expected_by_name[filename]}, got {actual}"
+            )
+        return target
+
     def load_connectometwin_json(self, version: str) -> dict[str, Any]:
         """Load ConnectomeTwin exported JSON for exact numerical parity tests."""
-        path = self.references_dir / "connectometwin" / "connectometwin" / "web" / "data" / f"{version}.json"
+        path = self.verify_connectometwin_file(f"{version}.json")
         return json.loads(path.read_text(encoding="utf-8"))
 
     def load_connectometwin_reference(self) -> dict[str, Any]:
-        return json.loads(self.ct_reference_path.read_text(encoding="utf-8"))
+        path = self.verify_connectometwin_file("reference.json")
+        return json.loads(path.read_text(encoding="utf-8"))
 
 
 def family_of(cell_type: str) -> str:

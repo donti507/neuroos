@@ -25,6 +25,9 @@ topology = ["ripser>=0.6"]
 nwb = ["pynwb>=2.6", "dandi>=0.60"]
 dev = ["pytest>=8.0", "ruff>=0.4"]
 
+[project.scripts]
+neuroos = "neuroos.cli:main"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
@@ -32,3 +35,8 @@ where = ["src"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-v"
+markers = [
+    "slow: tests slower than 60 s (skipped in default CI; run in nightly matrix)",
+    "experimental: tests of EXPERIMENTAL modules (skipped in fast CI; run in nightly matrix)",
+    "local_data: tests requiring large local-only reference bundles (skipped in fast CI)",
+]

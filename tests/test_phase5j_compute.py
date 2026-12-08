@@ -8,9 +8,16 @@ from pathlib import Path
 
 import pandas as pd
 import pytest
+
+pytestmark = pytest.mark.experimental
 from fastapi.testclient import TestClient
 
 from neuroos.api.app import create_app
+
+
+@pytest.fixture(autouse=True)
+def _enable_experimental(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("NEUROOS_EXPERIMENTAL", "1")
 from neuroos.compute import (
     BudgetConstraint,
     ComputeMonitor,

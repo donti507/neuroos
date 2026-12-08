@@ -7,6 +7,8 @@ import math
 import numpy as np
 import pytest
 
+pytestmark = pytest.mark.experimental
+
 from neuroos.ai.evidence import evaluate_scientific_reliability, holm_bonferroni
 from neuroos.biophys import SimulationConfig, StimulusSpec, run_biological_simulation
 from neuroos.compute.distributed_ddp import run_torch_distributed_simulation

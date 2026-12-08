@@ -1,0 +1,142 @@
+name: NeuroOS CI
+
+on:
+  push:
+    branches: [main, core-hardening]
+  pull_request:
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+
+jobs:
+  readonly-guard:
+    name: Read-Only Reference & Prereg Guard
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fail if reference/, references/, or prereg/ changed
+        shell: bash
+        run: |
+          CHANGED=$(git diff --name-only --diff-filter=MDR "origin/main...HEAD" -- reference/ references/ prereg/)
+          if [ -n "$CHANGED" ]; then
+            echo "ERROR: Read-only reference or preregistration files were modified:"
+            echo "$CHANGED"
+            exit 1
+          fi
+          echo "OK: No files under reference/, references/, or prereg/ were modified."
+
+  test-fast:
+    name: Fast Suite (python -O, skip slow) & Frontend Build
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.lock.txt
+          pip install -e . --no-deps
+
+      - name: Clone chessfly reference repository
+        run: git clone --depth 1 https://github.com/donti507/chessfly.git references/chessfly
+
+      - name: Run fast pytest suite under python -O
+        run: python -O -m pytest -m "not slow and not experimental and not local_data" -v
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+  parity-fresh-clone:
+    name: Fresh Clone SHA-256 & 46-Case Parity (Linux)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.lock.txt
+          pip install -e . --no-deps
+
+      - name: Fresh clone, verify SHA256SUMS, clone chessfly, and run parity gate
+        shell: bash
+        run: |
+          rm -rf /tmp/neuroos_fresh
+          git clone . /tmp/neuroos_fresh
+          cd /tmp/neuroos_fresh
+          git clone --depth 1 https://github.com/donti507/chessfly.git references/chessfly
+          python -c "
+          import hashlib
+          from pathlib import Path
+          base = Path('references/connectometwin_public')
+          for line in (base / 'SHA256SUMS.txt').read_text(encoding='utf-8').splitlines():
+              if not line.strip():
+                  continue
+              expected, rel = line.split(None, 1)
+              target = base / Path(rel).name
+              actual = hashlib.sha256(target.read_bytes()).hexdigest()
+              if actual != expected:
+                  raise SystemExit(f'SHA-256 mismatch for {target}: {actual} != {expected}')
+          print('SHA256SUMS OK')
+          "
+          PYTHONPATH=src python -O -c "
+          from neuroos.core.adapters import ChessFlyZipAdapter
+          from neuroos.reproduce.manifest import verify_reference_parity
+          res = verify_reference_parity(ChessFlyZipAdapter('references'), tolerance_deg=0.05)
+          if not res['passed'] or res['cases_checked'] != 46 or res.get('bump_loss_cases_checked') != 4 or res.get('bump_loss_passed') is not True:
+              raise SystemExit(f'Parity failed: {res}')
+          print('PARITY OK:', 'cases_checked=', res['cases_checked'], 'bump_loss_cases_checked=', res['bump_loss_cases_checked'], 'max_diff=', res['max_abs_diff_deg'])
+          "
+
+  test-nightly:
+    name: Nightly Full Suite (Linux, macOS, Windows)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.lock.txt
+          pip install -e . --no-deps
+
+      - name: Run full pytest suite under python -O
+        run: python -O -m pytest -v

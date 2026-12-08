@@ -1,21 +1,27 @@
-# NeuroOS (Phase 3 Review Package)
+# NeuroOS
 
 **NeuroOS** is an independent, Python-first scientific research platform for connectome-constrained neural circuit modelling, reconstruction-aware uncertainty quantification, causal mechanism probing, function-aware proofreading prioritization, information-gain experimental design, and reproducible neuroscience benchmarking.
 
-> **Reference Boundary:** Original research repositories and large raw datasets (`references/`) are excluded from this review archive. Instructions for obtaining them are below.
+> **Reference Boundary:** Original research repositories and large raw datasets (`references/`, `reference/`, `prereg/`) are read-only and excluded from modification.
 
 ---
 
-## 1. Architecture (Six Interconnected Modules + Core/API)
+## 1. Module Tiers & `NEUROOS_EXPERIMENTAL`
 
-- **`neuroos.core`** (`src/neuroos/core/`): Shared data contracts (`ConnectomeGraph`, `CircuitParams`, `SimResult`, `ProvenanceManifest`, `EpistemicStatus`) and dataset adapters (`ChessFlyZipAdapter`, `LocalTableConnectomeAdapter`, `NWBPhysiologyAdapter`, plus ABCs for FlyWire/BANC/neuPrint/DANDI/Biomni).
-- **`neuroos.twin`** (`src/neuroos/twin/`): **Module 1 (NeuroTwin)** — 2-microstep leaky ReLU rate simulator (`simulate_hold`), parameter mapping (`transplant_params`), ring settling (`settle_ring`), Fix C cell-type gain refitting (`refit_cell_type_gains`), MSD diffusion calibration (`fit_msd_diffusion`), DANDI 000289 EPG bump metrics (`extract_epg_bump_metrics`), and exploratory stochastic/gain-controlled models (`simulate_stochastic_and_gain_controlled`).
-- **`neuroos.trust`** (`src/neuroos/trust/`): **Module 2 (NeuroTrust)** — MDS compass positioning (`infer_compass_positions`), oriented angular wiring-map distance, Fix A depth-matched distances (`depth_matched_distance`), slow-subspace drift theory (`predict_slow_subspace_drift`, `slow_projection_checked`), and exploratory M1/M5/non-normal/specificity methods (`exploratory_extensions.py`).
-- **`neuroos.causal`** (`src/neuroos/causal/`): **Module 3 (NeuroCausal)** — Ring-attractor geometry (PCA variance, Ripser $H_1$ persistent homology, winding, radius CV) and `IN_SILICO_CAUSAL` silencing interventions (`run_silencing_intervention`).
-- **`neuroos.proof`** (`src/neuroos/proof/`): **Module 4 (NeuroProof)** — Slow-subspace synapse drift sensitivity (`score_synapse_drift_sensitivity`), central finite-difference verification (`verify_sensitivity_finite_difference`), and same-fly release diff auditing (`audit_release_diff`).
-- **`neuroos.experiment`** (`src/neuroos/experiment/`): **Module 5 (NeuroExperiment)** — Dependence-aware statistics (`exact_unordered_pair_permutation`, `exact_fly_sign_flip`, `exact_animal_label_permutation`, `tost_equivalence_ci`) and Bayesian EIG (`gaussian_linear_eig`, `hierarchical_fly_eig`, `nested_mc_gaussian_eig`, `design_next_experiment`).
-- **`neuroos.reproduce`** (`src/neuroos/reproduce/`): **Module 6 (NeuroReproduce)** — `ProvenanceManifest` builder/serializer and 46-case `reference.json` parity gate (`verify_reference_parity`).
-- **`neuroos.api`** (`src/neuroos/api/contracts.py`): Stateless backend API facade (`NeuroOSBackend`) and typed `SimulationRequest` contract.
+- **CORE Modules (Always Enabled):**
+  - **`neuroos.twin`** (`src/neuroos/twin/`): **NeuroTwin** (2-microstep leaky ReLU rate simulator, parameter mapping, ring settling, Fix C cell-type gain refitting, MSD diffusion calibration, DANDI 000289 EPG bump metrics).
+  - **`neuroos.trust`** (`src/neuroos/trust/`): **NeuroTrust** (MDS compass positioning, oriented angular wiring-map distance, Fix A depth-matched distances, slow-subspace drift theory, `chain_rule_2step` Jacobian spectrum).
+  - **`neuroos.causal`** (`src/neuroos/causal/`): **NeuroCausal** (Ring-attractor geometry, Ripser $H_1$ persistent homology, `IN_SILICO_CAUSAL` silencing interventions).
+  - **`neuroos.proof`** (`src/neuroos/proof/`): **NeuroProof** (Slow-subspace synapse drift sensitivity, central finite-difference verification, same-fly release diff auditing).
+  - **`neuroos.experiment`** (`src/neuroos/experiment/`): **NeuroExperiment** (Dependence-aware permutations, TOST equivalence, Bayesian EIG).
+  - **`neuroos.reproduce`** (`src/neuroos/reproduce/`): **NeuroReproduce** (`ProvenanceManifest` builder/serializer and 46-case `reference.json` parity gate).
+- **EXPERIMENTAL Modules (`NEUROOS_EXPERIMENTAL=1`, default off):**
+  - `BioLab`, `ComparativeLab`, `ComputeLab`, `LabHub`, `NeuroAI`, `NeuroStudio`, `NeuroVault`, `NeuroReview`, `NeuroNotebook`, whole-brain explorer, and extensions.
+  - When `NEUROOS_EXPERIMENTAL` is off (default), experimental API routes return HTTP `404` and experimental frontend tabs are hidden. When enabled, every experimental output carries status `EXPERIMENTAL`.
+  - See [docs/STATUS.md](docs/STATUS.md) for full module status, test coverage, and open issues.
+
+- **`neuroos.core`** (`src/neuroos/core/`): Shared data contracts and dataset adapters.
+- **`neuroos.api`** (`src/neuroos/api/`): Versioned FastAPI application and typed contracts.
 - **`neuroos.pipelines`** (`src/neuroos/pipelines/fly_compass_milestone.py`): End-to-end 6-module *Drosophila* compass milestone.
 
 ---

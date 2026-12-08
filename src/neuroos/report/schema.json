@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NeuroOS Robustness Report",
+  "type": "object",
+  "required": [
+    "source_network",
+    "target_version",
+    "scale",
+    "model_class",
+    "commit_hash",
+    "disclaimer",
+    "sections"
+  ],
+  "properties": {
+    "source_network": { "type": "string", "minLength": 1 },
+    "target_version": { "type": "string", "minLength": 1 },
+    "scale": { "type": "number" },
+    "model_class": { "type": "string", "minLength": 1 },
+    "commit_hash": { "type": "string", "minLength": 1 },
+    "disclaimer": { "const": "In-silico result; not biological evidence." },
+    "sections": {
+      "type": "object",
+      "required": [
+        "wiring_difference",
+        "drift_prediction",
+        "bump_loss_early_warning",
+        "failure_type_simulation"
+      ],
+      "properties": {
+        "wiring_difference": {
+          "type": "object",
+          "required": [
+            "label",
+            "model_class",
+            "data_versions",
+            "commit_hash",
+            "disclaimer",
+            "raw_thinned_mean",
+            "noise_floor_mean",
+            "excess_mean",
+            "depth",
+            "threshold",
+            "reps"
+          ],
+          "properties": {
+            "label": { "enum": ["VERIFIED", "EXPERIMENTAL"] },
+            "model_class": { "type": "string" },
+            "data_versions": { "type": "object" },
+            "commit_hash": { "type": "string" },
+            "disclaimer": { "const": "In-silico result; not biological evidence." },
+            "raw_thinned_mean": { "type": "number" },
+            "noise_floor_mean": { "type": "number" },
+            "excess_mean": { "type": "number" },
+            "depth": { "type": "number" },
+            "threshold": { "type": "number" },
+            "reps": { "type": "number" }
+          }
+        },
+        "drift_prediction": {
+          "type": "object",
+          "required": [
+            "label",
+            "model_class",
+            "data_versions",
+            "commit_hash",
+            "disclaimer",
+            "predicted_change_200",
+            "median_abs_change_rad",
+            "max_abs_change_rad",
+            "valid_fraction"
+          ],
+          "properties": {
+            "label": { "enum": ["VERIFIED", "EXPERIMENTAL"] },
+            "model_class": { "type": "string" },
+            "data_versions": { "type": "object" },
+            "commit_hash": { "type": "string" },
+            "disclaimer": { "const": "In-silico result; not biological evidence." },
+            "predicted_change_200": {
+              "type": "array",
+              "items": { "type": ["number", "null"] }
+            },
+            "median_abs_change_rad": { "type": ["number", "null"] },
+            "max_abs_change_rad": { "type": ["number", "null"] },
+            "valid_fraction": { "type": "number" }
+          }
+        },
+        "bump_loss_early_warning": {
+          "type": "object",
+          "required": [
+            "label",
+            "model_class",
+            "data_versions",
+            "commit_hash",
+            "disclaimer",
+            "prob_any_loss",
+            "median_prob_any_loss",
+            "fraction_gt_0_5"
+          ],
+          "properties": {
+            "label": { "enum": ["VERIFIED", "EXPERIMENTAL"] },
+            "model_class": { "type": "string" },
+            "data_versions": { "type": "object" },
+            "commit_hash": { "type": "string" },
+            "disclaimer": { "const": "In-silico result; not biological evidence." },
+            "prob_any_loss": {
+              "type": "array",
+              "items": { "type": ["number", "null"] }
+            },
+            "median_prob_any_loss": { "type": ["number", "null"] },
+            "fraction_gt_0_5": { "type": "number" }
+          }
+        },
+        "failure_type_simulation": {
+          "type": "object",
+          "required": [
+            "label",
+            "model_class",
+            "data_versions",
+            "commit_hash",
+            "disclaimer",
+            "horizon",
+            "n_starts",
+            "counts",
+            "baseline_lost_count"
+          ],
+          "properties": {
+            "label": { "enum": ["VERIFIED", "EXPERIMENTAL"] },
+            "model_class": { "type": "string" },
+            "data_versions": { "type": "object" },
+            "commit_hash": { "type": "string" },
+            "disclaimer": { "const": "In-silico result; not biological evidence." },
+            "horizon": { "type": "integer", "minimum": 1 },
+            "n_starts": { "type": "integer", "minimum": 1 },
+            "counts": {
+              "type": "object",
+              "required": ["intact", "drift", "collapse", "runaway"],
+              "properties": {
+                "intact": { "type": "integer", "minimum": 0 },
+                "drift": { "type": "integer", "minimum": 0 },
+                "collapse": { "type": "integer", "minimum": 0 },
+                "runaway": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "baseline_lost_count": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    }
+  }
+}

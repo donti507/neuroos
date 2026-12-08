@@ -7,6 +7,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+
+pytestmark = pytest.mark.experimental
 import scipy.sparse as sp
 from fastapi.testclient import TestClient
 
@@ -14,6 +16,11 @@ from neuroos.ai.comparative_ai import run_comparative_ai_query
 from neuroos.ai.evidence import detect_cross_species_overgeneralization
 from neuroos.ai.neurooptimizer import run_budget_optimization
 from neuroos.api.app import create_app
+
+
+@pytest.fixture(autouse=True)
+def _enable_experimental(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("NEUROOS_EXPERIMENTAL", "1")
 from neuroos.multispecies import (
     DatasetCacheManager,
     ModalityType,

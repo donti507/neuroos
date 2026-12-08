@@ -18,7 +18,25 @@ frontend/node_modules/
 
 # Archives & large local reference/external datasets
 *.zip
-references/
+references/*
+!references/connectometwin/
+references/connectometwin/*
+!references/connectometwin/SHA256SUMS.txt
+!references/connectometwin/connectometwin/
+references/connectometwin/connectometwin/*
+!references/connectometwin/connectometwin/web/
+references/connectometwin/connectometwin/web/*
+!references/connectometwin/connectometwin/web/data/
+references/connectometwin/connectometwin/web/data/*
+!references/connectometwin/connectometwin/web/data/reference.json
+!references/connectometwin/connectometwin/web/data/maps.json
+!references/connectometwin/connectometwin/web/data/banc.json
+!references/connectometwin/connectometwin/web/data/fafb.json
+!references/connectometwin/connectometwin/web/data/fafb_buhmann.json
+!references/connectometwin/connectometwin/web/data/fafb_unfiltered.json
+!references/connectometwin/connectometwin/web/data/hemibrain.json
+!references/connectometwin/connectometwin/web/data/mcns.json
+!references/connectometwin/connectometwin/web/data/mcns_neuprint.json
 research/external_review/phase3_probes/
 
 # Secrets & environment files

@@ -118,7 +118,7 @@ def simulate_hold(
     post_err = np.degrees(np.abs(wrap_angle(decoded[:, cue_steps:] - theta[:, None])))
     err_40 = float(np.mean(post_err[:, : max(1, min(40, steps) - cue_steps)]))
     err_200 = float(np.mean(post_err)) if steps >= 200 else None
-    bump_lost = np.any(
+    readout_flag = np.any(
         (amp_ratio[:, cue_steps:] < 0.5)
         | (amp_ratio[:, cue_steps:] > 2.0)
         | ~np.isfinite(amp_ratio[:, cue_steps:]),
@@ -133,10 +133,10 @@ def simulate_hold(
         bump_amplitude_ratio=amp_ratio,
         error_40=err_40,
         error_200=err_200,
-        bump_lost_mask=bump_lost,
+        readout_amp_ratio_flag=readout_flag,
         diverged_mask=diverged,
-        readout_amp_ratio_flag=bump_lost,
-        bump_lost_definition="readout_amp_vs_cue_end",
+        bump_lost_mask=None,
+        bump_lost_definition="not_computed",
         epistemic_tag=epistemic_tag,
     )
 

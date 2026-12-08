@@ -103,10 +103,10 @@ class SimResult:
     bump_amplitude_ratio: np.ndarray
     error_40: float
     error_200: float | None
-    bump_lost_mask: np.ndarray
+    readout_amp_ratio_flag: np.ndarray
     diverged_mask: np.ndarray
-    readout_amp_ratio_flag: np.ndarray | None = None
-    bump_lost_definition: str = "readout_amp_vs_cue_end"
+    bump_lost_mask: np.ndarray | None = None
+    bump_lost_definition: str = "not_computed"
     epistemic_tag: EpistemicStatus = EpistemicStatus.EXPLORATORY
 
 
