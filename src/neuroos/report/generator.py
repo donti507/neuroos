@@ -179,7 +179,12 @@ def render_report_html(report: dict[str, Any]) -> str:
             for k, v in rows
         )
         note_html = ""
-        if sec_idx in (3, 4):
+        if sec_idx == 2 and sec.get("label") == "EXPERIMENTAL" and sec.get("valid_fraction", 1.0) < 0.5:
+            note_html = (
+                '\n    <p class="note">Few starts have a valid slow subspace: '
+                "this network is not a clean ring attractor, so drift predictions are not meaningful.</p>"
+            )
+        elif sec_idx in (3, 4):
             note_html = f'\n    <p class="note"><strong>How to read this:</strong> {html.escape(how_to_read_3_4)}</p>'
         blocks.append(
             f"  <section>\n    <h2>{html.escape(title)}</h2>\n    <table>\n{row_html}\n    </table>{note_html}\n  </section>"
