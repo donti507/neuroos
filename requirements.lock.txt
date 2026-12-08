@@ -112,6 +112,7 @@ pure_eval==0.2.4
 pycparser==3.12
 pydantic==2.14.3
 pydantic_core==2.50.4
+pyarrow==26.0.1
 pydyf==0.13.0
 Pygments==2.21.0
 pymupdf==2.1
