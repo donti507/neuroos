@@ -12,6 +12,12 @@ from neuroos.core.adapters import (
     PhysiologyAdapter,
     family_of,
 )
+from neuroos.core.circuit import (
+    CircuitData,
+    NeuronMatchResult,
+    load_circuit,
+    match_neurons,
+)
 from neuroos.core.contracts import (
     CircuitParams,
     ConnectomeGraph,
@@ -19,10 +25,12 @@ from neuroos.core.contracts import (
     ProvenanceManifest,
     SimResult,
 )
+from neuroos.core.fetch_circuit import fetch_circuit
 
 __all__ = [
     "BANCAdapter",
     "ChessFlyZipAdapter",
+    "CircuitData",
     "CircuitParams",
     "ConnectomeAdapter",
     "ConnectomeGraph",
@@ -32,8 +40,12 @@ __all__ = [
     "LocalTableConnectomeAdapter",
     "NWBPhysiologyAdapter",
     "NeuPrintAdapter",
+    "NeuronMatchResult",
     "PhysiologyAdapter",
     "ProvenanceManifest",
     "SimResult",
     "family_of",
+    "fetch_circuit",
+    "load_circuit",
+    "match_neurons",
 ]
