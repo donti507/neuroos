@@ -176,7 +176,7 @@ export class AnatomyView {
     this.hemisphere.intensity = colors.light ? 2.4 : 2;
     this.key.color.set(colors.light ? '#ffffff' : '#fff5e3');
     this.key.intensity = colors.light ? 1.35 : 1.2;
-    if (this.paint) this.color(this.paint.families, this.paint.selected, this.paint.intensities);
+    if (this.paint) this.color(this.paint.families, this.paint.selected, this.paint.intensities, this.paint.difference);
     else this.requestRender();
   }
 
@@ -199,18 +199,25 @@ export class AnatomyView {
     this.requestRender();
   }
 
-  color(families, selected, intensities) {
-    this.paint = { families, selected, intensities };
+  color(families, selected, intensities, difference = false) {
+    this.paint = { families, selected, intensities, difference };
     for (const [slot, record] of this.records.entries()) {
       const visible = selected ? selected.has(record.id) : families.has(record.family);
-      const color = FAMILY_COLORS[record.family] ?? FAMILY_COLORS.OTHER;
+      let color = FAMILY_COLORS[record.family] ?? FAMILY_COLORS.OTHER;
       const activity = intensities?.get(record.id);
-      const intensity = Number.isFinite(activity) ? 0.78 + activity * 0.22 : 1;
+      if (difference && Number.isFinite(activity)) {
+        const target = activity >= 0 ? [1, 0.27, 0.18] : [0.2, 0.55, 1];
+        const weight = Math.sqrt(Math.min(1, Math.abs(activity)));
+        color = target.map(channel => 0.5 + (channel - 0.5) * weight);
+      }
+      const intensity = Number.isFinite(activity) ? 0.78 + Math.abs(activity) * 0.22 : 1;
       const gain = intensity * (this.lightTheme ? 0.69 : 1);
       this.palette.set(color.map(channel => Math.round(channel * gain * 255)), slot * 4);
-      this.palette[slot * 4 + 3] = this.meshes.has(record.id) ? 0 : visible ? 255 : 13;
+      this.palette[slot * 4 + 3] = this.meshGroup?.visible && this.meshes.has(record.id) ? 0 : visible ? 255 : 13;
       for (const material of this.meshes.get(record.id) ?? []) {
         material.color.setRGB(...color.map(channel => channel * gain));
+        material.emissive.copy(material.color);
+        material.emissiveIntensity = visible && Number.isFinite(activity) ? Math.min(1, Math.abs(activity)) : 0;
         material.opacity = visible ? 1 : 0.05;
         material.depthWrite = visible;
       }
@@ -234,7 +241,7 @@ export class AnatomyView {
     });
   }
 
-  async loadMeshes(base, entries) {
+  async loadMeshes(base, manifest) {
     const [{ GLTFLoader }, { DRACOLoader }, { MeshoptDecoder }] = await Promise.all([
       import('../vendor/addons/loaders/GLTFLoader.js'),
       import('../vendor/addons/loaders/DRACOLoader.js'),
@@ -247,26 +254,67 @@ export class AnatomyView {
     group.scale.setScalar(scale);
     group.position.fromArray(center.map(axis => -axis * scale));
     const records = new Set(this.records.map(({ id }) => id));
-    const valid = entries.filter(({ id, file }) => records.has(String(id)) && /^[\w.-]+\.glb$/i.test(file));
-    const results = await Promise.allSettled(valid.map(async ({ id, file }) => {
-      const { scene } = await loader.loadAsync(`${base}/${file}`);
-      const materials = [];
-      scene.traverse(object => {
-        if (!object.isMesh) return;
-        const material = new THREE.MeshStandardMaterial({ roughness: 0.65, transparent: true });
-        object.material = material;
-        materials.push(material);
+    const materialsById = new Map();
+    function attach(id, node) {
+      const material = new THREE.MeshStandardMaterial({ roughness: 0.72, transparent: true });
+      let found = false;
+      node.traverse(child => {
+        if (!child.isMesh) return;
+        if (!child.geometry.attributes.normal) child.geometry.computeVertexNormals();
+        child.material = material;
+        found = true;
       });
-      if (materials.length) this.meshes.set(String(id), materials);
-      group.add(scene);
-    }));
-    draco.dispose();
-    if (!this.meshes.size) return;
-    this.scene.add(group);
-    if (this.meshes.size === this.records.length) {
-      this.lines.visible = false;
+      if (found) materialsById.set(id, [material]);
     }
-    if (this.paint) this.color(this.paint.families, this.paint.selected, this.paint.intensities);
-    if (results.some(result => result.status === 'rejected')) this.container.dataset.meshFallback = 'partial';
+    try {
+      if (manifest.file) {
+        if (manifest.coordinate_units !== 'micrometers' || !/^[\w.-]+\.glb$/i.test(manifest.file)) {
+          throw new Error('Unsupported mesh bundle');
+        }
+        const response = await fetch(`${base}/${manifest.file}`);
+        if (!response.ok) throw new Error('Mesh download failed');
+        const bytes = await response.arrayBuffer();
+        const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+        const sha256 = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+        if (sha256 !== manifest.sha256) throw new Error('Mesh checksum mismatch');
+        const { scene } = await loader.parseAsync(bytes, base + '/');
+        scene.traverse(node => {
+          if (records.has(node.name)) attach(node.name, node);
+        });
+        if (materialsById.size !== records.size) throw new Error('Incomplete neuron mesh mapping');
+        group.add(scene);
+      } else {
+        const entries = manifest.meshes.filter(({ id, file }) => records.has(String(id)) && /^[\w.-]+\.glb$/i.test(file));
+        await Promise.allSettled(entries.map(async ({ id, file }) => {
+          const { scene } = await loader.loadAsync(`${base}/${file}`);
+          attach(String(id), scene);
+          group.add(scene);
+        }));
+      }
+    } finally {
+      draco.dispose();
+    }
+    if (!materialsById.size) return;
+    this.meshes = materialsById;
+    this.meshGroup = group;
+    this.scene.add(group);
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'scene-grid-toggle';
+    toggle.style.right = '4rem';
+    toggle.textContent = 'Lines';
+    toggle.setAttribute('aria-pressed', 'false');
+    const refresh = () => {
+      this.lines.visible = !group.visible || this.meshes.size !== records.size;
+      toggle.setAttribute('aria-pressed', String(!group.visible));
+      if (this.paint) this.color(this.paint.families, this.paint.selected, this.paint.intensities, this.paint.difference);
+      this.requestRender();
+    };
+    toggle.addEventListener('click', () => {
+      group.visible = !group.visible;
+      refresh();
+    });
+    this.container.append(toggle);
+    refresh();
   }
 }

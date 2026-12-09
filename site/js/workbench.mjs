@@ -26,8 +26,8 @@ function lazyView(container, dataset, onSelect, onReady) {
       onReady(view);
       if (dataset === 'mcns') {
         const manifest = await json(`${base}/meshes/manifest.json`);
-        if (Array.isArray(manifest?.meshes)) {
-          await view.loadMeshes(`${base}/meshes`, manifest.meshes).catch(() => {
+        if (manifest?.file || Array.isArray(manifest?.meshes)) {
+          await view.loadMeshes(`${base}/meshes`, manifest).catch(() => {
             container.dataset.meshFallback = 'lines';
           });
         }
@@ -160,6 +160,8 @@ export async function mountWorkbench() {
   const selector = find('case-select');
   const time = find('timeline');
   const play = find('play');
+  const differenceToggle = find('difference');
+  differenceToggle.addEventListener('change', paint);
   const canvas = find('heatmap');
   const families = defaultFamilies();
   const views = new Map();
@@ -340,8 +342,12 @@ export async function mountWorkbench() {
       const row = frames?.[step];
       const view = views.get(wiring);
       if (view) {
-        const values = row && new Map(activity.neuron_ids.map((id, i) => [String(id), Math.max(0, row[i]) / firingPeak]));
-        view.color(families, highlighted, values);
+        const difference = differenceToggle.checked && (explore || wiring === 'swapped');
+        const values = row && new Map(activity.neuron_ids.map((id, i) => {
+          const value = difference ? activity.swapped[step][i] - activity.original[step][i] : Math.max(0, row[i]);
+          return [String(id), value / firingPeak];
+        }));
+        view.color(families, highlighted, values, difference);
       }
       const ring = root.querySelector(`[data-ring="${wiring}"]`);
       plotRing(ring, wedges, frames, step, firingPeak, wiring);
