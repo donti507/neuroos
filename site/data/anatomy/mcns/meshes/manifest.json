@@ -4,6 +4,7 @@
  "coordinate_units": "micrometers",
  "license": "CC-BY-4.0",
  "attribution": "Male CNS connectome, FlyEM (HHMI Janelia), Cambridge Connectomics Group, Google Research. https://male-cns.janelia.org",
+ "soma_regions": "soma-regions.json",
  "faces_per_neuron_target": 2000,
  "n_neurons": 434,
  "missing": [],

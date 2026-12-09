@@ -44,9 +44,9 @@ function lazyView(container, dataset, onSelect, onReady) {
   observer.observe(container);
 }
 
-export function mountComparison() {
-  for (const container of document.querySelectorAll('[data-compare]')) {
-    lazyView(container, container.dataset.compare, null, view => view.color(defaultFamilies()));
+export function mountAnatomyViews() {
+  for (const container of document.querySelectorAll('[data-anatomy]')) {
+    lazyView(container, container.dataset.anatomy, null, view => view.color(defaultFamilies()));
   }
 }
 
@@ -293,6 +293,7 @@ export async function mountWorkbench() {
     const target = find('neuron-detail');
     const neuron = neurons.get(id);
     selectedNeuron = neuron ? id : undefined;
+    if (neuron) views.forEach(view => view.loadDetail?.(familyOf(neuron)));
     if (!target) return;
     if (!neuron) {
       target.textContent = missing;

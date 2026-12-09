@@ -1,13 +1,12 @@
 (() => {
   const root = document.documentElement;
-  const system = matchMedia('(prefers-color-scheme: dark)');
   const key = 'neuroos-theme';
   let preference;
   try { preference = localStorage.getItem(key); } catch {}
   if (!['light', 'dark'].includes(preference)) preference = null;
 
   function apply() {
-    const theme = preference ?? (system.matches ? 'dark' : 'light');
+    const theme = preference ?? 'dark';
     const changed = root.dataset.theme !== theme;
     root.dataset.theme = theme;
     const toggle = document.querySelector('[data-theme-toggle]');
@@ -27,5 +26,4 @@
       apply();
     });
   });
-  system.addEventListener('change', apply);
 })();
