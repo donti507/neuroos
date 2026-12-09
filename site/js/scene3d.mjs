@@ -1,3 +1,4 @@
+import { palette } from './theme-palette.mjs';
 import * as THREE from '../vendor/three.module.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { familyOf } from './anatomy.mjs';
@@ -51,7 +52,7 @@ export class AnatomyView {
     this.container = container;
     this.bundle = bundle;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#080c17');
+    this.scene.background = new THREE.Color();
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.05, 32);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
@@ -61,10 +62,28 @@ export class AnatomyView {
 
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.addEventListener('change', () => this.requestRender());
-    this.scene.add(new THREE.HemisphereLight('#e4e9ff', '#555185', 2));
-    const key = new THREE.DirectionalLight('#fff5e3', 1.2);
-    key.position.set(1, 2, 4);
-    this.scene.add(key);
+    this.hemisphere = new THREE.HemisphereLight();
+    this.key = new THREE.DirectionalLight();
+    this.key.position.set(1, 2, 4);
+    this.scene.add(this.hemisphere, this.key);
+
+    this.grid = new THREE.GridHelper(3, 12);
+    this.grid.position.y = -bundle.norm.size[1] / 2 - 0.03;
+    this.grid.visible = false;
+    this.grid.geometry.deleteAttribute('color');
+    this.grid.material.vertexColors = false;
+    this.scene.add(this.grid);
+    const gridButton = document.createElement('button');
+    gridButton.type = 'button';
+    gridButton.className = 'scene-grid-toggle';
+    gridButton.textContent = 'Grid';
+    gridButton.setAttribute('aria-pressed', 'false');
+    gridButton.addEventListener('click', () => {
+      this.grid.visible = !this.grid.visible;
+      gridButton.setAttribute('aria-pressed', String(this.grid.visible));
+      this.requestRender();
+    });
+    container.append(gridButton);
 
     for (const { name, positions } of bundle.regions) {
       const geometry = new THREE.BufferGeometry();
@@ -141,8 +160,24 @@ export class AnatomyView {
         if (best) onSelect(best);
       });
     }
+    this.applyTheme();
+    window.addEventListener('neuroos-theme', () => this.applyTheme());
     this.preset('front');
     this.resize();
+  }
+
+  applyTheme() {
+    const colors = palette();
+    this.lightTheme = colors.light;
+    this.scene.background.set(colors.scene);
+    this.grid.material.color.set(colors.grid);
+    this.hemisphere.color.set(colors.light ? '#ffffff' : '#e4e9ff');
+    this.hemisphere.groundColor.set(colors.light ? '#aab4c2' : '#555185');
+    this.hemisphere.intensity = colors.light ? 2.4 : 2;
+    this.key.color.set(colors.light ? '#ffffff' : '#fff5e3');
+    this.key.intensity = colors.light ? 1.35 : 1.2;
+    if (this.paint) this.color(this.paint.families, this.paint.selected, this.paint.intensities);
+    else this.requestRender();
   }
 
   resize() {
@@ -170,7 +205,8 @@ export class AnatomyView {
       const visible = selected ? selected.has(record.id) : families.has(record.family);
       const color = FAMILY_COLORS[record.family] ?? FAMILY_COLORS.OTHER;
       const activity = intensities?.get(record.id);
-      const gain = Number.isFinite(activity) ? 0.78 + activity * 0.22 : 1;
+      const intensity = Number.isFinite(activity) ? 0.78 + activity * 0.22 : 1;
+      const gain = intensity * (this.lightTheme ? 0.69 : 1);
       this.palette.set(color.map(channel => Math.round(channel * gain * 255)), slot * 4);
       this.palette[slot * 4 + 3] = this.meshes.has(record.id) ? 0 : visible ? 255 : 13;
       for (const material of this.meshes.get(record.id) ?? []) {

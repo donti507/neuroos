@@ -1,81 +1,115 @@
 @import "tailwindcss" source(none);
 @source "../*.html";
 @source "../js";
+:root {
+  color-scheme: light;
+  --page: #f7f8fa;
+  --panel: #fff;
+  --plot: #f1f3f6;
+  --scene: #edf0f4;
+  --ink: #1b2533;
+  --muted: #4a5768;
+  --line: #d3dae2;
+  --plot-grid: #c3ccd8;
+  --accent: #354c9b;
+  --warm: #855613;
+  --selected: #e8edf9;
+  --verified: #16603d;
+  --experimental: #79500e;
+  --negative: #982c46;
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --page: #14171c;
+  --panel: #1c2129;
+  --plot: #151a22;
+  --scene: #161b23;
+  --ink: #eef0f4;
+  --muted: #b6c0cd;
+  --line: #383f4c;
+  --plot-grid: #4b5565;
+  --accent: #abbaff;
+  --warm: #f1cd83;
+  --selected: #293551;
+  --verified: #8cdeb1;
+  --experimental: #f0c98e;
+  --negative: #f7a9b6;
+}
 @layer base {
-  :root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; background: #10131d; color: #eef0ff; }
-  body { min-height: 100vh; display: flex; flex-direction: column; }
+  :root { font-family: Inter, system-ui, sans-serif; background: var(--page); color: var(--ink); scroll-padding-top: 5rem; }
+  body { min-height: 100vh; display: flex; flex-direction: column; font-size: .9375rem; line-height: 1.55; }
   main { flex: 1; }
-  h1, h2, h3 { font-weight: 680; line-height: 1.12; color: #eef0ff; }
-  h1 { font-size: clamp(2.1rem, 5vw, 4rem); letter-spacing: -.05em; }
-  h2 { font-size: clamp(1.2rem, 2.4vw, 1.65rem); margin-bottom: .65rem; }
-  h3 { font-size: 1.1rem; margin-bottom: .4rem; }
-  p { color: #b8c0d8; margin-block: .35rem .7rem; }
-  a { color: #a9aaff; text-underline-offset: .2em; }
+  h1, h2, h3 { font-weight: 650; line-height: 1.25; color: var(--ink); }
+  h1 { font-size: clamp(1.65rem, 2.4vw, 2.25rem); letter-spacing: -.035em; }
+  h2 { font-size: clamp(1.1rem, 1.5vw, 1.375rem); margin-bottom: .65rem; }
+  h3 { font-size: 1rem; margin-bottom: .4rem; }
+  p { color: var(--muted); margin-block: .35rem .7rem; }
+  a { color: var(--accent); text-underline-offset: .2em; }
   a:hover { text-decoration: underline; }
-  button, select, input:not([type=range],[type=checkbox]) { border: 1px solid #414658; border-radius: .55rem; background: #1b2030; color: #eef0ff; padding: .5rem .75rem; min-width: 0; max-width: 100%; }
+  button, select, input:not([type=range],[type=checkbox]) { border: 1px solid var(--line); border-radius: .55rem; background: var(--panel); color: var(--ink); padding: .5rem .75rem; min-width: 0; max-width: 100%; }
   button { cursor: pointer; }
-  button:hover, button[aria-pressed=true] { border-color: #9395ff; background: #303357; }
-  :focus-visible { outline: 2px solid #22d3ee; outline-offset: 3px; }
-  input[type=range], input[type=checkbox] { accent-color: #818cf8; }
-  pre { background: #0c0f19; border-radius: .65rem; padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  button:hover, button[aria-pressed=true] { border-color: var(--accent); background: var(--selected); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  input[type=range], input[type=checkbox] { accent-color: var(--accent); }
+  pre { background: var(--plot); border-radius: .65rem; padding: 1rem; white-space: pre-wrap; overflow-wrap: anywhere; }
   canvas, img { display: block; max-width: 100%; }
-  hr { border-color: #414658; }
+  hr { border-color: var(--line); }
 }
 .wrap { width: min(100% - 3rem, 77rem); margin-inline: auto; }
-.stack { display: grid; gap: 1.65rem; padding-block: 2rem 3rem; }
+.stack { display: grid; gap: 1.35rem; padding-block: 1.75rem 2.5rem; }
 .stack.compact { padding-block: 1.1rem; gap: .75rem; align-content: start; }
 .grid { display: grid; gap: 1rem; }
 .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.card { min-width: 0; padding: 1.25rem; border: 1px solid #31364a; border-radius: 1rem; background: linear-gradient(145deg,#222637,#1a1e2c); overflow-wrap: anywhere; }
+.card { min-width: 0; padding: 1rem; border: 1px solid var(--line); border-radius: .65rem; background: var(--panel); overflow-wrap: anywhere; }
 .card > :last-child { margin-bottom: 0; }
-.site-header { position: sticky; top: 0; z-index: 4; background: #10131df5; border-bottom: 1px solid #2b3040; }
-.header-inner { min-height: 4rem; }
-.brand { color: #eef0ff; font-weight: 800; font-size: 1.33rem; letter-spacing: -.04em; }
-.brand span { color: #a5a6ff; }
+.site-header { position: sticky; top: 0; z-index: 4; background: var(--page); border-bottom: 1px solid var(--line); }
+.header-inner { min-height: 3.5rem; }
+.brand { color: var(--ink); font-weight: 800; font-size: 1.15rem; letter-spacing: -.04em; }
+.brand span { color: var(--accent); }
 .site-header nav, .site-footer nav { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem .9rem; }
-.site-header nav a { padding-block: .55rem; color: #c9cde2; font-size: .9rem; }
-.site-header nav a[aria-current] { color: #b4b6ff; box-shadow: inset 0 -2px #818cf8; }
-.site-footer { border-top: 1px solid #2b3040; background: #141824; }
+.site-header nav a { padding-block: .55rem; color: var(--muted); font-size: .9rem; }
+.site-header nav a[aria-current] { color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
+.site-footer { border-top: 1px solid var(--line); background: var(--panel); }
 .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 1.5rem; }
 .menu { display: none; }
-.skip { position: fixed; top: .5rem; left: .5rem; z-index: 9; background: #10131d; padding: .5rem; transform: translateY(-200%); }
+.skip { position: fixed; top: .5rem; left: .5rem; z-index: 9; background: var(--page); padding: .5rem; transform: translateY(-200%); }
 .skip:focus { transform: none; }
-.hero { background: linear-gradient(90deg, #0d101bee 15%, #0d101b83 62%, #10131d22), url("../media/neuroos-regions.png") right 7% center / min(58vw, 58rem) auto no-repeat, #0d101b; border-bottom: 1px solid #31364a; min-height: 34rem; display: grid; align-items: center; }
+.hero { background: linear-gradient(90deg, #0d101bee 15%, #0d101b83 62%, var(--page)22), url("../media/neuroos-regions.png") right 7% center / min(58vw, 58rem) auto no-repeat, #0d101b; border-bottom: 1px solid var(--line); min-height: 27rem; display: grid; align-items: center; }
 .hero-copy { padding-block: 4rem; }
-.hero h1 { max-width: 19ch; text-wrap: balance; }
+.hero h1 { font-size: clamp(1.9rem, 3.8vw, 3.3rem); max-width: 19ch; text-wrap: balance; }
 .hero p:not(.eyebrow) { max-width: 38ch; margin-block: 1rem 1.4rem; }
-.eyebrow { color: #8ce2f1; font-weight: 670; font-size: .76rem; letter-spacing: .13em; text-transform: uppercase; }
+.eyebrow { color: var(--accent); font-weight: 670; font-size: .76rem; letter-spacing: .13em; text-transform: uppercase; }
 .actions, .toolbar { display: flex; flex-wrap: wrap; gap: .55rem; align-items: center; }
-.button { display: inline-flex; color: #eef0ff; border: 1px solid #414658; border-radius: .6rem; padding: .65rem .9rem; background: #242838; }
+.button { display: inline-flex; color: var(--ink); border: 1px solid var(--line); border-radius: .6rem; padding: .65rem .9rem; background: var(--plot); }
 .primary { background: #494bd6; border-color: #7679ff; }
-.metric { display: block; color: #a7deff; font: 650 clamp(1.4rem,3vw,2.4rem)/1.2 ui-monospace, monospace; margin-block: .2rem .5rem; }
+.metric { display: block; color: var(--ink); font-size: clamp(1.15rem,1.8vw,1.55rem); font-weight: 650; line-height: 1.25; font-variant-numeric: tabular-nums; margin-block: .2rem .5rem; }
 .callout { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 1rem; }
-.callout strong { font: 650 clamp(1.5rem,4vw,2.7rem) ui-monospace, monospace; color: #f5c542; }
+.callout strong { font-size: clamp(1.25rem,2.1vw,1.7rem); font-weight: 650; font-variant-numeric: tabular-nums; color: var(--warm); }
 .explore-grid { display: grid; gap: 1rem; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
-.docs-grid { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr); gap: 1.5rem; align-items: start; padding-top: 2rem; }
+.docs-grid { display: grid; grid-template-columns: minmax(10rem, 13rem) minmax(0, 52rem); gap: 1.5rem; align-items: start; padding-top: 2rem; }
 .docs-grid aside nav { display: grid; gap: .7rem; }
 .docs-grid .stack { padding-top: 0; }
 .viewport-card { padding: .75rem; }
 .viewport-card .toolbar { margin-block: .5rem; }
-.scene { width: 100%; position: relative; min-width: 0; height: clamp(14rem, 33vw, 29rem); background: #06080f; border-radius: .65rem; overflow: hidden; display: grid; place-items: center; }
+.scene { width: 100%; position: relative; min-width: 0; height: clamp(14rem, 33vw, 29rem); background: var(--scene); border-radius: .65rem; overflow: hidden; display: grid; place-items: center; }
 .scene canvas { position: absolute; inset: 0; }
-.scene-label, .scale { color: #e5e8ff; font: .78rem ui-monospace, monospace; pointer-events: none; position: absolute; z-index: 1; text-shadow: 0 1px 3px #000; }
+.scene-label, .scale { color: var(--ink); font: .78rem ui-monospace, monospace; pointer-events: none; position: absolute; z-index: 1; background: var(--scene); padding: .18rem .3rem; border-radius: .25rem; }
 .scene-label { right: .6rem; top: .6rem; white-space: pre; text-align: center; }
 .scale { bottom: .6rem; left: .6rem; display: grid; }
 .scale i { border: solid currentColor; border-width: 0 1px 2px; height: 5px; }
 .timeline .scrubber { flex: 1 1 12rem; display: flex; align-items: center; gap: .5rem; }
 .timeline input { flex: 1; min-width: 4rem; }
-.activity canvas { width: 100%; height: auto; background: #0b1020; border-radius: .5rem; }
+.activity canvas { width: 100%; height: auto; background: var(--plot); border-radius: .5rem; }
 .activity [data-ring] { width: 8rem; margin: .5rem auto; }
 .heatmap { width: min(100%, 35rem); height: auto; cursor: crosshair; }
 .failure-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(1.1rem,1fr)); gap: .25rem; margin-block: .8rem; }
 .failure-cell { aspect-ratio: 1; border-radius: .2rem; }
-.badge { display: inline-block; font: 650 .65rem ui-monospace, monospace; border: 1px solid currentColor; border-radius: 2rem; padding: .25rem .55rem; margin-bottom: .5rem; }
-.badge-verified { color: #86efac; } .badge-experimental { color: #fcd34d; } .badge-negative { color: #fda4af; }
+.badge { display: inline-block; font: 650 .65rem/1.2 system-ui, sans-serif; letter-spacing: .035em; border: 1px solid currentColor; border-radius: 2rem; padding: .25rem .55rem; margin-bottom: .5rem; }
+.badge-verified { color: var(--verified); } .badge-experimental { color: var(--experimental); } .badge-negative { color: var(--negative); }
 .gallery img { aspect-ratio: 16 / 10; width: 100%; object-fit: cover; border-radius: .5rem; margin-bottom: .65rem; }
-.record { display: grid; gap: .3rem; padding-block: .5rem; border-bottom: 1px solid #414658; }
+.record { display: grid; gap: .3rem; padding-block: .5rem; border-bottom: 1px solid var(--line); }
 .stat-bars { display: grid; gap: .45rem; }
 .stat-bars span { display: block; border-radius: .2rem; min-height: .4rem; }
 @media (max-width: 880px) {
@@ -90,9 +124,35 @@
   .wrap { width: calc(100% - 1.5rem); }
   .two, .three, .explore-grid, .docs-grid { grid-template-columns: minmax(0, 1fr); }
   .stack { padding-block: 1.4rem 2rem; gap: 1rem; }
-  .hero { min-height: 32rem; background: linear-gradient(0deg,#0d101b 12%,#0d101b9e 75%,#0d101b40),url("../media/neuroos-regions.png") center top / 100% auto no-repeat,#0d101b; align-items: end; }
+  .hero { min-height: 26rem; background: linear-gradient(0deg,#0d101b 12%,#0d101b9e 75%,#0d101b40),url("../media/neuroos-regions.png") center top / 100% auto no-repeat,#0d101b; align-items: end; }
   .hero-copy { padding-block: 2rem; }
   .card { padding: .95rem; }
   .footer-inner { align-items: flex-start; flex-direction: column; }
   .scene { height: 17rem; }
+}
+
+.header-tools { display: flex; align-items: center; gap: .75rem; }
+.theme-toggle { min-width: 4rem; font-size: .8125rem; }
+.primary { color: #fff; }
+header h1 + p, .docs-grid p { max-width: 72ch; }
+.report-card { display: grid; align-content: start; justify-items: start; gap: .25rem; }
+.report-card h3, .report-card p, .report-card .metric { margin: 0; }
+.report-card p { font-size: .875rem; }
+.report-card .report-note { margin-top: .4rem; }
+.report-outcomes { margin: .25rem 0 0; width: 100%; display: grid; gap: .22rem; }
+.report-outcomes div { display: flex; justify-content: space-between; gap: .75rem; }
+.report-outcomes dd { font-variant-numeric: tabular-nums; font-weight: 650; }
+#statistics-reports > section + section { margin-top: 1.2rem; }
+#statistics-reports .grid { align-items: start; }
+.scene-grid-toggle { position: absolute; z-index: 2; bottom: .55rem; right: .55rem; font-size: .75rem; }
+[data-theme=light] .hero {
+  background: linear-gradient(90deg, var(--page) 25%, #f7f8faf2 48%, #f7f8fa00 70%),
+    url("../media/neuroos-regions.png") right 7% center / min(48vw, 49rem) auto no-repeat, var(--page);
+}
+@media (max-width: 650px) {
+  #statistics-reports .grid { grid-template-columns: minmax(0, 1fr); }
+  [data-theme=light] .hero, [data-theme=dark] .hero {
+    background: var(--page);
+    min-height: auto;
+  }
 }

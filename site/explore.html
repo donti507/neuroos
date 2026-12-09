@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="dark">
+  <meta name="color-scheme" content="light dark">
   <title>Explore 3D · NeuroOS</title>
+  <script src="js/theme.js"></script>
   <link rel="stylesheet" href="styles/app.css">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
   <script type="module" src="js/pages.mjs"></script>
@@ -15,7 +16,7 @@
     <a class="brand" href="index.html">Neuro<span>OS</span></a>
     <button class="menu" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
     <nav id="primary-nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="explore.html" aria-current="page">Explore 3D</a><a href="experiments.html">Experiments</a><a href="findings.html">Findings</a><a href="statistics.html">Statistics</a><a href="gallery.html">Gallery</a><a href="docs.html">Docs</a><a href="data.html">Data</a></nav>
-    <a class="header-github" href="https://github.com/donti507/neuroos">GitHub</a>
+    <div class="header-tools"><a class="header-github" href="https://github.com/donti507/neuroos">GitHub</a><button type="button" class="theme-toggle" data-theme-toggle aria-label="Dark mode" aria-pressed="false"><span>Light</span></button></div>
   </div></header>
   <main id="main">
 
