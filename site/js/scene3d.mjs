@@ -65,7 +65,7 @@ export class MergedSkeletonView {
     const gl = this.renderer.getContext();
     const dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
     const glRenderer = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
-    this._isSoftware = /SwiftShader|llvmpipe|Software/i.test(glRenderer);
+    this._isSoftware = !glRenderer || /SwiftShader|llvmpipe|Software|Subzero|ANGLE \(Google/i.test(glRenderer);
     this._slowRenderer = this._isSoftware;
     if (this._isSoftware) {
       this.autoRotate = false;
