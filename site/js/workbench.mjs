@@ -168,7 +168,8 @@ export async function mountWorkbench() {
   let selection;
   let highlighted;
   let timer;
-  let lastFrame = 0;
+  let startTime;
+  let startStep;
   let selectedNeuron;
   let request = 0;
 
@@ -253,17 +254,15 @@ export async function mountWorkbench() {
   }
 
   function tick(now) {
-    if (now - lastFrame >= 1000 / 60) {
-      const next = Number(time.value) + 1;
-      time.value = next > Number(time.max) ? time.max : next;
+    startTime ??= now;
+    const end = Number(time.max);
+    const step = Math.min(end, startStep + Math.floor((now - startTime) * 60 / 1000));
+    if (step !== Number(time.value)) {
+      time.value = step;
       paint();
-      lastFrame = now;
-      if (next >= Number(time.max)) {
-        stop();
-        return;
-      }
     }
-    timer = requestAnimationFrame(tick);
+    if (step === end) stop();
+    else timer = requestAnimationFrame(tick);
   }
 
   function stop() {
@@ -277,7 +276,8 @@ export async function mountWorkbench() {
     else {
       if (time.value === time.max) time.value = 0;
       play.textContent = 'Pause';
-      lastFrame = 0;
+      startStep = Number(time.value);
+      startTime = undefined;
       timer = requestAnimationFrame(tick);
     }
   });
@@ -305,6 +305,10 @@ export async function mountWorkbench() {
     selection = undefined;
     selectedNeuron = undefined;
     highlighted = undefined;
+    if (explore) {
+      find('neuron-search').value = '';
+      find('neuron-detail').textContent = 'Select a neuron in the scene.';
+    }
     find('cell').textContent = missing;
     drawHeatmap(canvas, changes);
     paint();
