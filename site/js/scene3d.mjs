@@ -30,8 +30,7 @@ export class MergedSkeletonView {
     container.appendChild(this.renderer.domElement);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.08;
+    this.controls.enableDamping = false;
 
     const ambient = new THREE.AmbientLight(0xffffff, 0.7);
     const dir = new THREE.DirectionalLight(0xffffff, 0.8);
@@ -43,6 +42,9 @@ export class MergedSkeletonView {
     this._buildSomaPicker(bundle);
 
     this.diffGroup = null;
+    this._renderPending = false;
+
+    this.controls.addEventListener('change', () => this.requestRender());
 
     this._resizeObserver = new ResizeObserver(() => this._resize());
     this._resizeObserver.observe(container);
@@ -55,13 +57,17 @@ export class MergedSkeletonView {
       this.renderer.domElement.addEventListener('pointermove', this._onPointerMove);
     }
 
-    this._animate = () => {
+    this.requestRender();
+  }
+
+  requestRender() {
+    if (this.disposed || this._renderPending) return;
+    this._renderPending = true;
+    requestAnimationFrame(() => {
+      this._renderPending = false;
       if (this.disposed) return;
-      requestAnimationFrame(this._animate);
-      this.controls.update();
       this.renderer.render(this.scene, this.camera);
-    };
-    this._animate();
+    });
   }
 
   _buildRegions(regions) {
@@ -195,34 +201,55 @@ export class MergedSkeletonView {
       }
     }
     this.colorAttr.needsUpdate = true;
+    this.requestRender();
   }
 
-  setActivity(firingRow, neuronIds) {
+  setActivity(firingRow, neuronIds, sharedMax = null) {
     const arr = this.colorAttr.array;
-    let maxVal = 0.5;
-    for (let i = 0; i < firingRow.length; i++) {
-      if (firingRow[i] > maxVal) maxVal = firingRow[i];
+    let maxVal = sharedMax !== null && sharedMax > 0 ? sharedMax : 0.5;
+    if (sharedMax === null) {
+      for (let i = 0; i < firingRow.length; i++) {
+        if (firingRow[i] > maxVal) maxVal = firingRow[i];
+      }
     }
-    const invMax = 1.0 / maxVal;
+    const invMax = 1.0 / Math.max(maxVal, 1e-6);
 
     for (let i = 0; i < neuronIds.length; i++) {
       const range = this.neuronRanges.get(String(neuronIds[i]));
       if (!range) continue;
-      const normAct = Math.min(1.0, Math.max(0.0, firingRow[i] * invMax));
-      const brightness = 0.08 + 0.92 * normAct;
-      const r = range.rgb[0] * brightness + normAct * 0.25;
-      const g = range.rgb[1] * brightness + normAct * 0.25;
-      const b = range.rgb[2] * brightness + normAct * 0.25;
+      const t = Math.min(1.0, Math.max(0.0, firingRow[i] * invMax));
+      let r, g, b;
+      if (t < 0.08) {
+        // Low firing -> dim grey (~10% brightness)
+        r = 0.09;
+        g = 0.10;
+        b = 0.12;
+      } else {
+        // Hot colour scale: amber -> bright orange-yellow -> white-hot peak
+        const u = (t - 0.08) / 0.92;
+        if (u < 0.5) {
+          const k = u * 2.0;
+          r = 0.12 + k * 0.86;
+          g = 0.12 + k * 0.36;
+          b = 0.12 * (1.0 - k);
+        } else {
+          const k = (u - 0.5) * 2.0;
+          r = 0.98 + k * 0.02;
+          g = 0.48 + k * 0.50;
+          b = k * 0.85;
+        }
+      }
 
       const { startVertex, count } = range;
       for (let v = 0; v < count; v++) {
         const idx = (startVertex + v) * 3;
-        arr[idx] = Math.min(1.0, r);
-        arr[idx + 1] = Math.min(1.0, g);
-        arr[idx + 2] = Math.min(1.0, b);
+        arr[idx] = r;
+        arr[idx + 1] = g;
+        arr[idx + 2] = b;
       }
     }
     this.colorAttr.needsUpdate = true;
+    this.requestRender();
   }
 
   setWiringDiffEdges(edges) {
@@ -257,6 +284,7 @@ export class MergedSkeletonView {
     const mat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 });
     this.diffGroup = new THREE.LineSegments(geom, mat);
     this.scene.add(this.diffGroup);
+    this.requestRender();
   }
 
   _resize() {
@@ -266,6 +294,7 @@ export class MergedSkeletonView {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
+    this.requestRender();
   }
 
   dispose() {
