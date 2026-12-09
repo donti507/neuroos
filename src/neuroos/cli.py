@@ -57,6 +57,7 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional path to references/ directory",
     )
+    rep.add_argument("--pdf", action="store_true", help="Also write citable report.pdf next to report.html")
 
     cmp_p = subparsers.add_parser(
         "compare",
@@ -74,6 +75,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Neuron matching strategy when --map is omitted (default: auto)",
     )
     cmp_p.add_argument("--out", required=True, type=Path, help="Output directory for report.json and report.html")
+    cmp_p.add_argument("--pdf", action="store_true", help="Also write citable report.pdf next to report.html")
 
     fc = subparsers.add_parser(
         "fetch-circuit",
@@ -156,6 +158,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             scale=args.scale,
             out_dir=args.out,
             references_dir=args.references_dir,
+            pdf=args.pdf,
         )
         print(f"Report written to {args.out}")
         return 0
@@ -168,6 +171,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             map_path=args.map_path,
             match_by=args.match_by,
             out_dir=args.out,
+            pdf=args.pdf,
         )
         print(f"Comparison report written to {args.out}")
         return 0

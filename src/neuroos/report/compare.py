@@ -192,8 +192,9 @@ def compare_circuits(
     match_by: Literal["auto", "id", "type_instance"] = "auto",
     out_dir: str | Path | None = None,
     status: str = "EXPERIMENTAL",
+    pdf: bool = False,
 ) -> dict[str, Any]:
-    """Load two user circuits, compare wiring, and optionally write report.json and report.html."""
+    """Load two user circuits, compare wiring, and optionally write report.json, report.html, and report.pdf."""
     path_a = Path(edges_a)
     path_b = Path(edges_b)
     na = _auto_neurons_path(path_a, neurons_a)
@@ -213,4 +214,22 @@ def compare_circuits(
         dest.mkdir(parents=True, exist_ok=True)
         (dest / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         (dest / "report.html").write_text(render_compare_html(report), encoding="utf-8")
+        if pdf:
+            from neuroos.report.generator import _git_commit_hash
+            from neuroos.report.pdf import render_compare_pdf, sha256_file
+
+            input_sha256s = {
+                "edges_a": sha256_file(path_a),
+                "edges_b": sha256_file(path_b),
+            }
+            if na is not None:
+                input_sha256s["neurons_a"] = sha256_file(na)
+            if nb is not None:
+                input_sha256s["neurons_b"] = sha256_file(nb)
+            if map_path is not None:
+                input_sha256s["map"] = sha256_file(map_path)
+            commit_hash = _git_commit_hash(Path(__file__).resolve().parents[3])
+            (dest / "report.pdf").write_bytes(
+                render_compare_pdf(report, commit_hash=commit_hash, input_sha256s=input_sha256s)
+            )
     return report
