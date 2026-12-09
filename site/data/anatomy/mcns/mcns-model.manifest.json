@@ -1,0 +1,3095 @@
+{
+ "schema": 1,
+ "dataset": "male-cns:v1.0 (neuPrint)",
+ "coordinate_units": "micrometers",
+ "license": "CC-BY-4.0",
+ "attribution": "Male CNS connectome, FlyEM Project Team (HHMI Janelia), Cambridge Connectomics Group and Google Research. https://male-cns.janelia.org",
+ "simplification_tolerance_um": 0.5,
+ "source_vertices": 3609972,
+ "display_vertices": 819774,
+ "circuit_neurons": 434,
+ "bbox_um": {
+  "min": [
+   245.024,
+   57.824,
+   89.888
+  ],
+  "max": [
+   527.968,
+   262.432,
+   314.592
+  ]
+ },
+ "bundle": {
+  "file": "mcns-model.ctsk",
+  "format": "ct-skeletons-v1",
+  "bytes": 16217960,
+  "sha256": "03acef4843d4a4f3fef356a7c2b706251ac84496f554122266638f41c462d61d"
+ },
+ "regions": {
+  "EB": {
+   "file": "regions/EB.obj",
+   "bytes": 250205,
+   "sha256": "e71cb90c73d3fd98c9fd7387e9b72290b732db72462b9511f50d181180baa10f",
+   "units": "micrometers"
+  },
+  "PB": {
+   "file": "regions/PB.obj",
+   "bytes": 231896,
+   "sha256": "74aded9e4e5daff0e9d81808470101a1b2b00e7ff561b2e0ac8ee914241febb6",
+   "units": "micrometers"
+  },
+  "FB": {
+   "file": "regions/FB.obj",
+   "bytes": 531670,
+   "sha256": "62e3d1c004ef167d86de545a4c727944457ae5badc5f7e0deff24e329edab3f3",
+   "units": "micrometers"
+  },
+  "NO": {
+   "file": "regions/NO.obj",
+   "bytes": 93962,
+   "sha256": "037862310d4b0f21f186e9aaf5c0f043b3bd023f8696ec2751e0c8cafb27eb32",
+   "units": "micrometers"
+  }
+ },
+ "neurons": [
+  {
+   "id": "10043",
+   "offset": 8,
+   "bytes": 26036,
+   "vertices": 1303,
+   "edges": 1299
+  },
+  {
+   "id": "100809",
+   "offset": 26044,
+   "bytes": 46940,
+   "vertices": 2383,
+   "edges": 2292
+  },
+  {
+   "id": "104306",
+   "offset": 72984,
+   "bytes": 17172,
+   "vertices": 869,
+   "edges": 842
+  },
+  {
+   "id": "10513",
+   "offset": 90156,
+   "bytes": 60420,
+   "vertices": 3061,
+   "edges": 2960
+  },
+  {
+   "id": "10539",
+   "offset": 150576,
+   "bytes": 78716,
+   "vertices": 3983,
+   "edges": 3864
+  },
+  {
+   "id": "107195",
+   "offset": 229292,
+   "bytes": 66228,
+   "vertices": 3355,
+   "edges": 3245
+  },
+  {
+   "id": "11184",
+   "offset": 295520,
+   "bytes": 60828,
+   "vertices": 3083,
+   "edges": 2978
+  },
+  {
+   "id": "11307",
+   "offset": 356348,
+   "bytes": 81972,
+   "vertices": 4137,
+   "edges": 4040
+  },
+  {
+   "id": "11503",
+   "offset": 438320,
+   "bytes": 65312,
+   "vertices": 3332,
+   "edges": 3165
+  },
+  {
+   "id": "11605",
+   "offset": 503632,
+   "bytes": 30896,
+   "vertices": 1546,
+   "edges": 1542
+  },
+  {
+   "id": "11874",
+   "offset": 534528,
+   "bytes": 72000,
+   "vertices": 3652,
+   "edges": 3521
+  },
+  {
+   "id": "11933",
+   "offset": 606528,
+   "bytes": 27944,
+   "vertices": 1400,
+   "edges": 1392
+  },
+  {
+   "id": "11987",
+   "offset": 634472,
+   "bytes": 74336,
+   "vertices": 3752,
+   "edges": 3663
+  },
+  {
+   "id": "11989",
+   "offset": 708808,
+   "bytes": 74220,
+   "vertices": 3759,
+   "edges": 3638
+  },
+  {
+   "id": "12059",
+   "offset": 783028,
+   "bytes": 32544,
+   "vertices": 1628,
+   "edges": 1625
+  },
+  {
+   "id": "12357",
+   "offset": 815572,
+   "bytes": 28348,
+   "vertices": 1419,
+   "edges": 1414
+  },
+  {
+   "id": "12358",
+   "offset": 843920,
+   "bytes": 58472,
+   "vertices": 2988,
+   "edges": 2826
+  },
+  {
+   "id": "12449",
+   "offset": 902392,
+   "bytes": 68908,
+   "vertices": 3479,
+   "edges": 3394
+  },
+  {
+   "id": "12797",
+   "offset": 971300,
+   "bytes": 42772,
+   "vertices": 2141,
+   "edges": 2134
+  },
+  {
+   "id": "13094",
+   "offset": 1014072,
+   "bytes": 51660,
+   "vertices": 2589,
+   "edges": 2573
+  },
+  {
+   "id": "131313",
+   "offset": 1065732,
+   "bytes": 63612,
+   "vertices": 3239,
+   "edges": 3092
+  },
+  {
+   "id": "13217",
+   "offset": 1129344,
+   "bytes": 77792,
+   "vertices": 3960,
+   "edges": 3783
+  },
+  {
+   "id": "13395",
+   "offset": 1207136,
+   "bytes": 43764,
+   "vertices": 2189,
+   "edges": 2186
+  },
+  {
+   "id": "13434",
+   "offset": 1250900,
+   "bytes": 50656,
+   "vertices": 2538,
+   "edges": 2524
+  },
+  {
+   "id": "13985",
+   "offset": 1301556,
+   "bytes": 42276,
+   "vertices": 2115,
+   "edges": 2111
+  },
+  {
+   "id": "13999",
+   "offset": 1343832,
+   "bytes": 20824,
+   "vertices": 1044,
+   "edges": 1036
+  },
+  {
+   "id": "14284",
+   "offset": 1364656,
+   "bytes": 35032,
+   "vertices": 1754,
+   "edges": 1747
+  },
+  {
+   "id": "14308",
+   "offset": 1399688,
+   "bytes": 44844,
+   "vertices": 2243,
+   "edges": 2240
+  },
+  {
+   "id": "14464",
+   "offset": 1444532,
+   "bytes": 87540,
+   "vertices": 4453,
+   "edges": 4262
+  },
+  {
+   "id": "14482",
+   "offset": 1532072,
+   "bytes": 47292,
+   "vertices": 2367,
+   "edges": 2360
+  },
+  {
+   "id": "14507",
+   "offset": 1579364,
+   "bytes": 53656,
+   "vertices": 2716,
+   "edges": 2632
+  },
+  {
+   "id": "14509",
+   "offset": 1633020,
+   "bytes": 59604,
+   "vertices": 3015,
+   "edges": 2927
+  },
+  {
+   "id": "14727",
+   "offset": 1692624,
+   "bytes": 69968,
+   "vertices": 3544,
+   "edges": 3429
+  },
+  {
+   "id": "14806",
+   "offset": 1762592,
+   "bytes": 59936,
+   "vertices": 3048,
+   "edges": 2919
+  },
+  {
+   "id": "14816",
+   "offset": 1822528,
+   "bytes": 62360,
+   "vertices": 3156,
+   "edges": 3060
+  },
+  {
+   "id": "14963",
+   "offset": 1884888,
+   "bytes": 27776,
+   "vertices": 1390,
+   "edges": 1386
+  },
+  {
+   "id": "15176",
+   "offset": 1912664,
+   "bytes": 56488,
+   "vertices": 2878,
+   "edges": 2743
+  },
+  {
+   "id": "15398",
+   "offset": 1969152,
+   "bytes": 54400,
+   "vertices": 2752,
+   "edges": 2671
+  },
+  {
+   "id": "15399",
+   "offset": 2023552,
+   "bytes": 59124,
+   "vertices": 2989,
+   "edges": 2906
+  },
+  {
+   "id": "15409",
+   "offset": 2082676,
+   "bytes": 59052,
+   "vertices": 2993,
+   "edges": 2891
+  },
+  {
+   "id": "15444",
+   "offset": 2141728,
+   "bytes": 23548,
+   "vertices": 1179,
+   "edges": 1174
+  },
+  {
+   "id": "15495",
+   "offset": 2165276,
+   "bytes": 55744,
+   "vertices": 2814,
+   "edges": 2746
+  },
+  {
+   "id": "15616",
+   "offset": 2221020,
+   "bytes": 87620,
+   "vertices": 4407,
+   "edges": 4341
+  },
+  {
+   "id": "15654",
+   "offset": 2308640,
+   "bytes": 59540,
+   "vertices": 3009,
+   "edges": 2928
+  },
+  {
+   "id": "15713",
+   "offset": 2368180,
+   "bytes": 64460,
+   "vertices": 3267,
+   "edges": 3156
+  },
+  {
+   "id": "15837",
+   "offset": 2432640,
+   "bytes": 62156,
+   "vertices": 3155,
+   "edges": 3036
+  },
+  {
+   "id": "15839",
+   "offset": 2494796,
+   "bytes": 60340,
+   "vertices": 3049,
+   "edges": 2968
+  },
+  {
+   "id": "15851",
+   "offset": 2555136,
+   "bytes": 60484,
+   "vertices": 3063,
+   "edges": 2965
+  },
+  {
+   "id": "15904",
+   "offset": 2615620,
+   "bytes": 57040,
+   "vertices": 2890,
+   "edges": 2794
+  },
+  {
+   "id": "16008",
+   "offset": 2672660,
+   "bytes": 35056,
+   "vertices": 1794,
+   "edges": 1690
+  },
+  {
+   "id": "16110",
+   "offset": 2707716,
+   "bytes": 61460,
+   "vertices": 3101,
+   "edges": 3030
+  },
+  {
+   "id": "16180",
+   "offset": 2769176,
+   "bytes": 53364,
+   "vertices": 2701,
+   "edges": 2618
+  },
+  {
+   "id": "16234",
+   "offset": 2822540,
+   "bytes": 59304,
+   "vertices": 3004,
+   "edges": 2906
+  },
+  {
+   "id": "16343",
+   "offset": 2881844,
+   "bytes": 42832,
+   "vertices": 2144,
+   "edges": 2137
+  },
+  {
+   "id": "16360",
+   "offset": 2924676,
+   "bytes": 65784,
+   "vertices": 3320,
+   "edges": 3242
+  },
+  {
+   "id": "16412",
+   "offset": 2990460,
+   "bytes": 54176,
+   "vertices": 2746,
+   "edges": 2652
+  },
+  {
+   "id": "16440",
+   "offset": 3044636,
+   "bytes": 48612,
+   "vertices": 2431,
+   "edges": 2429
+  },
+  {
+   "id": "16476",
+   "offset": 3093248,
+   "bytes": 53512,
+   "vertices": 2712,
+   "edges": 2620
+  },
+  {
+   "id": "16540",
+   "offset": 3146760,
+   "bytes": 58728,
+   "vertices": 2980,
+   "edges": 2870
+  },
+  {
+   "id": "16553",
+   "offset": 3205488,
+   "bytes": 52292,
+   "vertices": 2647,
+   "edges": 2565
+  },
+  {
+   "id": "16598",
+   "offset": 3257780,
+   "bytes": 16824,
+   "vertices": 842,
+   "edges": 839
+  },
+  {
+   "id": "16818",
+   "offset": 3274604,
+   "bytes": 46796,
+   "vertices": 2343,
+   "edges": 2334
+  },
+  {
+   "id": "16869",
+   "offset": 3321400,
+   "bytes": 48376,
+   "vertices": 2444,
+   "edges": 2380
+  },
+  {
+   "id": "17024",
+   "offset": 3369776,
+   "bytes": 53736,
+   "vertices": 2720,
+   "edges": 2636
+  },
+  {
+   "id": "17078",
+   "offset": 3423512,
+   "bytes": 31096,
+   "vertices": 1564,
+   "edges": 1540
+  },
+  {
+   "id": "17143",
+   "offset": 3454608,
+   "bytes": 51840,
+   "vertices": 2624,
+   "edges": 2543
+  },
+  {
+   "id": "17171",
+   "offset": 3506448,
+   "bytes": 33244,
+   "vertices": 1667,
+   "edges": 1654
+  },
+  {
+   "id": "17379",
+   "offset": 3539692,
+   "bytes": 50508,
+   "vertices": 2561,
+   "edges": 2471
+  },
+  {
+   "id": "17402",
+   "offset": 3590200,
+   "bytes": 44404,
+   "vertices": 2221,
+   "edges": 2218
+  },
+  {
+   "id": "17419",
+   "offset": 3634604,
+   "bytes": 86412,
+   "vertices": 4401,
+   "edges": 4199
+  },
+  {
+   "id": "17454",
+   "offset": 3721016,
+   "bytes": 34832,
+   "vertices": 1776,
+   "edges": 1689
+  },
+  {
+   "id": "17561",
+   "offset": 3755848,
+   "bytes": 24008,
+   "vertices": 1208,
+   "edges": 1188
+  },
+  {
+   "id": "17591",
+   "offset": 3779856,
+   "bytes": 45632,
+   "vertices": 2288,
+   "edges": 2271
+  },
+  {
+   "id": "17679",
+   "offset": 3825488,
+   "bytes": 23164,
+   "vertices": 1161,
+   "edges": 1153
+  },
+  {
+   "id": "17753",
+   "offset": 3848652,
+   "bytes": 49628,
+   "vertices": 2511,
+   "edges": 2436
+  },
+  {
+   "id": "17804",
+   "offset": 3898280,
+   "bytes": 45500,
+   "vertices": 2305,
+   "edges": 2229
+  },
+  {
+   "id": "18058",
+   "offset": 3943780,
+   "bytes": 22312,
+   "vertices": 1120,
+   "edges": 1108
+  },
+  {
+   "id": "18377",
+   "offset": 3966092,
+   "bytes": 20288,
+   "vertices": 1016,
+   "edges": 1011
+  },
+  {
+   "id": "18419",
+   "offset": 3986380,
+   "bytes": 60100,
+   "vertices": 3063,
+   "edges": 2917
+  },
+  {
+   "id": "18504",
+   "offset": 4046480,
+   "bytes": 59820,
+   "vertices": 3043,
+   "edges": 2912
+  },
+  {
+   "id": "18508",
+   "offset": 4106300,
+   "bytes": 27688,
+   "vertices": 1386,
+   "edges": 1381
+  },
+  {
+   "id": "18633",
+   "offset": 4133988,
+   "bytes": 31240,
+   "vertices": 1562,
+   "edges": 1561
+  },
+  {
+   "id": "18639",
+   "offset": 4165228,
+   "bytes": 53440,
+   "vertices": 2706,
+   "edges": 2620
+  },
+  {
+   "id": "18664",
+   "offset": 4218668,
+   "bytes": 23260,
+   "vertices": 1167,
+   "edges": 1156
+  },
+  {
+   "id": "18733",
+   "offset": 4241928,
+   "bytes": 30704,
+   "vertices": 1538,
+   "edges": 1530
+  },
+  {
+   "id": "18744",
+   "offset": 4272632,
+   "bytes": 51924,
+   "vertices": 2643,
+   "edges": 2525
+  },
+  {
+   "id": "18779",
+   "offset": 4324556,
+   "bytes": 54752,
+   "vertices": 2796,
+   "edges": 2649
+  },
+  {
+   "id": "18823",
+   "offset": 4379308,
+   "bytes": 53204,
+   "vertices": 2707,
+   "edges": 2589
+  },
+  {
+   "id": "18932",
+   "offset": 4432512,
+   "bytes": 43972,
+   "vertices": 2229,
+   "edges": 2152
+  },
+  {
+   "id": "19072",
+   "offset": 4476484,
+   "bytes": 30196,
+   "vertices": 1511,
+   "edges": 1507
+  },
+  {
+   "id": "19125",
+   "offset": 4506680,
+   "bytes": 67580,
+   "vertices": 3425,
+   "edges": 3309
+  },
+  {
+   "id": "19169",
+   "offset": 4574260,
+   "bytes": 21156,
+   "vertices": 1059,
+   "edges": 1055
+  },
+  {
+   "id": "19189",
+   "offset": 4595416,
+   "bytes": 58028,
+   "vertices": 2957,
+   "edges": 2817
+  },
+  {
+   "id": "19323",
+   "offset": 4653444,
+   "bytes": 43188,
+   "vertices": 2163,
+   "edges": 2153
+  },
+  {
+   "id": "19355",
+   "offset": 4696632,
+   "bytes": 26420,
+   "vertices": 1323,
+   "edges": 1317
+  },
+  {
+   "id": "19410",
+   "offset": 4723052,
+   "bytes": 42908,
+   "vertices": 2151,
+   "edges": 2136
+  },
+  {
+   "id": "19425",
+   "offset": 4765960,
+   "bytes": 26068,
+   "vertices": 1305,
+   "edges": 1300
+  },
+  {
+   "id": "19569",
+   "offset": 4792028,
+   "bytes": 26924,
+   "vertices": 1353,
+   "edges": 1335
+  },
+  {
+   "id": "19737",
+   "offset": 4818952,
+   "bytes": 45648,
+   "vertices": 2286,
+   "edges": 2276
+  },
+  {
+   "id": "19760",
+   "offset": 4864600,
+   "bytes": 70876,
+   "vertices": 3595,
+   "edges": 3466
+  },
+  {
+   "id": "19791",
+   "offset": 4935476,
+   "bytes": 47044,
+   "vertices": 2355,
+   "edges": 2347
+  },
+  {
+   "id": "19807",
+   "offset": 4982520,
+   "bytes": 27176,
+   "vertices": 1362,
+   "edges": 1353
+  },
+  {
+   "id": "19825",
+   "offset": 5009696,
+   "bytes": 64972,
+   "vertices": 3285,
+   "edges": 3193
+  },
+  {
+   "id": "19900",
+   "offset": 5074668,
+   "bytes": 24124,
+   "vertices": 1207,
+   "edges": 1204
+  },
+  {
+   "id": "19917",
+   "offset": 5098792,
+   "bytes": 30196,
+   "vertices": 1513,
+   "edges": 1504
+  },
+  {
+   "id": "19935",
+   "offset": 5128988,
+   "bytes": 26044,
+   "vertices": 1307,
+   "edges": 1294
+  },
+  {
+   "id": "20007",
+   "offset": 5155032,
+   "bytes": 49936,
+   "vertices": 2534,
+   "edges": 2440
+  },
+  {
+   "id": "20026",
+   "offset": 5204968,
+   "bytes": 30176,
+   "vertices": 1512,
+   "edges": 1503
+  },
+  {
+   "id": "20253",
+   "offset": 5235144,
+   "bytes": 28444,
+   "vertices": 1425,
+   "edges": 1417
+  },
+  {
+   "id": "20317",
+   "offset": 5263588,
+   "bytes": 21740,
+   "vertices": 1089,
+   "edges": 1083
+  },
+  {
+   "id": "20385",
+   "offset": 5285328,
+   "bytes": 18348,
+   "vertices": 921,
+   "edges": 911
+  },
+  {
+   "id": "20404",
+   "offset": 5303676,
+   "bytes": 48820,
+   "vertices": 2449,
+   "edges": 2428
+  },
+  {
+   "id": "20514",
+   "offset": 5352496,
+   "bytes": 26676,
+   "vertices": 1335,
+   "edges": 1331
+  },
+  {
+   "id": "20559",
+   "offset": 5379172,
+   "bytes": 25472,
+   "vertices": 1278,
+   "edges": 1266
+  },
+  {
+   "id": "20590",
+   "offset": 5404644,
+   "bytes": 22112,
+   "vertices": 1106,
+   "edges": 1104
+  },
+  {
+   "id": "20605",
+   "offset": 5426756,
+   "bytes": 22132,
+   "vertices": 1109,
+   "edges": 1102
+  },
+  {
+   "id": "20653",
+   "offset": 5448888,
+   "bytes": 39800,
+   "vertices": 1992,
+   "edges": 1986
+  },
+  {
+   "id": "20664",
+   "offset": 5488688,
+   "bytes": 23836,
+   "vertices": 1195,
+   "edges": 1186
+  },
+  {
+   "id": "20678",
+   "offset": 5512524,
+   "bytes": 25292,
+   "vertices": 1267,
+   "edges": 1260
+  },
+  {
+   "id": "20818",
+   "offset": 5537816,
+   "bytes": 57804,
+   "vertices": 2943,
+   "edges": 2810
+  },
+  {
+   "id": "20883",
+   "offset": 5595620,
+   "bytes": 25308,
+   "vertices": 1271,
+   "edges": 1256
+  },
+  {
+   "id": "20945",
+   "offset": 5620928,
+   "bytes": 29444,
+   "vertices": 1479,
+   "edges": 1461
+  },
+  {
+   "id": "20980",
+   "offset": 5650372,
+   "bytes": 44400,
+   "vertices": 2224,
+   "edges": 2213
+  },
+  {
+   "id": "21059",
+   "offset": 5694772,
+   "bytes": 23284,
+   "vertices": 1165,
+   "edges": 1162
+  },
+  {
+   "id": "21179",
+   "offset": 5718056,
+   "bytes": 23424,
+   "vertices": 1178,
+   "edges": 1160
+  },
+  {
+   "id": "21277",
+   "offset": 5741480,
+   "bytes": 25472,
+   "vertices": 1282,
+   "edges": 1260
+  },
+  {
+   "id": "21449",
+   "offset": 5766952,
+   "bytes": 24364,
+   "vertices": 1221,
+   "edges": 1213
+  },
+  {
+   "id": "21645",
+   "offset": 5791316,
+   "bytes": 25612,
+   "vertices": 1287,
+   "edges": 1270
+  },
+  {
+   "id": "21664",
+   "offset": 5816928,
+   "bytes": 24284,
+   "vertices": 1217,
+   "edges": 1209
+  },
+  {
+   "id": "21752",
+   "offset": 5841212,
+   "bytes": 26652,
+   "vertices": 1335,
+   "edges": 1328
+  },
+  {
+   "id": "21882",
+   "offset": 5867864,
+   "bytes": 23696,
+   "vertices": 1188,
+   "edges": 1179
+  },
+  {
+   "id": "21932",
+   "offset": 5891560,
+   "bytes": 61288,
+   "vertices": 3128,
+   "edges": 2968
+  },
+  {
+   "id": "22001",
+   "offset": 5952848,
+   "bytes": 31704,
+   "vertices": 1586,
+   "edges": 1583
+  },
+  {
+   "id": "22240",
+   "offset": 5984552,
+   "bytes": 56320,
+   "vertices": 2880,
+   "edges": 2719
+  },
+  {
+   "id": "22461",
+   "offset": 6040872,
+   "bytes": 48948,
+   "vertices": 2451,
+   "edges": 2441
+  },
+  {
+   "id": "22644",
+   "offset": 6089820,
+   "bytes": 24852,
+   "vertices": 1245,
+   "edges": 1238
+  },
+  {
+   "id": "23080",
+   "offset": 6114672,
+   "bytes": 37192,
+   "vertices": 1862,
+   "edges": 1855
+  },
+  {
+   "id": "23097",
+   "offset": 6151864,
+   "bytes": 23012,
+   "vertices": 1153,
+   "edges": 1146
+  },
+  {
+   "id": "23163",
+   "offset": 6174876,
+   "bytes": 21708,
+   "vertices": 1099,
+   "edges": 1064
+  },
+  {
+   "id": "23197",
+   "offset": 6196584,
+   "bytes": 41852,
+   "vertices": 2099,
+   "edges": 2082
+  },
+  {
+   "id": "23273",
+   "offset": 6238436,
+   "bytes": 50212,
+   "vertices": 2561,
+   "edges": 2434
+  },
+  {
+   "id": "23315",
+   "offset": 6288648,
+   "bytes": 52336,
+   "vertices": 2626,
+   "edges": 2602
+  },
+  {
+   "id": "23520",
+   "offset": 6340984,
+   "bytes": 46244,
+   "vertices": 2315,
+   "edges": 2307
+  },
+  {
+   "id": "23619",
+   "offset": 6387228,
+   "bytes": 43216,
+   "vertices": 2190,
+   "edges": 2116
+  },
+  {
+   "id": "23703",
+   "offset": 6430444,
+   "bytes": 13804,
+   "vertices": 711,
+   "edges": 658
+  },
+  {
+   "id": "23859",
+   "offset": 6444248,
+   "bytes": 16820,
+   "vertices": 851,
+   "edges": 825
+  },
+  {
+   "id": "23874",
+   "offset": 6461068,
+   "bytes": 42984,
+   "vertices": 2152,
+   "edges": 2144
+  },
+  {
+   "id": "24076",
+   "offset": 6504052,
+   "bytes": 39356,
+   "vertices": 1971,
+   "edges": 1962
+  },
+  {
+   "id": "24093",
+   "offset": 6543408,
+   "bytes": 19500,
+   "vertices": 983,
+   "edges": 962
+  },
+  {
+   "id": "24122",
+   "offset": 6562908,
+   "bytes": 41884,
+   "vertices": 2097,
+   "edges": 2089
+  },
+  {
+   "id": "24382",
+   "offset": 6604792,
+   "bytes": 46404,
+   "vertices": 2361,
+   "edges": 2258
+  },
+  {
+   "id": "24459",
+   "offset": 6651196,
+   "bytes": 42412,
+   "vertices": 2125,
+   "edges": 2113
+  },
+  {
+   "id": "24549",
+   "offset": 6693608,
+   "bytes": 18932,
+   "vertices": 949,
+   "edges": 942
+  },
+  {
+   "id": "24879",
+   "offset": 6712540,
+   "bytes": 44828,
+   "vertices": 2243,
+   "edges": 2238
+  },
+  {
+   "id": "25184",
+   "offset": 6757368,
+   "bytes": 36864,
+   "vertices": 1886,
+   "edges": 1778
+  },
+  {
+   "id": "25203",
+   "offset": 6794232,
+   "bytes": 22336,
+   "vertices": 1120,
+   "edges": 1111
+  },
+  {
+   "id": "25297",
+   "offset": 6816568,
+   "bytes": 19056,
+   "vertices": 954,
+   "edges": 950
+  },
+  {
+   "id": "25329",
+   "offset": 6835624,
+   "bytes": 27420,
+   "vertices": 1373,
+   "edges": 1367
+  },
+  {
+   "id": "25359",
+   "offset": 6863044,
+   "bytes": 19400,
+   "vertices": 972,
+   "edges": 966
+  },
+  {
+   "id": "25447",
+   "offset": 6882444,
+   "bytes": 20096,
+   "vertices": 1008,
+   "edges": 999
+  },
+  {
+   "id": "25494",
+   "offset": 6902540,
+   "bytes": 24268,
+   "vertices": 1215,
+   "edges": 1210
+  },
+  {
+   "id": "25501",
+   "offset": 6926808,
+   "bytes": 21340,
+   "vertices": 1071,
+   "edges": 1060
+  },
+  {
+   "id": "25709",
+   "offset": 6948148,
+   "bytes": 30140,
+   "vertices": 1511,
+   "edges": 1500
+  },
+  {
+   "id": "25792",
+   "offset": 6978288,
+   "bytes": 34292,
+   "vertices": 1751,
+   "edges": 1659
+  },
+  {
+   "id": "25797",
+   "offset": 7012580,
+   "bytes": 50652,
+   "vertices": 2537,
+   "edges": 2525
+  },
+  {
+   "id": "25841",
+   "offset": 7063232,
+   "bytes": 24496,
+   "vertices": 1226,
+   "edges": 1222
+  },
+  {
+   "id": "26136",
+   "offset": 7087728,
+   "bytes": 22072,
+   "vertices": 1110,
+   "edges": 1093
+  },
+  {
+   "id": "26295",
+   "offset": 7109800,
+   "bytes": 22716,
+   "vertices": 1139,
+   "edges": 1130
+  },
+  {
+   "id": "26417",
+   "offset": 7132516,
+   "bytes": 44412,
+   "vertices": 2259,
+   "edges": 2162
+  },
+  {
+   "id": "26443",
+   "offset": 7176928,
+   "bytes": 47748,
+   "vertices": 2419,
+   "edges": 2339
+  },
+  {
+   "id": "26673",
+   "offset": 7224676,
+   "bytes": 22416,
+   "vertices": 1124,
+   "edges": 1115
+  },
+  {
+   "id": "26798",
+   "offset": 7247092,
+   "bytes": 19608,
+   "vertices": 1040,
+   "edges": 890
+  },
+  {
+   "id": "26841",
+   "offset": 7266700,
+   "bytes": 25004,
+   "vertices": 1255,
+   "edges": 1242
+  },
+  {
+   "id": "26843",
+   "offset": 7291704,
+   "bytes": 20472,
+   "vertices": 1026,
+   "edges": 1019
+  },
+  {
+   "id": "26939",
+   "offset": 7312176,
+   "bytes": 24880,
+   "vertices": 1250,
+   "edges": 1234
+  },
+  {
+   "id": "27013",
+   "offset": 7337056,
+   "bytes": 18540,
+   "vertices": 933,
+   "edges": 917
+  },
+  {
+   "id": "27043",
+   "offset": 7355596,
+   "bytes": 19476,
+   "vertices": 975,
+   "edges": 971
+  },
+  {
+   "id": "27052",
+   "offset": 7375072,
+   "bytes": 26444,
+   "vertices": 1325,
+   "edges": 1317
+  },
+  {
+   "id": "27246",
+   "offset": 7401516,
+   "bytes": 27248,
+   "vertices": 1364,
+   "edges": 1359
+  },
+  {
+   "id": "27269",
+   "offset": 7428764,
+   "bytes": 26552,
+   "vertices": 1330,
+   "edges": 1323
+  },
+  {
+   "id": "27296",
+   "offset": 7455316,
+   "bytes": 41536,
+   "vertices": 2126,
+   "edges": 2002
+  },
+  {
+   "id": "27348",
+   "offset": 7496852,
+   "bytes": 25428,
+   "vertices": 1275,
+   "edges": 1265
+  },
+  {
+   "id": "27454",
+   "offset": 7522280,
+   "bytes": 23056,
+   "vertices": 1154,
+   "edges": 1150
+  },
+  {
+   "id": "27770",
+   "offset": 7545336,
+   "bytes": 17756,
+   "vertices": 891,
+   "edges": 882
+  },
+  {
+   "id": "27806",
+   "offset": 7563092,
+   "bytes": 18168,
+   "vertices": 910,
+   "edges": 905
+  },
+  {
+   "id": "27850",
+   "offset": 7581260,
+   "bytes": 16748,
+   "vertices": 839,
+   "edges": 834
+  },
+  {
+   "id": "27903",
+   "offset": 7598008,
+   "bytes": 26940,
+   "vertices": 1349,
+   "edges": 1343
+  },
+  {
+   "id": "28339",
+   "offset": 7624948,
+   "bytes": 48192,
+   "vertices": 2416,
+   "edges": 2399
+  },
+  {
+   "id": "28430",
+   "offset": 7673140,
+   "bytes": 21472,
+   "vertices": 1076,
+   "edges": 1069
+  },
+  {
+   "id": "28627",
+   "offset": 7694612,
+   "bytes": 21380,
+   "vertices": 1071,
+   "edges": 1065
+  },
+  {
+   "id": "28701",
+   "offset": 7715992,
+   "bytes": 21444,
+   "vertices": 1075,
+   "edges": 1067
+  },
+  {
+   "id": "28791",
+   "offset": 7737436,
+   "bytes": 33108,
+   "vertices": 1695,
+   "edges": 1595
+  },
+  {
+   "id": "29046",
+   "offset": 7770544,
+   "bytes": 25728,
+   "vertices": 1288,
+   "edges": 1283
+  },
+  {
+   "id": "29135",
+   "offset": 7796272,
+   "bytes": 39768,
+   "vertices": 2046,
+   "edges": 1901
+  },
+  {
+   "id": "29177",
+   "offset": 7836040,
+   "bytes": 25752,
+   "vertices": 1290,
+   "edges": 1283
+  },
+  {
+   "id": "29545",
+   "offset": 7861792,
+   "bytes": 19064,
+   "vertices": 956,
+   "edges": 948
+  },
+  {
+   "id": "29711",
+   "offset": 7880856,
+   "bytes": 22072,
+   "vertices": 1132,
+   "edges": 1060
+  },
+  {
+   "id": "29791",
+   "offset": 7902928,
+   "bytes": 17500,
+   "vertices": 877,
+   "edges": 871
+  },
+  {
+   "id": "29842",
+   "offset": 7920428,
+   "bytes": 24456,
+   "vertices": 1226,
+   "edges": 1217
+  },
+  {
+   "id": "30171",
+   "offset": 7944884,
+   "bytes": 28800,
+   "vertices": 1446,
+   "edges": 1430
+  },
+  {
+   "id": "30178",
+   "offset": 7973684,
+   "bytes": 21436,
+   "vertices": 1073,
+   "edges": 1069
+  },
+  {
+   "id": "30206",
+   "offset": 7995120,
+   "bytes": 27664,
+   "vertices": 1384,
+   "edges": 1381
+  },
+  {
+   "id": "30310",
+   "offset": 8022784,
+   "bytes": 36340,
+   "vertices": 1857,
+   "edges": 1756
+  },
+  {
+   "id": "30371",
+   "offset": 8059124,
+   "bytes": 21016,
+   "vertices": 1090,
+   "edges": 991
+  },
+  {
+   "id": "30443",
+   "offset": 8080140,
+   "bytes": 18316,
+   "vertices": 939,
+   "edges": 880
+  },
+  {
+   "id": "30522",
+   "offset": 8098456,
+   "bytes": 20772,
+   "vertices": 1041,
+   "edges": 1034
+  },
+  {
+   "id": "30592",
+   "offset": 8119228,
+   "bytes": 24932,
+   "vertices": 1251,
+   "edges": 1239
+  },
+  {
+   "id": "30674",
+   "offset": 8144160,
+   "bytes": 23660,
+   "vertices": 1185,
+   "edges": 1179
+  },
+  {
+   "id": "30807",
+   "offset": 8167820,
+   "bytes": 37932,
+   "vertices": 1951,
+   "edges": 1814
+  },
+  {
+   "id": "31051",
+   "offset": 8205752,
+   "bytes": 22712,
+   "vertices": 1144,
+   "edges": 1122
+  },
+  {
+   "id": "31088",
+   "offset": 8228464,
+   "bytes": 19884,
+   "vertices": 995,
+   "edges": 992
+  },
+  {
+   "id": "31121",
+   "offset": 8248348,
+   "bytes": 18584,
+   "vertices": 962,
+   "edges": 879
+  },
+  {
+   "id": "31263",
+   "offset": 8266932,
+   "bytes": 23740,
+   "vertices": 1189,
+   "edges": 1183
+  },
+  {
+   "id": "31541",
+   "offset": 8290672,
+   "bytes": 25916,
+   "vertices": 1297,
+   "edges": 1293
+  },
+  {
+   "id": "31681",
+   "offset": 8316588,
+   "bytes": 16868,
+   "vertices": 883,
+   "edges": 783
+  },
+  {
+   "id": "31684",
+   "offset": 8333456,
+   "bytes": 27852,
+   "vertices": 1395,
+   "edges": 1388
+  },
+  {
+   "id": "31735",
+   "offset": 8361308,
+   "bytes": 15864,
+   "vertices": 818,
+   "edges": 755
+  },
+  {
+   "id": "31970",
+   "offset": 8377172,
+   "bytes": 20144,
+   "vertices": 1016,
+   "edges": 993
+  },
+  {
+   "id": "32258",
+   "offset": 8397316,
+   "bytes": 46684,
+   "vertices": 2365,
+   "edges": 2287
+  },
+  {
+   "id": "32315",
+   "offset": 8444000,
+   "bytes": 17448,
+   "vertices": 910,
+   "edges": 815
+  },
+  {
+   "id": "33589",
+   "offset": 8461448,
+   "bytes": 25316,
+   "vertices": 1269,
+   "edges": 1260
+  },
+  {
+   "id": "33911",
+   "offset": 8486764,
+   "bytes": 16880,
+   "vertices": 862,
+   "edges": 816
+  },
+  {
+   "id": "34038",
+   "offset": 8503644,
+   "bytes": 24476,
+   "vertices": 1227,
+   "edges": 1218
+  },
+  {
+   "id": "34239",
+   "offset": 8528120,
+   "bytes": 21392,
+   "vertices": 1078,
+   "edges": 1056
+  },
+  {
+   "id": "34607",
+   "offset": 8549512,
+   "bytes": 25964,
+   "vertices": 1299,
+   "edges": 1296
+  },
+  {
+   "id": "34652",
+   "offset": 8575476,
+   "bytes": 18240,
+   "vertices": 928,
+   "edges": 887
+  },
+  {
+   "id": "34737",
+   "offset": 8593716,
+   "bytes": 17336,
+   "vertices": 882,
+   "edges": 843
+  },
+  {
+   "id": "34922",
+   "offset": 8611052,
+   "bytes": 17080,
+   "vertices": 874,
+   "edges": 823
+  },
+  {
+   "id": "34949",
+   "offset": 8628132,
+   "bytes": 37884,
+   "vertices": 1945,
+   "edges": 1817
+  },
+  {
+   "id": "35324",
+   "offset": 8666016,
+   "bytes": 59392,
+   "vertices": 3018,
+   "edges": 2896
+  },
+  {
+   "id": "35545",
+   "offset": 8725408,
+   "bytes": 20592,
+   "vertices": 1038,
+   "edges": 1016
+  },
+  {
+   "id": "35641",
+   "offset": 8746000,
+   "bytes": 27624,
+   "vertices": 1384,
+   "edges": 1376
+  },
+  {
+   "id": "35743",
+   "offset": 8773624,
+   "bytes": 30824,
+   "vertices": 1570,
+   "edges": 1497
+  },
+  {
+   "id": "35978",
+   "offset": 8804448,
+   "bytes": 18688,
+   "vertices": 968,
+   "edges": 883
+  },
+  {
+   "id": "36235",
+   "offset": 8823136,
+   "bytes": 14684,
+   "vertices": 765,
+   "edges": 687
+  },
+  {
+   "id": "36327",
+   "offset": 8837820,
+   "bytes": 16680,
+   "vertices": 850,
+   "edges": 809
+  },
+  {
+   "id": "36384",
+   "offset": 8854500,
+   "bytes": 16820,
+   "vertices": 865,
+   "edges": 804
+  },
+  {
+   "id": "36524",
+   "offset": 8871320,
+   "bytes": 24028,
+   "vertices": 1207,
+   "edges": 1192
+  },
+  {
+   "id": "36730",
+   "offset": 8895348,
+   "bytes": 16548,
+   "vertices": 849,
+   "edges": 794
+  },
+  {
+   "id": "36928",
+   "offset": 8911896,
+   "bytes": 18476,
+   "vertices": 933,
+   "edges": 909
+  },
+  {
+   "id": "37058",
+   "offset": 8930372,
+   "bytes": 19432,
+   "vertices": 984,
+   "edges": 952
+  },
+  {
+   "id": "37105",
+   "offset": 8949804,
+   "bytes": 16932,
+   "vertices": 861,
+   "edges": 824
+  },
+  {
+   "id": "37142",
+   "offset": 8966736,
+   "bytes": 34984,
+   "vertices": 1780,
+   "edges": 1702
+  },
+  {
+   "id": "37437",
+   "offset": 9001720,
+   "bytes": 24728,
+   "vertices": 1240,
+   "edges": 1230
+  },
+  {
+   "id": "37758",
+   "offset": 9026448,
+   "bytes": 30096,
+   "vertices": 1510,
+   "edges": 1496
+  },
+  {
+   "id": "37817",
+   "offset": 9056544,
+   "bytes": 23768,
+   "vertices": 1190,
+   "edges": 1185
+  },
+  {
+   "id": "38001",
+   "offset": 9080312,
+   "bytes": 18816,
+   "vertices": 946,
+   "edges": 932
+  },
+  {
+   "id": "38084",
+   "offset": 9099128,
+   "bytes": 23648,
+   "vertices": 1188,
+   "edges": 1173
+  },
+  {
+   "id": "38268",
+   "offset": 9122776,
+   "bytes": 20040,
+   "vertices": 1044,
+   "edges": 938
+  },
+  {
+   "id": "38306",
+   "offset": 9142816,
+   "bytes": 25584,
+   "vertices": 1282,
+   "edges": 1274
+  },
+  {
+   "id": "39095",
+   "offset": 9168400,
+   "bytes": 15716,
+   "vertices": 817,
+   "edges": 738
+  },
+  {
+   "id": "39413",
+   "offset": 9184116,
+   "bytes": 45788,
+   "vertices": 2319,
+   "edges": 2244
+  },
+  {
+   "id": "39503",
+   "offset": 9229904,
+   "bytes": 20120,
+   "vertices": 1008,
+   "edges": 1002
+  },
+  {
+   "id": "39753",
+   "offset": 9250024,
+   "bytes": 45484,
+   "vertices": 2299,
+   "edges": 2236
+  },
+  {
+   "id": "39798",
+   "offset": 9295508,
+   "bytes": 29164,
+   "vertices": 1459,
+   "edges": 1456
+  },
+  {
+   "id": "39813",
+   "offset": 9324672,
+   "bytes": 57980,
+   "vertices": 2951,
+   "edges": 2820
+  },
+  {
+   "id": "40213",
+   "offset": 9382652,
+   "bytes": 16736,
+   "vertices": 852,
+   "edges": 813
+  },
+  {
+   "id": "40390",
+   "offset": 9399388,
+   "bytes": 56020,
+   "vertices": 2849,
+   "edges": 2728
+  },
+  {
+   "id": "40558",
+   "offset": 9455408,
+   "bytes": 26944,
+   "vertices": 1350,
+   "edges": 1342
+  },
+  {
+   "id": "40768",
+   "offset": 9482352,
+   "bytes": 24852,
+   "vertices": 1277,
+   "edges": 1190
+  },
+  {
+   "id": "41665",
+   "offset": 9507204,
+   "bytes": 18396,
+   "vertices": 949,
+   "edges": 875
+  },
+  {
+   "id": "41908",
+   "offset": 9525600,
+   "bytes": 18172,
+   "vertices": 923,
+   "edges": 886
+  },
+  {
+   "id": "42059",
+   "offset": 9543772,
+   "bytes": 42568,
+   "vertices": 2152,
+   "edges": 2092
+  },
+  {
+   "id": "42241",
+   "offset": 9586340,
+   "bytes": 16000,
+   "vertices": 820,
+   "edges": 769
+  },
+  {
+   "id": "42264",
+   "offset": 9602340,
+   "bytes": 23852,
+   "vertices": 1195,
+   "edges": 1188
+  },
+  {
+   "id": "42509",
+   "offset": 9626192,
+   "bytes": 15516,
+   "vertices": 809,
+   "edges": 725
+  },
+  {
+   "id": "43039",
+   "offset": 9641708,
+   "bytes": 27204,
+   "vertices": 1365,
+   "edges": 1352
+  },
+  {
+   "id": "43212",
+   "offset": 9668912,
+   "bytes": 27468,
+   "vertices": 1375,
+   "edges": 1370
+  },
+  {
+   "id": "434891",
+   "offset": 9696380,
+   "bytes": 54912,
+   "vertices": 2786,
+   "edges": 2684
+  },
+  {
+   "id": "43683",
+   "offset": 9751292,
+   "bytes": 20352,
+   "vertices": 1018,
+   "edges": 1016
+  },
+  {
+   "id": "44010",
+   "offset": 9771644,
+   "bytes": 18360,
+   "vertices": 922,
+   "edges": 911
+  },
+  {
+   "id": "44127",
+   "offset": 9790004,
+   "bytes": 19064,
+   "vertices": 956,
+   "edges": 948
+  },
+  {
+   "id": "44422",
+   "offset": 9809068,
+   "bytes": 16116,
+   "vertices": 807,
+   "edges": 803
+  },
+  {
+   "id": "44814",
+   "offset": 9825184,
+   "bytes": 24164,
+   "vertices": 1215,
+   "edges": 1197
+  },
+  {
+   "id": "44830",
+   "offset": 9849348,
+   "bytes": 24264,
+   "vertices": 1216,
+   "edges": 1208
+  },
+  {
+   "id": "44909",
+   "offset": 9873612,
+   "bytes": 33124,
+   "vertices": 1659,
+   "edges": 1651
+  },
+  {
+   "id": "45134",
+   "offset": 9906736,
+   "bytes": 23796,
+   "vertices": 1195,
+   "edges": 1181
+  },
+  {
+   "id": "454614",
+   "offset": 9930532,
+   "bytes": 42524,
+   "vertices": 2127,
+   "edges": 2124
+  },
+  {
+   "id": "45839",
+   "offset": 9973056,
+   "bytes": 21816,
+   "vertices": 1094,
+   "edges": 1085
+  },
+  {
+   "id": "45969",
+   "offset": 9994872,
+   "bytes": 43476,
+   "vertices": 2205,
+   "edges": 2126
+  },
+  {
+   "id": "46089",
+   "offset": 10038348,
+   "bytes": 15460,
+   "vertices": 775,
+   "edges": 769
+  },
+  {
+   "id": "46242",
+   "offset": 10053808,
+   "bytes": 20844,
+   "vertices": 1045,
+   "edges": 1037
+  },
+  {
+   "id": "46262",
+   "offset": 10074652,
+   "bytes": 22460,
+   "vertices": 1125,
+   "edges": 1119
+  },
+  {
+   "id": "46341",
+   "offset": 10097112,
+   "bytes": 22500,
+   "vertices": 1131,
+   "edges": 1115
+  },
+  {
+   "id": "46707",
+   "offset": 10119612,
+   "bytes": 21568,
+   "vertices": 1084,
+   "edges": 1069
+  },
+  {
+   "id": "47036",
+   "offset": 10141180,
+   "bytes": 28444,
+   "vertices": 1423,
+   "edges": 1420
+  },
+  {
+   "id": "47186",
+   "offset": 10169624,
+   "bytes": 22212,
+   "vertices": 1113,
+   "edges": 1106
+  },
+  {
+   "id": "47271",
+   "offset": 10191836,
+   "bytes": 19328,
+   "vertices": 970,
+   "edges": 960
+  },
+  {
+   "id": "47464",
+   "offset": 10211164,
+   "bytes": 26060,
+   "vertices": 1307,
+   "edges": 1296
+  },
+  {
+   "id": "47859",
+   "offset": 10237224,
+   "bytes": 26568,
+   "vertices": 1332,
+   "edges": 1322
+  },
+  {
+   "id": "48096",
+   "offset": 10263792,
+   "bytes": 18936,
+   "vertices": 950,
+   "edges": 941
+  },
+  {
+   "id": "48291",
+   "offset": 10282728,
+   "bytes": 22696,
+   "vertices": 1138,
+   "edges": 1129
+  },
+  {
+   "id": "48318",
+   "offset": 10305424,
+   "bytes": 25204,
+   "vertices": 1263,
+   "edges": 1255
+  },
+  {
+   "id": "48956",
+   "offset": 10330628,
+   "bytes": 26344,
+   "vertices": 1320,
+   "edges": 1312
+  },
+  {
+   "id": "49002",
+   "offset": 10356972,
+   "bytes": 21968,
+   "vertices": 1100,
+   "edges": 1095
+  },
+  {
+   "id": "49378",
+   "offset": 10378940,
+   "bytes": 26300,
+   "vertices": 1317,
+   "edges": 1311
+  },
+  {
+   "id": "49869",
+   "offset": 10405240,
+   "bytes": 21008,
+   "vertices": 1054,
+   "edges": 1044
+  },
+  {
+   "id": "50007",
+   "offset": 10426248,
+   "bytes": 18548,
+   "vertices": 929,
+   "edges": 924
+  },
+  {
+   "id": "50694",
+   "offset": 10444796,
+   "bytes": 18504,
+   "vertices": 926,
+   "edges": 923
+  },
+  {
+   "id": "50808",
+   "offset": 10463300,
+   "bytes": 46304,
+   "vertices": 2320,
+   "edges": 2307
+  },
+  {
+   "id": "50888",
+   "offset": 10509604,
+   "bytes": 30976,
+   "vertices": 1552,
+   "edges": 1543
+  },
+  {
+   "id": "511777",
+   "offset": 10540580,
+   "bytes": 20044,
+   "vertices": 1023,
+   "edges": 970
+  },
+  {
+   "id": "511841",
+   "offset": 10560624,
+   "bytes": 53792,
+   "vertices": 2740,
+   "edges": 2613
+  },
+  {
+   "id": "511844",
+   "offset": 10614416,
+   "bytes": 35944,
+   "vertices": 1840,
+   "edges": 1732
+  },
+  {
+   "id": "511857",
+   "offset": 10650360,
+   "bytes": 14164,
+   "vertices": 741,
+   "edges": 658
+  },
+  {
+   "id": "512305",
+   "offset": 10664524,
+   "bytes": 68372,
+   "vertices": 3465,
+   "edges": 3348
+  },
+  {
+   "id": "512319",
+   "offset": 10732896,
+   "bytes": 85780,
+   "vertices": 4357,
+   "edges": 4186
+  },
+  {
+   "id": "512513",
+   "offset": 10818676,
+   "bytes": 94192,
+   "vertices": 4782,
+   "edges": 4600
+  },
+  {
+   "id": "512514",
+   "offset": 10912868,
+   "bytes": 82104,
+   "vertices": 4158,
+   "edges": 4025
+  },
+  {
+   "id": "512515",
+   "offset": 10994972,
+   "bytes": 16136,
+   "vertices": 812,
+   "edges": 798
+  },
+  {
+   "id": "512606",
+   "offset": 11011108,
+   "bytes": 23780,
+   "vertices": 1193,
+   "edges": 1182
+  },
+  {
+   "id": "512607",
+   "offset": 11034888,
+   "bytes": 17100,
+   "vertices": 857,
+   "edges": 851
+  },
+  {
+   "id": "512608",
+   "offset": 11051988,
+   "bytes": 23576,
+   "vertices": 1188,
+   "edges": 1164
+  },
+  {
+   "id": "512793",
+   "offset": 11075564,
+   "bytes": 43984,
+   "vertices": 2236,
+   "edges": 2143
+  },
+  {
+   "id": "512927",
+   "offset": 11119548,
+   "bytes": 55080,
+   "vertices": 2802,
+   "edges": 2681
+  },
+  {
+   "id": "512928",
+   "offset": 11174628,
+   "bytes": 82788,
+   "vertices": 4177,
+   "edges": 4082
+  },
+  {
+   "id": "513033",
+   "offset": 11257416,
+   "bytes": 70804,
+   "vertices": 3609,
+   "edges": 3436
+  },
+  {
+   "id": "513283",
+   "offset": 11328220,
+   "bytes": 59072,
+   "vertices": 2996,
+   "edges": 2889
+  },
+  {
+   "id": "513284",
+   "offset": 11387292,
+   "bytes": 88880,
+   "vertices": 4480,
+   "edges": 4389
+  },
+  {
+   "id": "513346",
+   "offset": 11476172,
+   "bytes": 18152,
+   "vertices": 912,
+   "edges": 900
+  },
+  {
+   "id": "513379",
+   "offset": 11494324,
+   "bytes": 27048,
+   "vertices": 1354,
+   "edges": 1349
+  },
+  {
+   "id": "513463",
+   "offset": 11521372,
+   "bytes": 74948,
+   "vertices": 3803,
+   "edges": 3663
+  },
+  {
+   "id": "513464",
+   "offset": 11596320,
+   "bytes": 64192,
+   "vertices": 3288,
+   "edges": 3091
+  },
+  {
+   "id": "513517",
+   "offset": 11660512,
+   "bytes": 79616,
+   "vertices": 4032,
+   "edges": 3903
+  },
+  {
+   "id": "513520",
+   "offset": 11740128,
+   "bytes": 68192,
+   "vertices": 3458,
+   "edges": 3336
+  },
+  {
+   "id": "513678",
+   "offset": 11808320,
+   "bytes": 17880,
+   "vertices": 898,
+   "edges": 887
+  },
+  {
+   "id": "51382",
+   "offset": 11826200,
+   "bytes": 25288,
+   "vertices": 1266,
+   "edges": 1261
+  },
+  {
+   "id": "514042",
+   "offset": 11851488,
+   "bytes": 18348,
+   "vertices": 919,
+   "edges": 914
+  },
+  {
+   "id": "514045",
+   "offset": 11869836,
+   "bytes": 49608,
+   "vertices": 2534,
+   "edges": 2399
+  },
+  {
+   "id": "514125",
+   "offset": 11919444,
+   "bytes": 39956,
+   "vertices": 2041,
+   "edges": 1932
+  },
+  {
+   "id": "514126",
+   "offset": 11959400,
+   "bytes": 78452,
+   "vertices": 3959,
+   "edges": 3867
+  },
+  {
+   "id": "514180",
+   "offset": 12037852,
+   "bytes": 20360,
+   "vertices": 1020,
+   "edges": 1014
+  },
+  {
+   "id": "514405",
+   "offset": 12058212,
+   "bytes": 42236,
+   "vertices": 2153,
+   "edges": 2049
+  },
+  {
+   "id": "514803",
+   "offset": 12100448,
+   "bytes": 22860,
+   "vertices": 1145,
+   "edges": 1139
+  },
+  {
+   "id": "515294",
+   "offset": 12123308,
+   "bytes": 58328,
+   "vertices": 2948,
+   "edges": 2868
+  },
+  {
+   "id": "515675",
+   "offset": 12181636,
+   "bytes": 90072,
+   "vertices": 4580,
+   "edges": 4388
+  },
+  {
+   "id": "515760",
+   "offset": 12271708,
+   "bytes": 43856,
+   "vertices": 2194,
+   "edges": 2190
+  },
+  {
+   "id": "515761",
+   "offset": 12315564,
+   "bytes": 16612,
+   "vertices": 831,
+   "edges": 829
+  },
+  {
+   "id": "515961",
+   "offset": 12332176,
+   "bytes": 54464,
+   "vertices": 2770,
+   "edges": 2652
+  },
+  {
+   "id": "516110",
+   "offset": 12386640,
+   "bytes": 86244,
+   "vertices": 4395,
+   "edges": 4187
+  },
+  {
+   "id": "516944",
+   "offset": 12472884,
+   "bytes": 35716,
+   "vertices": 1787,
+   "edges": 1783
+  },
+  {
+   "id": "517059",
+   "offset": 12508600,
+   "bytes": 21432,
+   "vertices": 1074,
+   "edges": 1067
+  },
+  {
+   "id": "517264",
+   "offset": 12530032,
+   "bytes": 21168,
+   "vertices": 1062,
+   "edges": 1052
+  },
+  {
+   "id": "517417",
+   "offset": 12551200,
+   "bytes": 58176,
+   "vertices": 2950,
+   "edges": 2846
+  },
+  {
+   "id": "517602",
+   "offset": 12609376,
+   "bytes": 22136,
+   "vertices": 1108,
+   "edges": 1104
+  },
+  {
+   "id": "517603",
+   "offset": 12631512,
+   "bytes": 26020,
+   "vertices": 1303,
+   "edges": 1297
+  },
+  {
+   "id": "518194",
+   "offset": 12657532,
+   "bytes": 42796,
+   "vertices": 2183,
+   "edges": 2074
+  },
+  {
+   "id": "518690",
+   "offset": 12700328,
+   "bytes": 17608,
+   "vertices": 892,
+   "edges": 862
+  },
+  {
+   "id": "519140",
+   "offset": 12717936,
+   "bytes": 92512,
+   "vertices": 4706,
+   "edges": 4504
+  },
+  {
+   "id": "519144",
+   "offset": 12810448,
+   "bytes": 67520,
+   "vertices": 3458,
+   "edges": 3252
+  },
+  {
+   "id": "519328",
+   "offset": 12877968,
+   "bytes": 78308,
+   "vertices": 3949,
+   "edges": 3864
+  },
+  {
+   "id": "519329",
+   "offset": 12956276,
+   "bytes": 24904,
+   "vertices": 1260,
+   "edges": 1222
+  },
+  {
+   "id": "519331",
+   "offset": 12981180,
+   "bytes": 59440,
+   "vertices": 3046,
+   "edges": 2860
+  },
+  {
+   "id": "519332",
+   "offset": 13040620,
+   "bytes": 58044,
+   "vertices": 2937,
+   "edges": 2849
+  },
+  {
+   "id": "519347",
+   "offset": 13098664,
+   "bytes": 45896,
+   "vertices": 2298,
+   "edges": 2289
+  },
+  {
+   "id": "519941",
+   "offset": 13144560,
+   "bytes": 87216,
+   "vertices": 4404,
+   "edges": 4295
+  },
+  {
+   "id": "520575",
+   "offset": 13231776,
+   "bytes": 47236,
+   "vertices": 2401,
+   "edges": 2302
+  },
+  {
+   "id": "520581",
+   "offset": 13279012,
+   "bytes": 77700,
+   "vertices": 3929,
+   "edges": 3818
+  },
+  {
+   "id": "520812",
+   "offset": 13356712,
+   "bytes": 66404,
+   "vertices": 3373,
+   "edges": 3240
+  },
+  {
+   "id": "520818",
+   "offset": 13423116,
+   "bytes": 75016,
+   "vertices": 3794,
+   "edges": 3685
+  },
+  {
+   "id": "521409",
+   "offset": 13498132,
+   "bytes": 62784,
+   "vertices": 3194,
+   "edges": 3056
+  },
+  {
+   "id": "521528",
+   "offset": 13560916,
+   "bytes": 25524,
+   "vertices": 1277,
+   "edges": 1274
+  },
+  {
+   "id": "521534",
+   "offset": 13586440,
+   "bytes": 34716,
+   "vertices": 1737,
+   "edges": 1733
+  },
+  {
+   "id": "521535",
+   "offset": 13621156,
+   "bytes": 37424,
+   "vertices": 1872,
+   "edges": 1869
+  },
+  {
+   "id": "521812",
+   "offset": 13658580,
+   "bytes": 67760,
+   "vertices": 3426,
+   "edges": 3330
+  },
+  {
+   "id": "521813",
+   "offset": 13726340,
+   "bytes": 81800,
+   "vertices": 4128,
+   "edges": 4032
+  },
+  {
+   "id": "521814",
+   "offset": 13808140,
+   "bytes": 60364,
+   "vertices": 3075,
+   "edges": 2932
+  },
+  {
+   "id": "522745",
+   "offset": 13868504,
+   "bytes": 25664,
+   "vertices": 1288,
+   "edges": 1275
+  },
+  {
+   "id": "522759",
+   "offset": 13894168,
+   "bytes": 27264,
+   "vertices": 1366,
+   "edges": 1358
+  },
+  {
+   "id": "522806",
+   "offset": 13921432,
+   "bytes": 25108,
+   "vertices": 1259,
+   "edges": 1249
+  },
+  {
+   "id": "522973",
+   "offset": 13946540,
+   "bytes": 51916,
+   "vertices": 2641,
+   "edges": 2527
+  },
+  {
+   "id": "522992",
+   "offset": 13998456,
+   "bytes": 44304,
+   "vertices": 2246,
+   "edges": 2168
+  },
+  {
+   "id": "522994",
+   "offset": 14042760,
+   "bytes": 57296,
+   "vertices": 2898,
+   "edges": 2814
+  },
+  {
+   "id": "523035",
+   "offset": 14100056,
+   "bytes": 21744,
+   "vertices": 1100,
+   "edges": 1067
+  },
+  {
+   "id": "523786",
+   "offset": 14121800,
+   "bytes": 77908,
+   "vertices": 3951,
+   "edges": 3811
+  },
+  {
+   "id": "523788",
+   "offset": 14199708,
+   "bytes": 22612,
+   "vertices": 1133,
+   "edges": 1126
+  },
+  {
+   "id": "523806",
+   "offset": 14222320,
+   "bytes": 49080,
+   "vertices": 2502,
+   "edges": 2381
+  },
+  {
+   "id": "523807",
+   "offset": 14271400,
+   "bytes": 50036,
+   "vertices": 2545,
+   "edges": 2436
+  },
+  {
+   "id": "523816",
+   "offset": 14321436,
+   "bytes": 15716,
+   "vertices": 811,
+   "edges": 747
+  },
+  {
+   "id": "524068",
+   "offset": 14337152,
+   "bytes": 23304,
+   "vertices": 1166,
+   "edges": 1163
+  },
+  {
+   "id": "524073",
+   "offset": 14360456,
+   "bytes": 76464,
+   "vertices": 3868,
+   "edges": 3755
+  },
+  {
+   "id": "524074",
+   "offset": 14436920,
+   "bytes": 51640,
+   "vertices": 2626,
+   "edges": 2515
+  },
+  {
+   "id": "524075",
+   "offset": 14488560,
+   "bytes": 25372,
+   "vertices": 1273,
+   "edges": 1261
+  },
+  {
+   "id": "524717",
+   "offset": 14513932,
+   "bytes": 38980,
+   "vertices": 1981,
+   "edges": 1900
+  },
+  {
+   "id": "525062",
+   "offset": 14552912,
+   "bytes": 50616,
+   "vertices": 2582,
+   "edges": 2453
+  },
+  {
+   "id": "526143",
+   "offset": 14603528,
+   "bytes": 20340,
+   "vertices": 1019,
+   "edges": 1013
+  },
+  {
+   "id": "526552",
+   "offset": 14623868,
+   "bytes": 20492,
+   "vertices": 1027,
+   "edges": 1020
+  },
+  {
+   "id": "527150",
+   "offset": 14644360,
+   "bytes": 29160,
+   "vertices": 1462,
+   "edges": 1451
+  },
+  {
+   "id": "527199",
+   "offset": 14673520,
+   "bytes": 24868,
+   "vertices": 1245,
+   "edges": 1240
+  },
+  {
+   "id": "527297",
+   "offset": 14698388,
+   "bytes": 33720,
+   "vertices": 1688,
+   "edges": 1682
+  },
+  {
+   "id": "527653",
+   "offset": 14732108,
+   "bytes": 47184,
+   "vertices": 2366,
+   "edges": 2348
+  },
+  {
+   "id": "52832",
+   "offset": 14779292,
+   "bytes": 22760,
+   "vertices": 1146,
+   "edges": 1125
+  },
+  {
+   "id": "529207",
+   "offset": 14802052,
+   "bytes": 18616,
+   "vertices": 932,
+   "edges": 928
+  },
+  {
+   "id": "529318",
+   "offset": 14820668,
+   "bytes": 52020,
+   "vertices": 2639,
+   "edges": 2543
+  },
+  {
+   "id": "529330",
+   "offset": 14872688,
+   "bytes": 21812,
+   "vertices": 1093,
+   "edges": 1086
+  },
+  {
+   "id": "529385",
+   "offset": 14894500,
+   "bytes": 63596,
+   "vertices": 3245,
+   "edges": 3081
+  },
+  {
+   "id": "529826",
+   "offset": 14958096,
+   "bytes": 17612,
+   "vertices": 891,
+   "edges": 864
+  },
+  {
+   "id": "529847",
+   "offset": 14975708,
+   "bytes": 23568,
+   "vertices": 1182,
+   "edges": 1172
+  },
+  {
+   "id": "530339",
+   "offset": 14999276,
+   "bytes": 27860,
+   "vertices": 1395,
+   "edges": 1389
+  },
+  {
+   "id": "53086",
+   "offset": 15027136,
+   "bytes": 40896,
+   "vertices": 2086,
+   "edges": 1982
+  },
+  {
+   "id": "532637",
+   "offset": 15068032,
+   "bytes": 23796,
+   "vertices": 1199,
+   "edges": 1175
+  },
+  {
+   "id": "533062",
+   "offset": 15091828,
+   "bytes": 19596,
+   "vertices": 983,
+   "edges": 974
+  },
+  {
+   "id": "533725",
+   "offset": 15111424,
+   "bytes": 57972,
+   "vertices": 2941,
+   "edges": 2834
+  },
+  {
+   "id": "535347",
+   "offset": 15169396,
+   "bytes": 44024,
+   "vertices": 2248,
+   "edges": 2130
+  },
+  {
+   "id": "53618",
+   "offset": 15213420,
+   "bytes": 25092,
+   "vertices": 1257,
+   "edges": 1250
+  },
+  {
+   "id": "53745",
+   "offset": 15238512,
+   "bytes": 18552,
+   "vertices": 928,
+   "edges": 926
+  },
+  {
+   "id": "543506",
+   "offset": 15257064,
+   "bytes": 20512,
+   "vertices": 1052,
+   "edges": 985
+  },
+  {
+   "id": "544496",
+   "offset": 15277576,
+   "bytes": 19612,
+   "vertices": 1013,
+   "edges": 931
+  },
+  {
+   "id": "54597",
+   "offset": 15297188,
+   "bytes": 17212,
+   "vertices": 889,
+   "edges": 817
+  },
+  {
+   "id": "54912",
+   "offset": 15314400,
+   "bytes": 27872,
+   "vertices": 1396,
+   "edges": 1389
+  },
+  {
+   "id": "55527",
+   "offset": 15342272,
+   "bytes": 40100,
+   "vertices": 2045,
+   "edges": 1944
+  },
+  {
+   "id": "55630",
+   "offset": 15382372,
+   "bytes": 19596,
+   "vertices": 1007,
+   "edges": 938
+  },
+  {
+   "id": "556346",
+   "offset": 15401968,
+   "bytes": 64020,
+   "vertices": 3243,
+   "edges": 3137
+  },
+  {
+   "id": "556347",
+   "offset": 15465988,
+   "bytes": 70976,
+   "vertices": 3606,
+   "edges": 3462
+  },
+  {
+   "id": "568155",
+   "offset": 15536964,
+   "bytes": 54844,
+   "vertices": 2779,
+   "edges": 2686
+  },
+  {
+   "id": "568502",
+   "offset": 15591808,
+   "bytes": 35900,
+   "vertices": 1799,
+   "edges": 1788
+  },
+  {
+   "id": "56993",
+   "offset": 15627708,
+   "bytes": 23268,
+   "vertices": 1179,
+   "edges": 1139
+  },
+  {
+   "id": "57591",
+   "offset": 15650976,
+   "bytes": 19736,
+   "vertices": 1008,
+   "edges": 954
+  },
+  {
+   "id": "59230",
+   "offset": 15670712,
+   "bytes": 20596,
+   "vertices": 1037,
+   "edges": 1018
+  },
+  {
+   "id": "59337",
+   "offset": 15691308,
+   "bytes": 21084,
+   "vertices": 1057,
+   "edges": 1049
+  },
+  {
+   "id": "61273",
+   "offset": 15712392,
+   "bytes": 15788,
+   "vertices": 819,
+   "edges": 744
+  },
+  {
+   "id": "63782",
+   "offset": 15728180,
+   "bytes": 28708,
+   "vertices": 1443,
+   "edges": 1423
+  },
+  {
+   "id": "67174",
+   "offset": 15756888,
+   "bytes": 16820,
+   "vertices": 893,
+   "edges": 762
+  },
+  {
+   "id": "69319",
+   "offset": 15773708,
+   "bytes": 16172,
+   "vertices": 849,
+   "edges": 747
+  },
+  {
+   "id": "69454",
+   "offset": 15789880,
+   "bytes": 17832,
+   "vertices": 898,
+   "edges": 881
+  },
+  {
+   "id": "71503",
+   "offset": 15807712,
+   "bytes": 15076,
+   "vertices": 787,
+   "edges": 703
+  },
+  {
+   "id": "72491",
+   "offset": 15822788,
+   "bytes": 17832,
+   "vertices": 944,
+   "edges": 812
+  },
+  {
+   "id": "72824",
+   "offset": 15840620,
+   "bytes": 19456,
+   "vertices": 984,
+   "edges": 955
+  },
+  {
+   "id": "76194",
+   "offset": 15860076,
+   "bytes": 62156,
+   "vertices": 3175,
+   "edges": 3006
+  },
+  {
+   "id": "80867",
+   "offset": 15922232,
+   "bytes": 16844,
+   "vertices": 875,
+   "edges": 792
+  },
+  {
+   "id": "81159",
+   "offset": 15939076,
+   "bytes": 54008,
+   "vertices": 2744,
+   "edges": 2634
+  },
+  {
+   "id": "84758",
+   "offset": 15993084,
+   "bytes": 77336,
+   "vertices": 3924,
+   "edges": 3780
+  },
+  {
+   "id": "88342",
+   "offset": 16070420,
+   "bytes": 74096,
+   "vertices": 3738,
+   "edges": 3654
+  },
+  {
+   "id": "92188",
+   "offset": 16144516,
+   "bytes": 73444,
+   "vertices": 3705,
+   "edges": 3622
+  }
+ ]
+}
