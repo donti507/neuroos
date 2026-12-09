@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 from typing import Sequence
 
+from neuroos.core.fetch_circuit import NEUPRINT_DEFAULT_SERVER, fetch_circuit
 from neuroos.report import compare_circuits, export_demo, robustness_report
 
 CHESSFLY_REPO_URL = "https://github.com/donti507/chessfly.git"
@@ -74,6 +75,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     cmp_p.add_argument("--out", required=True, type=Path, help="Output directory for report.json and report.html")
 
+    fc = subparsers.add_parser(
+        "fetch-circuit",
+        help="Fetch a subcircuit from neuPrint or a local FlyWire feather/csv file",
+    )
+    fc.add_argument("--source", required=True, choices=["neuprint", "flywire-file"], help="Circuit source")
+    fc.add_argument("--dataset", default=None, help="neuPrint dataset (e.g. male-cns:v1.0, hemibrain:v1.2.1, manc)")
+    fc.add_argument("--types", default=None, help='Neuron type regex pattern (e.g. "MBON.*")')
+    fc.add_argument("--file", dest="file_path", type=Path, default=None, help="Path to FlyWire v783 feather/csv file")
+    fc.add_argument("--server", default=NEUPRINT_DEFAULT_SERVER, help="neuPrint server hostname")
+    fc.add_argument("--out", required=True, type=Path, help="Output directory for edges.csv and neurons.csv")
+
     fetch = subparsers.add_parser(
         "fetch-data",
         help="Clone pinned donti507/chessfly reference data into ~/.neuroos/references",
@@ -128,6 +140,17 @@ def main(argv: Sequence[str] | None = None) -> int:
             out_dir=args.out,
         )
         print(f"Comparison report written to {args.out}")
+        return 0
+    if args.command == "fetch-circuit":
+        meta = fetch_circuit(
+            source=args.source,
+            out_dir=args.out,
+            dataset=args.dataset,
+            types=args.types,
+            file_path=args.file_path,
+            server=args.server,
+        )
+        print(f"Circuit fetched ({meta['n_neurons']} neurons, {meta['n_edges']} edges) to {args.out}")
         return 0
     if args.command == "fetch-data":
         ref_dir = fetch_data(args.dest, commit=args.commit)

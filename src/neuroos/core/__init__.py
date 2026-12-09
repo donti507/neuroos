@@ -25,6 +25,7 @@ from neuroos.core.contracts import (
     ProvenanceManifest,
     SimResult,
 )
+from neuroos.core.fetch_circuit import fetch_circuit
 
 __all__ = [
     "BANCAdapter",
@@ -44,6 +45,7 @@ __all__ = [
     "ProvenanceManifest",
     "SimResult",
     "family_of",
+    "fetch_circuit",
     "load_circuit",
     "match_neurons",
 ]
