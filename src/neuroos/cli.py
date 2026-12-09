@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 from typing import Sequence
 
-from neuroos.report import export_demo, robustness_report
+from neuroos.report import compare_circuits, export_demo, robustness_report
 
 CHESSFLY_REPO_URL = "https://github.com/donti507/chessfly.git"
 CHESSFLY_PINNED_COMMIT = "c33db9f6fe3d672c89af2d3ddad84c3dc15b976e"
@@ -57,6 +57,23 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional path to references/ directory",
     )
 
+    cmp_p = subparsers.add_parser(
+        "compare",
+        help="Compare a user-supplied circuit between two connectomes",
+    )
+    cmp_p.add_argument("--a", required=True, type=Path, help="Edges CSV/Parquet for connectome A")
+    cmp_p.add_argument("--b", required=True, type=Path, help="Edges CSV/Parquet for connectome B")
+    cmp_p.add_argument("--neurons-a", type=Path, default=None, help="Optional neurons CSV/Parquet for A")
+    cmp_p.add_argument("--neurons-b", type=Path, default=None, help="Optional neurons CSV/Parquet for B")
+    cmp_p.add_argument("--map", dest="map_path", type=Path, default=None, help="Optional neuron map.csv")
+    cmp_p.add_argument(
+        "--match-by",
+        choices=["auto", "id", "type_instance"],
+        default="auto",
+        help="Neuron matching strategy when --map is omitted (default: auto)",
+    )
+    cmp_p.add_argument("--out", required=True, type=Path, help="Output directory for report.json and report.html")
+
     fetch = subparsers.add_parser(
         "fetch-data",
         help="Clone pinned donti507/chessfly reference data into ~/.neuroos/references",
@@ -99,6 +116,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             references_dir=args.references_dir,
         )
         print(f"Report written to {args.out}")
+        return 0
+    if args.command == "compare":
+        compare_circuits(
+            args.a,
+            args.b,
+            neurons_a=args.neurons_a,
+            neurons_b=args.neurons_b,
+            map_path=args.map_path,
+            match_by=args.match_by,
+            out_dir=args.out,
+        )
+        print(f"Comparison report written to {args.out}")
         return 0
     if args.command == "fetch-data":
         ref_dir = fetch_data(args.dest, commit=args.commit)
