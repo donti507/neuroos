@@ -29,13 +29,14 @@
       <div class="controls-bar">
         <label for="case-select">Case:</label>
         <select id="case-select">
-          <option value="A">A: mcns|neuron|0|0.0 &rarr; mcns_neuprint</option>
-          <option value="B" selected>B: mcns|neuron|0|0.0 &rarr; fafb (FlyWire)</option>
-          <option value="C">C: mcns|neuron|0|0.5 &rarr; fafb (FlyWire)</option>
+          <option value="A">A: Male CNS -&gt; newer male CNS version (clean network)</option>
+          <option value="B" selected>B: Male CNS -&gt; FlyWire (clean network)</option>
+          <option value="C">C: Male CNS -&gt; FlyWire (noisy network)</option>
         </select>
         <button id="play-btn" type="button">Play</button>
         <input id="step-slider" type="range" min="0" max="199" value="0" />
         <span id="step-label">Step 1 / 200</span>
+        <span id="raw-case-id" class="raw-case-id">mcns|neuron|0|0.0 &rarr; fafb (scale=0.02)</span>
       </div>
 
       <div class="dual-grid">
@@ -72,6 +73,7 @@
 
     <section class="section-card" id="section-failure">
       <h2>4. Failure Grid (64 Starting Headings)</h2>
+      <p class="note-text">Each box = one starting heading</p>
       <div id="failure-grid" class="failure-grid"></div>
       <div id="failure-counts" class="counts-row"></div>
     </section>
@@ -79,6 +81,7 @@
     <section class="section-card" id="section-diff">
       <h2>5. Wiring Diff (Top 200 Largest |&Delta;w| Edges)</h2>
       <div id="diff-canvas" class="canvas-box"></div>
+      <p class="note-text">Lines join each neuron's skeleton start point (approximate cell body).</p>
       <div class="legend-row">
         <span class="legend-item"><span class="dot" style="background:#ef4444"></span>Stronger (new &gt; old)</span>
         <span class="legend-item"><span class="dot" style="background:#3b82f6"></span>Weaker (new &lt; old)</span>
