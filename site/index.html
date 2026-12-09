@@ -3,106 +3,185 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>NeuroOS — 3D Connectome Robustness Demo</title>
+  <title>NeuroOS — Cross-Connectome Robustness</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js"
+      }
+    }
+  </script>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div id="hover-tooltip" class="tooltip"></div>
 
-  <header class="hero">
-    <h1>NeuroOS: Cross-Connectome Robustness Explorer</h1>
-    <p class="subtitle">
-      434 male CNS compass-circuit neurons (with translucent EB, PB, FB, and NO neuropils) —
-      comparing original wiring against swapped connectome reconstructions.
-    </p>
+  <aside id="neuron-inspector" class="inspector-drawer hidden" aria-label="Neuron Inspector">
+    <div class="inspector-head">
+      <div>
+        <span class="pill-badge" id="insp-type">EPG</span>
+        <div class="note-text" id="insp-id" style="font-family:monospace;margin-top:4px;">bodyId: --</div>
+      </div>
+      <button id="insp-close" type="button" aria-label="Close inspector">&times;</button>
+    </div>
+    <p class="note-text">Firing over 200 steps (<span style="color:#818cf8;">original</span> vs <span style="color:#fbbf24;">swapped</span>)</p>
+    <svg id="insp-sparkline" width="280" height="84" viewBox="0 0 280 84" style="margin-top:8px;width:100%;height:auto;"></svg>
+    <div class="inspector-links">
+      <a id="insp-neuprint" href="#" target="_blank" rel="noopener">neuPrint</a>
+      <a id="insp-codex" href="#" target="_blank" rel="noopener">FlyWire Codex</a>
+    </div>
+    <strong style="font-size:0.84rem;">Top Changed Partners</strong>
+    <ul id="insp-partners" class="partner-list"></ul>
+  </aside>
 
-    <section class="section-card" id="section-hero">
-      <h2>1. Male CNS Compass Circuit (434 Neurons)</h2>
-      <div id="hero-canvas" class="canvas-box tall"></div>
+  <header class="hero-full" id="hero">
+    <div id="hero-canvas"></div>
+    <div class="hero-vignette"></div>
+    <div class="hero-overlay">
+      <h1>Change the connectome. Does the prediction survive?</h1>
+      <p class="subtitle">
+        434 real male CNS compass neurons with translucent EB, PB, FB, and NO neuropils.
+        Test whether a trained neural circuit model holds its heading when you swap in FlyWire's reconstruction.
+      </p>
+      <div class="hero-actions">
+        <a href="#story" class="btn btn-primary">Watch the experiment</a>
+        <a href="https://github.com/donti507/neuroos" target="_blank" rel="noopener" class="btn btn-ghost">GitHub</a>
+      </div>
       <div id="hero-legend" class="legend-row"></div>
-    </section>
+    </div>
   </header>
 
   <main>
-    <section class="section-card" id="section-comparison">
-      <h2>2. Original Wiring vs. Swapped Wiring (200-Step Simulation)</h2>
-      <div class="controls-bar">
-        <label for="case-select">Case:</label>
-        <select id="case-select">
-          <option value="A">A: Male CNS -&gt; newer male CNS version (clean network)</option>
-          <option value="B" selected>B: Male CNS -&gt; FlyWire (clean network)</option>
-          <option value="C">C: Male CNS -&gt; FlyWire (noisy network)</option>
-        </select>
-        <button id="play-btn" type="button">Play</button>
-        <input id="step-slider" type="range" min="0" max="199" value="0" />
-        <span id="step-label">Step 1 / 200</span>
-        <span id="raw-case-id" class="raw-case-id">mcns|neuron|0|0.0 &rarr; fafb (scale=0.02)</span>
-      </div>
+    <section id="story" aria-label="Scroll Story">
+      <p class="section-eyebrow">Scroll Story</p>
+      <div class="story-layout">
+        <div class="story-steps">
+          <article class="story-step active" data-step="a">
+            <span class="story-step-tag">Step a</span>
+            <h3>This is the fly's compass</h3>
+            <p>Each cell family — EPG, PEN_a, PEN_b, PEG, Delta7, ER — forms the central-complex ring attractor.</p>
+          </article>
+          <article class="story-step" data-step="b">
+            <span class="story-step-tag">Step b</span>
+            <h3>A bump of activity tracks heading</h3>
+            <p>Looking top-down at the ellipsoid body (EB) ring, a localized bump of activity holds the fly's heading.</p>
+          </article>
+          <article class="story-step" data-step="c">
+            <span class="story-step-tag">Step c</span>
+            <h3>Now swap in another fly's wiring</h3>
+            <p>Swapping in FlyWire FAFB v783 changes thousands of synaptic weights — red edges strengthen, blue weaken.</p>
+          </article>
+          <article class="story-step" data-step="d">
+            <span class="story-step-tag">Step d</span>
+            <h3>Watch it drift</h3>
+            <p>Original and swapped bumps separate over 200 steps. Toggle Difference View to see swapped minus original firing.</p>
+          </article>
+          <article class="story-step" data-step="e">
+            <span class="story-step-tag">Step e</span>
+            <h3>NeuroOS reports it, with trust labels</h3>
+            <p>Every measurement and prediction is audited and tagged VERIFIED or EXPERIMENTAL against validated regimes.</p>
+          </article>
+        </div>
 
-      <div class="dual-grid">
-        <div>
-          <h3 class="panel-title">Original wiring</h3>
-          <div id="orig-canvas" class="canvas-box"></div>
-          <div class="dial-row">
-            <svg id="orig-dial" width="128" height="132" viewBox="0 0 128 132"></svg>
-            <div>
-              <strong>Original Bump</strong>
-              <p class="note-text" id="orig-angle-text">0.0&deg;</p>
+        <div class="story-sticky">
+          <div id="story-canvas" class="canvas-box tall"></div>
+          <div class="story-hud">
+            <span class="pill-badge" id="story-pill">Step a · Compass cell types</span>
+            <span id="story-metric" class="note-text" style="margin:0;">EPG / PEN / PEG / Delta7 / ER</span>
+          </div>
+          <div id="story-report-preview" class="report-grid hidden" style="margin-top:16px;"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="explore" aria-label="Explore the data">
+      <p class="section-eyebrow">Explore the data</p>
+
+      <div class="section-card" id="section-comparison">
+        <h2>Original Wiring vs. Swapped Wiring (200-Step Simulation)</h2>
+        <div class="controls-bar">
+          <label for="case-select">Case:</label>
+          <select id="case-select">
+            <option value="A">A: Male CNS -&gt; newer male CNS version (clean network)</option>
+            <option value="B" selected>B: Male CNS -&gt; FlyWire (clean network)</option>
+            <option value="C">C: Male CNS -&gt; FlyWire (noisy network)</option>
+          </select>
+          <button id="play-btn" type="button">Play</button>
+          <button id="diff-mode-btn" type="button">Difference View: Off</button>
+          <input id="step-slider" type="range" min="0" max="199" value="0" />
+          <span id="step-label">Step 1 / 200</span>
+          <span id="raw-case-id" class="raw-case-id">mcns|neuron|0|0.0 &rarr; fafb (scale=0.02)</span>
+        </div>
+
+        <div class="dual-grid">
+          <div>
+            <h3 class="panel-title">Original wiring</h3>
+            <div id="orig-canvas" class="canvas-box"></div>
+            <div class="dial-row">
+              <svg id="orig-dial" width="128" height="132" viewBox="0 0 128 132"></svg>
+              <div>
+                <strong>Original Bump</strong>
+                <p class="note-text" id="orig-angle-text">0.0&deg;</p>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="panel-title" id="swap-panel-title">FlyWire wiring swapped in</h3>
+            <div id="swap-canvas" class="canvas-box"></div>
+            <div class="dial-row">
+              <svg id="swap-dial" width="128" height="132" viewBox="0 0 128 132"></svg>
+              <div>
+                <strong>Swapped Bump</strong>
+                <p class="note-text" id="swap-angle-text">0.0&deg;</p>
+              </div>
             </div>
           </div>
         </div>
 
-        <div>
-          <h3 class="panel-title">FlyWire wiring swapped in</h3>
-          <div id="swap-canvas" class="canvas-box"></div>
-          <div class="dial-row">
-            <svg id="swap-dial" width="128" height="132" viewBox="0 0 128 132"></svg>
-            <div>
-              <strong>Swapped Bump</strong>
-              <p class="note-text" id="swap-angle-text">0.0&deg;</p>
-            </div>
-          </div>
+        <p class="diff-summary" id="bump-diff-text">End difference: --</p>
+        <p class="note-text">
+          In the clean network the original bump also drifts slowly on its own; compare the two bumps, not their start.
+          Click any neuron to inspect firing over time and partners.
+        </p>
+      </div>
+
+      <div class="section-card" id="section-failure" style="margin-top:24px;">
+        <h2>Failure Grid (64 Starting Headings)</h2>
+        <p class="note-text">Each box = one starting heading</p>
+        <div id="failure-grid" class="failure-grid"></div>
+        <div id="failure-counts" class="counts-row"></div>
+      </div>
+
+      <div class="section-card" id="section-diff" style="margin-top:24px;">
+        <h2>Wiring Diff (Top 200 Largest |&Delta;w| Edges)</h2>
+        <div id="diff-canvas" class="canvas-box"></div>
+        <p class="note-text">Lines join each neuron's skeleton start point (approximate cell body).</p>
+        <div class="legend-row">
+          <span class="legend-item"><span class="dot" style="background:#ef4444"></span>Stronger (new &gt; old)</span>
+          <span class="legend-item"><span class="dot" style="background:#3b82f6"></span>Weaker (new &lt; old)</span>
         </div>
       </div>
 
-      <p class="diff-summary" id="bump-diff-text">End difference: --</p>
-      <p class="note-text">
-        In the clean network the original bump also drifts slowly on its own; compare the two bumps, not their start.
-      </p>
-    </section>
-
-    <section class="section-card" id="section-failure">
-      <h2>4. Failure Grid (64 Starting Headings)</h2>
-      <p class="note-text">Each box = one starting heading</p>
-      <div id="failure-grid" class="failure-grid"></div>
-      <div id="failure-counts" class="counts-row"></div>
-    </section>
-
-    <section class="section-card" id="section-diff">
-      <h2>5. Wiring Diff (Top 200 Largest |&Delta;w| Edges)</h2>
-      <div id="diff-canvas" class="canvas-box"></div>
-      <p class="note-text">Lines join each neuron's skeleton start point (approximate cell body).</p>
-      <div class="legend-row">
-        <span class="legend-item"><span class="dot" style="background:#ef4444"></span>Stronger (new &gt; old)</span>
-        <span class="legend-item"><span class="dot" style="background:#3b82f6"></span>Weaker (new &lt; old)</span>
+      <div class="section-card" id="section-report" style="margin-top:24px;">
+        <h2>NeuroOS Report Cards</h2>
+        <div id="report-cards" class="report-grid"></div>
       </div>
-    </section>
 
-    <section class="section-card" id="section-report">
-      <h2>6. NeuroOS Report Cards</h2>
-      <div id="report-cards" class="report-grid"></div>
-    </section>
-
-    <section class="section-card" id="section-flywire">
-      <div class="controls-bar">
-        <h2 style="margin:0; flex:1;">7. Other Fly Coordinate Space</h2>
-        <button id="toggle-flywire-btn" type="button">Show the other fly (FlyWire)</button>
-      </div>
-      <p class="note-text">
-        Separate coordinate space (<code>flywire-783.ctsk</code>, anatomy only, coloured by type). Never overlaid onto male CNS.
-      </p>
-      <div id="flywire-panel" class="hidden" style="margin-top:0.75rem;">
-        <div id="flywire-canvas" class="canvas-box"></div>
+      <div class="section-card" id="section-flywire" style="margin-top:24px;">
+        <div class="controls-bar">
+          <h2 style="margin:0; flex:1;">Other Fly Coordinate Space</h2>
+          <button id="toggle-flywire-btn" type="button">Show the other fly (FlyWire)</button>
+        </div>
+        <p class="note-text">
+          Separate coordinate space (<code>flywire-783.ctsk</code>, anatomy only, coloured by type). Never overlaid onto male CNS.
+        </p>
+        <div id="flywire-panel" class="hidden" style="margin-top:12px;">
+          <div id="flywire-canvas" class="canvas-box"></div>
+        </div>
       </div>
     </section>
   </main>
