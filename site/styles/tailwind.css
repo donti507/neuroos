@@ -3,10 +3,10 @@
 @source "../js";
 :root {
   color-scheme: light;
-  --page: #f7f8fa;
-  --panel: #fff;
-  --plot: #f1f3f6;
-  --scene: #edf0f4;
+  --page: #e6e5df;
+  --panel: #efeee9;
+  --plot: #ddded8;
+  --scene: #dfe1dd;
   --ink: #1b2533;
   --muted: #4a5768;
   --line: #d3dae2;
@@ -20,14 +20,14 @@
 }
 :root[data-theme=dark] {
   color-scheme: dark;
-  --page: #14171c;
-  --panel: #1c2129;
-  --plot: #151a22;
-  --scene: #161b23;
+  --page: #2c343c;
+  --panel: #353f49;
+  --plot: #29323a;
+  --scene: #303a43;
   --ink: #eef0f4;
   --muted: #b6c0cd;
-  --line: #383f4c;
-  --plot-grid: #4b5565;
+  --line: #535e68;
+  --plot-grid: #64717b;
   --accent: #abbaff;
   --warm: #f1cd83;
   --selected: #293551;
@@ -76,8 +76,12 @@
 .menu { display: none; }
 .skip { position: fixed; top: .5rem; left: .5rem; z-index: 9; background: var(--page); padding: .5rem; transform: translateY(-200%); }
 .skip:focus { transform: none; }
-.hero { background: linear-gradient(90deg, #0d101bee 15%, #0d101b83 62%, var(--page)22), url("../media/neuroos-regions.png") right 7% center / min(58vw, 58rem) auto no-repeat, #0d101b; border-bottom: 1px solid var(--line); min-height: 27rem; display: grid; align-items: center; }
-.hero-copy { padding-block: 4rem; }
+.hero { border-bottom: 1px solid var(--line); background: var(--page); }
+.hero-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; gap: clamp(1rem, 3vw, 3rem); padding-block: clamp(2rem, 4vw, 3.75rem); }
+.hero-figure { display: block; width: 100%; height: auto; }
+.hero-figure-dark { display: none; }
+[data-theme=dark] .hero-figure-light { display: none; }
+[data-theme=dark] .hero-figure-dark { display: block; }
 .hero h1 { font-size: clamp(1.9rem, 3.8vw, 3.3rem); max-width: 19ch; text-wrap: balance; }
 .hero p:not(.eyebrow) { max-width: 38ch; margin-block: 1rem 1.4rem; }
 .eyebrow { color: var(--accent); font-weight: 670; font-size: .76rem; letter-spacing: .13em; text-transform: uppercase; }
@@ -124,8 +128,8 @@
   .wrap { width: calc(100% - 1.5rem); }
   .two, .three, .explore-grid, .docs-grid { grid-template-columns: minmax(0, 1fr); }
   .stack { padding-block: 1.4rem 2rem; gap: 1rem; }
-  .hero { min-height: 26rem; background: linear-gradient(0deg,#0d101b 12%,#0d101b9e 75%,#0d101b40),url("../media/neuroos-regions.png") center top / 100% auto no-repeat,#0d101b; align-items: end; }
-  .hero-copy { padding-block: 2rem; }
+  .hero-layout { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding-block: 1.5rem; }
+  .hero-figure { max-height: 16rem; object-fit: contain; }
   .card { padding: .95rem; }
   .footer-inner { align-items: flex-start; flex-direction: column; }
   .scene { height: 17rem; }
@@ -133,7 +137,7 @@
 
 .header-tools { display: flex; align-items: center; gap: .75rem; }
 .theme-toggle { min-width: 4rem; font-size: .8125rem; }
-.primary { color: #fff; }
+.primary { color: #efeee9; }
 header h1 + p, .docs-grid p { max-width: 72ch; }
 .report-card { display: grid; align-content: start; justify-items: start; gap: .25rem; }
 .report-card h3, .report-card p, .report-card .metric { margin: 0; }
@@ -145,14 +149,6 @@ header h1 + p, .docs-grid p { max-width: 72ch; }
 #statistics-reports > section + section { margin-top: 1.2rem; }
 #statistics-reports .grid { align-items: start; }
 .scene-grid-toggle { position: absolute; z-index: 2; bottom: .55rem; right: .55rem; font-size: .75rem; }
-[data-theme=light] .hero {
-  background: linear-gradient(90deg, var(--page) 25%, #f7f8faf2 48%, #f7f8fa00 70%),
-    url("../media/neuroos-regions.png") right 7% center / min(48vw, 49rem) auto no-repeat, var(--page);
-}
 @media (max-width: 650px) {
   #statistics-reports .grid { grid-template-columns: minmax(0, 1fr); }
-  [data-theme=light] .hero, [data-theme=dark] .hero {
-    background: var(--page);
-    min-height: auto;
-  }
 }
