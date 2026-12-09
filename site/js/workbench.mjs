@@ -293,6 +293,7 @@ export async function mountWorkbench() {
     const target = find('neuron-detail');
     const neuron = neurons.get(id);
     selectedNeuron = neuron ? id : undefined;
+    if (neuron) views.forEach(view => view.loadDetail?.(familyOf(neuron)));
     if (!target) return;
     if (!neuron) {
       target.textContent = missing;

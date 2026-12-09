@@ -11,37 +11,51 @@ const scaleMicrometers = 50;
 
 function buildGeometry(bundle) {
   if (geometryCache.has(bundle)) return geometryCache.get(bundle);
-  let vertices = 0;
-  let indices = 0;
-  for (const skeleton of bundle.skeletons.values()) {
-    vertices += skeleton.vertices.length / 3;
-    indices += skeleton.edges.length;
-  }
-  const position = new Float32Array(vertices * 3);
-  const slot = new Float32Array(vertices);
-  const index = new Uint32Array(indices);
+  let endpoints = 0;
+  for (const skeleton of bundle.skeletons.values()) endpoints += skeleton.edges.length;
+  // One indexed batch of screen-space ribbons. Quantized coordinates keep
+  // the expanded vertices compact and avoid a draw instance per tiny branch.
+  const segments = endpoints / 2;
+  const stride = 7;
+  const packed = new Int16Array(segments * 4 * stride);
+  const indices = new Uint32Array(segments * 6);
   const records = [];
-  let vertex = 0;
-  let edge = 0;
+  let segment = 0;
   const { center, scale } = bundle.norm;
   for (const [id, skeleton] of bundle.skeletons) {
-    const start = vertex;
-    for (let i = 0; i < skeleton.vertices.length; i += 3) {
-      for (let axis = 0; axis < 3; axis++) {
-        position[vertex * 3 + axis] = (skeleton.vertices[i + axis] - center[axis]) * scale;
+    for (let i = 0; i < skeleton.edges.length; i += 2, segment++) {
+      const first = segment * 4;
+      const offset = first * stride;
+      for (let end = 0; end < 2; end++) {
+        const vertex = skeleton.edges[i + end];
+        for (let axis = 0; axis < 3; axis++) {
+          const value = (skeleton.vertices[vertex * 3 + axis] - center[axis]) * scale;
+          packed[offset + end * 3 + axis] = Math.round(value * 16384);
+        }
       }
-      slot[vertex++] = records.length;
+      packed[offset + 6] = records.length;
+      for (let corner = 1; corner < 4; corner++) {
+        packed.copyWithin(offset + corner * stride, offset, offset + stride);
+      }
+      indices.set([first, first+1, first+2, first+2, first+1, first+3], segment * 6);
     }
-    for (const endpoint of skeleton.edges) index[edge++] = start + endpoint;
-    records.push({
-      id, family: familyOf(bundle.neuronsById.get(id)),
-      center: new THREE.Vector3().fromArray(position, start * 3),
-    });
+    const neuron = bundle.neuronsById.get(id);
+    const family = familyOf(neuron);
+    const base = FAMILY_COLORS[family] ?? FAMILY_COLORS.OTHER;
+    const typeColor = new THREE.Color(...base);
+    if (neuron?.type && neuron.type !== family) {
+      const hash = Array.from(neuron.type).reduce((n, c) => (31 * n + c.charCodeAt(0)) >>> 0, 0);
+      typeColor.offsetHSL(((hash % 17) - 8) / 180, 0, 0);
+    }
+    records.push({ id, family, color: typeColor.toArray(),
+      center: new THREE.Vector3().fromArray(bundle.norm.transform(skeleton.vertices)) });
   }
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(position, 3));
-  geometry.setAttribute('slot', new THREE.BufferAttribute(slot, 1));
-  geometry.setIndex(new THREE.BufferAttribute(index, 1));
+  const buffer = new THREE.InterleavedBuffer(packed, stride);
+  geometry.setAttribute('position', new THREE.InterleavedBufferAttribute(buffer, 3, 0));
+  geometry.setAttribute('edgeEnd', new THREE.InterleavedBufferAttribute(buffer, 3, 3));
+  geometry.setAttribute('slot', new THREE.InterleavedBufferAttribute(buffer, 1, 6));
+  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
   const result = { geometry, records };
   geometryCache.set(bundle, result);
   return result;
@@ -55,7 +69,7 @@ export class AnatomyView {
     this.scene.background = new THREE.Color();
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.05, 32);
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     container.replaceChildren(this.renderer.domElement);
     const canvas = this.renderer.domElement;
     canvas.setAttribute('aria-label', 'Interactive compass anatomy');
@@ -101,23 +115,39 @@ export class AnatomyView {
     this.palette = new Uint8Array(records.length * 4);
     this.texture = new THREE.DataTexture(this.palette, records.length, 1);
     const material = new THREE.ShaderMaterial({
-      uniforms: { palette: { value: this.texture }, paletteSize: { value: records.length } },
+      uniforms: {
+        palette: { value: this.texture }, paletteSize: { value: records.length },
+        viewport: { value: new THREE.Vector2(1, 1) }, lineWidth: { value: 1.25 },
+      },
       vertexShader: `
+        attribute vec3 edgeEnd;
         attribute float slot;
-        varying vec4 lineColor;
+        varying vec4 neuronColor;
         uniform sampler2D palette;
-        uniform float paletteSize;
+        uniform float paletteSize, lineWidth;
+        uniform vec2 viewport;
         void main() {
-          lineColor = texture2D(palette, vec2((slot + 0.5) / paletteSize, 0.5));
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          neuronColor = texture2D(palette, vec2((slot + 0.5) / paletteSize, 0.5));
+          vec4 a = modelViewMatrix * vec4(position / 16384.0, 1.);
+          vec4 b = modelViewMatrix * vec4(edgeEnd / 16384.0, 1.);
+          float nearZ = projectionMatrix[3][2] / (1.0 - projectionMatrix[2][2]);
+          if (a.z > nearZ && b.z > nearZ) { gl_Position = vec4(2.,2.,2.,1.); return; }
+          if (a.z > nearZ) a = mix(a,b,(nearZ-a.z)/(b.z-a.z));
+          if (b.z > nearZ) b = mix(b,a,(nearZ-b.z)/(a.z-b.z));
+          a = projectionMatrix * a;
+          b = projectionMatrix * b;
+          vec2 dir = (b.xy/b.w - a.xy/a.w) * viewport;
+          vec2 normal = vec2(-dir.y, dir.x) / max(length(dir), 1e-8);
+          int corner = gl_VertexID % 4;
+          gl_Position = corner < 2 ? a : b;
+          float side = (corner % 2 == 0) ? -1. : 1.;
+          gl_Position.xy += side * normal * lineWidth / viewport * gl_Position.w;
         }`,
-      fragmentShader: `
-        varying vec4 lineColor;
-        void main() { gl_FragColor = lineColor; }`,
-      transparent: true,
-      depthWrite: false,
+      fragmentShader: `varying vec4 neuronColor; void main() { gl_FragColor = neuronColor; }`,
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
     });
-    this.lines = new THREE.LineSegments(geometry, material);
+    this.lines = new THREE.Mesh(geometry, material);
+    this.lines.frustumCulled = false;
     this.lines.renderOrder = 1;
     this.scene.add(this.lines);
 
@@ -187,6 +217,7 @@ export class AnatomyView {
     this.width = width;
     this.height = height;
     this.renderer.setSize(this.width, this.height);
+    this.lines.material.uniforms.viewport.value.set(width, height);
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
     this.requestRender();
@@ -203,7 +234,7 @@ export class AnatomyView {
     this.paint = { families, selected, intensities, difference };
     for (const [slot, record] of this.records.entries()) {
       const visible = selected ? selected.has(record.id) : families.has(record.family);
-      let color = FAMILY_COLORS[record.family] ?? FAMILY_COLORS.OTHER;
+      let color = record.color;
       const activity = intensities?.get(record.id);
       if (difference && Number.isFinite(activity)) {
         const target = activity >= 0 ? [1, 0.27, 0.18] : [0.2, 0.55, 1];
@@ -213,13 +244,14 @@ export class AnatomyView {
       const intensity = Number.isFinite(activity) ? 0.78 + Math.abs(activity) * 0.22 : 1;
       const gain = intensity * (this.lightTheme ? 0.69 : 1);
       this.palette.set(color.map(channel => Math.round(channel * gain * 255)), slot * 4);
-      this.palette[slot * 4 + 3] = this.meshGroup?.visible && this.meshes.has(record.id) ? 0 : visible ? 255 : 13;
+      const opacity = visible ? 1 : record.family === 'ER' && !selected ? 0.08 : 0.05;
+      this.palette[slot * 4 + 3] = this.meshGroup?.visible && this.meshes.has(record.id) ? 0 : Math.round(opacity * 255);
       for (const material of this.meshes.get(record.id) ?? []) {
         material.color.setRGB(...color.map(channel => channel * gain));
         material.emissive.copy(material.color);
         const firing = visible && Number.isFinite(activity) ? Math.min(1, Math.abs(activity)) : 0;
         material.emissiveIntensity = 0.10 + 0.90 * firing;
-        material.opacity = visible ? 1 : 0.05;
+        material.opacity = opacity;
         material.depthWrite = visible;
       }
     }
@@ -256,7 +288,16 @@ export class AnatomyView {
     group.position.fromArray(center.map(axis => -axis * scale));
     const records = new Set(this.records.map(({ id }) => id));
     const materialsById = new Map();
-    function attach(id, node) {
+    const coarse = new Map();
+    const somaGroup = new THREE.Group();
+    somaGroup.scale.copy(group.scale);
+    somaGroup.position.copy(group.position);
+    const somaData = manifest.soma_regions
+      ? await fetch(base + '/' + manifest.soma_regions).then(r => r.ok ? r.json() : null).catch(() => null)
+      : null;
+    const regions = somaData?.sha256 === manifest.sha256 ? somaData?.regions : null;
+    const recordMap = new Map(this.records.map(record => [record.id, record]));
+    const attach = (id, node) => {
       const material = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0, side: THREE.DoubleSide, transparent: true });
       // Subpixel triangles can produce undefined lighting derivatives on some GPUs.
       // Keep the neuron hue when the standard lighting calculation breaks down.
@@ -267,15 +308,47 @@ export class AnatomyView {
           #include <opaque_fragment>
         `);
       };
+      const region = regions?.[id];
+      node.updateWorldMatrix(true, true);
       let found = false;
       node.traverse(child => {
         if (!child.isMesh) return;
         child.geometry.computeVertexNormals();
         child.material = material;
+        if (region) {
+          const geometry = child.geometry;
+          const source = geometry.index;
+          const center = new THREE.Vector3().fromArray(region.center);
+          const point = new THREE.Vector3();
+          const positions = geometry.attributes.position;
+          const inside = new Uint8Array(positions.count);
+          for (let i = 0; i < inside.length; i++) {
+            point.fromBufferAttribute(positions, i).applyMatrix4(child.matrixWorld);
+            inside[i] = point.distanceToSquared(center) <= (region.radius * 1.7) ** 2;
+          }
+          const indices = [];
+          for (let i = 0; i < source.count; i += 3) {
+            const a = source.getX(i), b = source.getX(i+1), c = source.getX(i+2);
+            if (inside[a] || inside[b] || inside[c]) indices.push(a,b,c);
+          }
+          if (indices.length) {
+            const patch = new THREE.BufferGeometry();
+            patch.setAttribute('position', positions);
+            patch.setAttribute('normal', geometry.attributes.normal);
+            patch.setIndex(indices);
+            const soma = new THREE.Mesh(patch, material);
+            soma.applyMatrix4(child.matrixWorld);
+            somaGroup.add(soma);
+            recordMap.get(id).center.fromArray(this.bundle.norm.transform(region.center));
+          }
+        }
         found = true;
       });
-      if (found) materialsById.set(id, [material]);
-    }
+      if (found) {
+        materialsById.set(id, [material]);
+        coarse.set(id, node);
+      }
+    };
     try {
       if (manifest.file) {
         if (manifest.coordinate_units !== 'micrometers' || !/^[\w.-]+\.glb$/i.test(manifest.file)) {
@@ -302,21 +375,23 @@ export class AnatomyView {
         }));
       }
     } finally {
-      draco.dispose();
+      if (!manifest.hd) draco.dispose();
     }
     if (!materialsById.size) return;
     this.meshes = materialsById;
     this.meshGroup = group;
-    this.scene.add(group);
+    group.visible = false;
+    this.scene.add(group, somaGroup);
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'scene-grid-toggle';
     toggle.style.right = '4rem';
-    toggle.textContent = 'Lines';
+    toggle.textContent = 'Surface';
     toggle.setAttribute('aria-pressed', 'false');
     const refresh = () => {
+      somaGroup.visible = !group.visible;
       this.lines.visible = !group.visible || this.meshes.size !== records.size;
-      toggle.setAttribute('aria-pressed', String(!group.visible));
+      toggle.setAttribute('aria-pressed', String(group.visible));
       if (this.paint) this.color(this.paint.families, this.paint.selected, this.paint.intensities, this.paint.difference);
       this.requestRender();
     };
@@ -324,6 +399,49 @@ export class AnatomyView {
       group.visible = !group.visible;
       refresh();
     });
+    // hd maps a family name to a relative GLB path or { file, sha256 }.
+    if (manifest.hd) {
+      const loaded = new Set();
+      this.loadDetail = async family => {
+        const entry = manifest.hd[family];
+        const file = typeof entry === 'string' ? entry : entry?.file;
+        if (!file || !/^(?:[\w-]+\/)*[\w.-]+\.glb$/i.test(file) || loaded.has(family)) return;
+        loaded.add(family);
+        try {
+          const response = await fetch(base + '/' + file);
+          if (!response.ok) throw Error('HD download failed');
+          const bytes = await response.arrayBuffer();
+          if (entry.sha256) {
+            const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+            if (Array.from(digest, b => b.toString(16).padStart(2, '0')).join('') !== entry.sha256) throw Error('HD checksum mismatch');
+          }
+          const { scene } = await loader.parseAsync(bytes, base + '/');
+          const matched = new Set();
+          scene.traverse(child => {
+            if (!child.isMesh) return;
+            let parent = child;
+            while (parent && !recordMap.has(parent.name)) parent = parent.parent;
+            if (recordMap.get(parent?.name)?.family !== family || !materialsById.has(parent.name)) {
+              child.visible = false;
+              return;
+            }
+            child.geometry.computeVertexNormals();
+            child.material = materialsById.get(parent.name)[0];
+            matched.add(parent.name);
+          });
+          if (!matched.size) throw Error('No matching HD neurons');
+          group.add(scene);
+          for (const id of matched) coarse.get(id).visible = false;
+          this.requestRender();
+        } catch { loaded.delete(family); }
+      };
+      this.controls.addEventListener('end', () => {
+        if (this.camera.position.distanceTo(this.controls.target) >= front[2] * 0.7) return;
+        const nearest = this.records.filter(record => this.paint?.families.has(record.family))
+          .sort((a,b) => a.center.distanceToSquared(this.controls.target) - b.center.distanceToSquared(this.controls.target))[0];
+        if (nearest) this.loadDetail(nearest.family);
+      });
+    }
     this.container.append(toggle);
     refresh();
   }
