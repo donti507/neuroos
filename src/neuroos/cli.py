@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 from typing import Sequence
 
-from neuroos.report import robustness_report
+from neuroos.report import export_demo, robustness_report
 
 CHESSFLY_REPO_URL = "https://github.com/donti507/chessfly.git"
 CHESSFLY_PINNED_COMMIT = "c33db9f6fe3d672c89af2d3ddad84c3dc15b976e"
@@ -35,7 +35,7 @@ def fetch_data(
         check=True,
     )
     subprocess.run(
-        ["git", "-C", str(chessfly_dir), "checkout", "FETCH_HEAD"],
+        ["git", "-c", "advice.detachedHead=false", "-C", str(chessfly_dir), "checkout", "FETCH_HEAD"],
         check=True,
     )
     return ref_dir
@@ -72,6 +72,18 @@ def build_parser() -> argparse.ArgumentParser:
         default=CHESSFLY_PINNED_COMMIT,
         help=f"Pinned chessfly commit (default: {CHESSFLY_PINNED_COMMIT[:7]})",
     )
+
+    demo = subparsers.add_parser(
+        "demo-export",
+        help="Export A/B/C demo JSON bundles and manifest.json",
+    )
+    demo.add_argument("--out", required=True, type=Path, help="Output directory for demo bundle")
+    demo.add_argument(
+        "--references-dir",
+        type=Path,
+        default=None,
+        help="Optional path to references/ directory",
+    )
     return parser
 
 
@@ -91,6 +103,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "fetch-data":
         ref_dir = fetch_data(args.dest, commit=args.commit)
         print(f"References fetched to {ref_dir}")
+        return 0
+    if args.command == "demo-export":
+        export_demo(args.out, references_dir=args.references_dir)
+        print(f"Demo exported to {args.out}")
         return 0
     return 1
 

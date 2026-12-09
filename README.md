@@ -7,12 +7,12 @@ NeuroOS checks whether predictions from trained connectome-constrained models su
 
 ---
 
-## Quick Start
+## Quickstart (3 commands)
 
 ```bash
-pip install "git+https://github.com/donti507/neuroos"
+pip install neuroos
 neuroos fetch-data
-neuroos report --source "mcns|neuron|0|0.5" --target fafb --out out/
+neuroos report --source "mcns|neuron|0|0.0" --target fafb --out out_first
 ```
 
 For experimental modules (`NEUROOS_EXPERIMENTAL=1`, off by default), install extras with `pip install "neuroos[full]"`.
