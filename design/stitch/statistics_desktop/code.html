@@ -1,0 +1,432 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Statistics — NeuroOS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0A0F1E',
+        'on-surface': '#EEF0FF',
+        'on-surface-muted': '#A6AABF',
+        'surface-container': '#161B2B',
+        'on-surface-container': '#EEF0FF',
+        'surface-container-high': '#2B3040',
+        'on-surface-container-high': '#EEF0FF',
+        'outline': '#414658',
+        'outline-subtle': '#2B3040',
+        'primary': '#494BD6',
+        'on-primary': '#FFFFFF',
+        'accent-indigo': '#6366F1',
+        'on-accent-indigo': '#03002E',
+        'neural-cyan': '#22D3EE',
+        'on-neural-cyan': '#001F25',
+        'active-gold': '#F5C542',
+        'on-active-gold': '#251A00',
+        'verified-green': '#22C55E',
+        'on-verified-green': '#002109',
+        'experimental-amber': '#F59E0B',
+        'on-experimental-amber': '#2A1700',
+        'negative-red': '#EF4444',
+        'on-negative-red': '#410004',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style>
+    .glass-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .brain-glow {
+      filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.55));
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-[1024px] flex flex-col font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Global Top Navigation -->
+  <header class="sticky top-0 z-40 border-b border-outline-subtle bg-surface/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-gutter-xl h-16 flex items-center justify-between gap-gutter-md">
+      <a href="../home/HomeDesktop.html" class="flex items-center gap-gutter-sm shrink-0">
+        <svg class="w-6 h-6 text-neural-cyan brain-glow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path d="M9.5 4.5a3.5 3.5 0 0 0-3.4 2.7A3 3 0 0 0 4 10a3 3 0 0 0 1 2.2A3.5 3.5 0 0 0 7.5 18H9v1.5a1.5 1.5 0 0 0 3 0V4.5h-2.5Z"></path>
+          <path d="M14.5 4.5a3.5 3.5 0 0 1 3.4 2.7A3 3 0 0 1 20 10a3 3 0 0 1-1 2.2A3.5 3.5 0 0 1 16.5 18H15v1.5a1.5 1.5 0 0 1-3 0V4.5h2.5Z"></path>
+          <circle cx="9" cy="10" r="1" fill="#F5C542" stroke="none"></circle>
+          <circle cx="15" cy="13" r="1" fill="#22D3EE" stroke="none"></circle>
+        </svg>
+        <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">NeuroOS</span>
+      </a>
+
+      <nav aria-label="Primary navigation" class="flex items-center gap-gutter-md">
+        <a href="../home/HomeDesktop.html" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Home</a>
+        <a href="../explore-3d/Explore3DDesktop.html" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Explore 3D</a>
+        <a href="../experiments/ExperimentsDesktop.html" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Experiments</a>
+        <a href="../findings/FindingsDesktop.html" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Findings</a>
+        <a href="../statistics/StatisticsDesktop.html" aria-current="page" class="px-gutter-sm py-gutter-xs rounded bg-surface-container text-on-surface font-label text-label-sm border border-outline-subtle" data-design-text-token="label-sm">Statistics</a>
+        <a href="#gallery" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Gallery</a>
+        <a href="#docs" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Docs</a>
+        <a href="#data" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Data</a>
+      </nav>
+
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Search connectome" class="inline-flex items-center justify-center w-9 h-9 bg-surface-container text-on-surface-container border border-outline-subtle rounded hover:bg-surface-container-high hover:border-outline">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+        </button>
+
+        <a href="https://github.com/neuro-os/neuroos" class="inline-flex items-center gap-gutter-xs bg-surface-container text-on-surface-container border border-outline px-gutter-md py-gutter-xs rounded font-label text-label-sm hover:bg-surface-container-high">
+          <span class="material-symbols-outlined text-label-lg" aria-hidden="true">code</span>
+          <span data-design-text-token="label-sm">GitHub</span>
+        </a>
+
+        <span data-component-id="badge-version" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center bg-surface-container text-on-surface-muted border border-outline-subtle px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm tabular-nums">
+          <span data-design-text-token="mono-sm">v0.1.0</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-xl py-gutter-xl flex flex-col gap-gutter-lg">
+
+    <!-- Top Filter Bar -->
+    <section class="glass-card rounded-lg px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <h1 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">Statistics</h1>
+        <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Quantitative metrics across 64 ring-attractor headings and 46 parity trials.</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-gutter-md">
+        <label class="flex items-center gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Case</span>
+          <select aria-label="Filter by case" class="bg-surface-container border border-outline-subtle rounded px-gutter-sm py-gutter-xs font-mono text-mono-sm text-on-surface focus:border-accent-indigo focus:ring-0">
+            <option>All (A, B, C)</option>
+            <option>Case A — Male CNS v0.9</option>
+            <option>Case B — FlyWire (clean)</option>
+            <option>Case C — FlyWire (noisy)</option>
+          </select>
+        </label>
+
+        <label class="flex items-center gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Connectome pair</span>
+          <select aria-label="Filter by connectome pair" class="bg-surface-container border border-outline-subtle rounded px-gutter-sm py-gutter-xs font-mono text-mono-sm text-on-surface focus:border-accent-indigo focus:ring-0">
+            <option>Male CNS ↔ FlyWire v783</option>
+            <option>Male CNS ↔ Hemibrain HB1</option>
+          </select>
+        </label>
+
+        <label class="flex items-center gap-gutter-xs">
+          <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Noise level</span>
+          <select aria-label="Filter by noise level" class="bg-surface-container border border-outline-subtle rounded px-gutter-sm py-gutter-xs font-mono text-mono-sm text-on-surface focus:border-accent-indigo focus:ring-0">
+            <option>±15% synaptic</option>
+            <option>0% (clean)</option>
+            <option>±30% (high)</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <!-- 2x2 Grid of Chart Cards -->
+    <section class="grid grid-cols-12 gap-gutter-lg">
+
+      <!-- Chart 1: Scatter "Wiring difference vs drift" -->
+      <article class="col-span-6 glass-card rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div>
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Wiring difference vs drift</h2>
+            <p class="font-mono text-mono-sm text-neural-cyan tabular-nums" data-design-text-token="mono-sm">r = 0.842 · p &lt; 0.0001</p>
+          </div>
+          <button type="button" aria-label="Download chart data" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container border border-outline-subtle text-on-surface-muted hover:text-on-surface hover:border-outline">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+          </button>
+        </div>
+
+        <div class="rounded bg-surface-container/60 border border-outline-subtle p-gutter-md">
+          <svg class="w-full h-44" viewBox="0 0 480 176" fill="none" role="img" aria-label="Scatter plot of wiring difference versus heading drift with regression line">
+            <!-- Grid lines -->
+            <line x1="40" y1="20" x2="460" y2="20" stroke="#2B3040" stroke-width="1" stroke-dasharray="3 3"></line>
+            <line x1="40" y1="62" x2="460" y2="62" stroke="#2B3040" stroke-width="1" stroke-dasharray="3 3"></line>
+            <line x1="40" y1="104" x2="460" y2="104" stroke="#2B3040" stroke-width="1" stroke-dasharray="3 3"></line>
+            <line x1="40" y1="146" x2="460" y2="146" stroke="#414658" stroke-width="1"></line>
+            <line x1="40" y1="16" x2="40" y2="146" stroke="#414658" stroke-width="1"></line>
+            <!-- Regression line -->
+            <line x1="48" y1="138" x2="448" y2="26" stroke="#22C55E" stroke-width="2" stroke-linecap="round"></line>
+            <!-- Scatter points -->
+            <circle cx="68" cy="130" r="3.5" fill="#22D3EE"></circle>
+            <circle cx="92" cy="122" r="3.5" fill="#22D3EE"></circle>
+            <circle cx="118" cy="118" r="3.5" fill="#22D3EE"></circle>
+            <circle cx="144" cy="106" r="3.5" fill="#22D3EE"></circle>
+            <circle cx="168" cy="112" r="3.5" fill="#22D3EE"></circle>
+            <circle cx="196" cy="96" r="3.5" fill="#22D3EE"></circle>
+            <circle cx="222" cy="88" r="3.5" fill="#22D3EE"></circle>
+            <circle cx="248" cy="82" r="3.5" fill="#F5C542"></circle>
+            <circle cx="274" cy="70" r="3.5" fill="#22D3EE"></circle>
+            <circle cx="304" cy="64" r="3.5" fill="#F5C542"></circle>
+            <circle cx="332" cy="58" r="3.5" fill="#22D3EE"></circle>
+            <circle cx="364" cy="48" r="3.5" fill="#F5C542"></circle>
+            <circle cx="394" cy="40" r="3.5" fill="#F5C542"></circle>
+            <circle cx="426" cy="30" r="3.5" fill="#EF4444"></circle>
+            <!-- Axis labels -->
+            <text x="40" y="166" fill="#A6AABF" font-family="JetBrains Mono" font-size="10">0% ΔW</text>
+            <text x="230" y="166" fill="#A6AABF" font-family="JetBrains Mono" font-size="10">20% ΔW</text>
+            <text x="418" y="166" fill="#A6AABF" font-family="JetBrains Mono" font-size="10">40% ΔW</text>
+            <text x="6" y="146" fill="#A6AABF" font-family="JetBrains Mono" font-size="10">0°</text>
+            <text x="4" y="24" fill="#A6AABF" font-family="JetBrains Mono" font-size="10">150°</text>
+          </svg>
+        </div>
+
+        <div class="flex items-center justify-between font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">
+          <span>source: report.json</span>
+          <span>n = 46 swaps</span>
+        </div>
+      </article>
+
+      <!-- Chart 2: Stacked bar "Failure types by case" -->
+      <article class="col-span-6 glass-card rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div>
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Failure types by case</h2>
+            <p class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">Intact · Drift · Collapse · Runaway</p>
+          </div>
+          <button type="button" aria-label="Download chart data" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container border border-outline-subtle text-on-surface-muted hover:text-on-surface hover:border-outline">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+          </button>
+        </div>
+
+        <div class="rounded bg-surface-container/60 border border-outline-subtle p-gutter-md">
+          <svg class="w-full h-44" viewBox="0 0 480 176" fill="none" role="img" aria-label="Stacked bar chart of failure types across Cases A, B, and C">
+            <line x1="40" y1="142" x2="460" y2="142" stroke="#414658" stroke-width="1"></line>
+            <!-- Case A: 58 intact, 6 drift -->
+            <rect x="86" y="24" width="64" height="106" rx="3" fill="#22C55E"></rect>
+            <rect x="86" y="130" width="64" height="12" rx="1" fill="#F59E0B"></rect>
+            <text x="96" y="162" fill="#EEF0FF" font-family="JetBrains Mono" font-size="11">Case A</text>
+            <!-- Case B: 44 intact, 14 drift, 6 collapse -->
+            <rect x="208" y="24" width="64" height="80" rx="3" fill="#22C55E"></rect>
+            <rect x="208" y="104" width="64" height="26" fill="#F59E0B"></rect>
+            <rect x="208" y="130" width="64" height="12" rx="1" fill="#EF4444"></rect>
+            <text x="218" y="162" fill="#EEF0FF" font-family="JetBrains Mono" font-size="11">Case B</text>
+            <!-- Case C: 29 intact, 18 drift, 11 collapse, 6 runaway -->
+            <rect x="330" y="24" width="64" height="53" rx="3" fill="#22C55E"></rect>
+            <rect x="330" y="77" width="64" height="33" fill="#F59E0B"></rect>
+            <rect x="330" y="110" width="64" height="20" fill="#EF4444"></rect>
+            <rect x="330" y="130" width="64" height="12" rx="1" fill="#6366F1"></rect>
+            <text x="340" y="162" fill="#EEF0FF" font-family="JetBrains Mono" font-size="11">Case C</text>
+            <!-- Y labels -->
+            <text x="8" y="30" fill="#A6AABF" font-family="JetBrains Mono" font-size="10">64</text>
+            <text x="8" y="142" fill="#A6AABF" font-family="JetBrains Mono" font-size="10">0</text>
+          </svg>
+        </div>
+
+        <div class="flex items-center justify-between font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">
+          <span>source: report.json</span>
+          <span>64 trials / case</span>
+        </div>
+      </article>
+
+      <!-- Chart 3: ROC curve "Early warning" -->
+      <article class="col-span-6 glass-card rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div>
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Early warning</h2>
+            <p class="font-mono text-mono-sm text-neural-cyan tabular-nums" data-design-text-token="mono-sm">ROC AUC = 0.765 · t − 1.8s</p>
+          </div>
+          <button type="button" aria-label="Download chart data" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container border border-outline-subtle text-on-surface-muted hover:text-on-surface hover:border-outline">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+          </button>
+        </div>
+
+        <div class="rounded bg-surface-container/60 border border-outline-subtle p-gutter-md">
+          <svg class="w-full h-44" viewBox="0 0 480 176" fill="none" role="img" aria-label="ROC curve for early warning of bump loss with AUC 0.765">
+            <line x1="48" y1="144" x2="432" y2="144" stroke="#414658" stroke-width="1"></line>
+            <line x1="48" y1="20" x2="48" y2="144" stroke="#414658" stroke-width="1"></line>
+            <!-- Diagonal chance line -->
+            <line x1="48" y1="144" x2="432" y2="20" stroke="#414658" stroke-width="1.5" stroke-dasharray="4 4"></line>
+            <!-- ROC curve -->
+            <path d="M48 144 C 80 72, 175 34, 432 20" stroke="#22D3EE" stroke-width="2.5" fill="none" stroke-linecap="round"></path>
+            <!-- Operating point -->
+            <circle cx="156" cy="54" r="4.5" fill="#F5C542"></circle>
+            <text x="168" y="58" fill="#F5C542" font-family="JetBrains Mono" font-size="10">TPR 0.78 / FPR 0.24</text>
+            <text x="48" y="164" fill="#A6AABF" font-family="JetBrains Mono" font-size="10">0.0 FPR</text>
+            <text x="392" y="164" fill="#A6AABF" font-family="JetBrains Mono" font-size="10">1.0 FPR</text>
+            <text x="14" y="26" fill="#A6AABF" font-family="JetBrains Mono" font-size="10">1.0</text>
+          </svg>
+        </div>
+
+        <div class="flex items-center justify-between font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">
+          <span>source: report.json</span>
+          <span>Window: t − 2.0s..0.4s</span>
+        </div>
+      </article>
+
+      <!-- Chart 4: Histogram "Drift across 64 headings" -->
+      <article class="col-span-6 glass-card rounded-lg p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex items-start justify-between gap-gutter-sm">
+          <div>
+            <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Drift across 64 headings</h2>
+            <p class="font-mono text-mono-sm text-experimental-amber tabular-nums" data-design-text-token="mono-sm">Median 24° · Peak 108°</p>
+          </div>
+          <button type="button" aria-label="Download chart data" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container border border-outline-subtle text-on-surface-muted hover:text-on-surface hover:border-outline">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+          </button>
+        </div>
+
+        <div class="rounded bg-surface-container/60 border border-outline-subtle p-gutter-md">
+          <svg class="w-full h-44" viewBox="0 0 480 176" fill="none" role="img" aria-label="Histogram of compass heading drift across 64 trials">
+            <line x1="40" y1="144" x2="452" y2="144" stroke="#414658" stroke-width="1"></line>
+            <rect x="52" y="34" width="38" height="110" rx="2" fill="#22C55E" fill-opacity="0.85"></rect>
+            <rect x="98" y="62" width="38" height="82" rx="2" fill="#22C55E" fill-opacity="0.85"></rect>
+            <rect x="144" y="88" width="38" height="56" rx="2" fill="#F59E0B" fill-opacity="0.85"></rect>
+            <rect x="190" y="96" width="38" height="48" rx="2" fill="#F59E0B" fill-opacity="0.85"></rect>
+            <rect x="236" y="106" width="38" height="38" rx="2" fill="#F59E0B" fill-opacity="0.85"></rect>
+            <rect x="282" y="78" width="38" height="66" rx="2" fill="#EF4444" fill-opacity="0.85"></rect>
+            <rect x="328" y="114" width="38" height="30" rx="2" fill="#EF4444" fill-opacity="0.85"></rect>
+            <rect x="374" y="124" width="38" height="20" rx="2" fill="#6366F1" fill-opacity="0.85"></rect>
+            <text x="52" y="164" fill="#A6AABF" font-family="JetBrains Mono" font-size="10">0°</text>
+            <text x="190" y="164" fill="#A6AABF" font-family="JetBrains Mono" font-size="10">60°</text>
+            <text x="284" y="164" fill="#F5C542" font-family="JetBrains Mono" font-size="10">108°</text>
+            <text x="382" y="164" fill="#A6AABF" font-family="JetBrains Mono" font-size="10">180°</text>
+          </svg>
+        </div>
+
+        <div class="flex items-center justify-between font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">
+          <span>source: report.json</span>
+          <span>64 headings</span>
+        </div>
+      </article>
+
+    </section>
+
+    <!-- Table of the 4 Report Sections with Status Badges -->
+    <section class="glass-card rounded-lg overflow-hidden">
+      <div class="px-gutter-lg py-gutter-md border-b border-outline-subtle flex items-center justify-between gap-gutter-md">
+        <div>
+          <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Report sections summary</h2>
+          <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">source: report.json</span>
+        </div>
+        <button type="button" aria-label="Download report summary" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container border border-outline-subtle text-on-surface-muted hover:text-on-surface hover:border-outline">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+        </button>
+      </div>
+
+      <table class="w-full text-left border-collapse">
+        <thead>
+          <tr class="border-b border-outline-subtle bg-surface-container">
+            <th scope="col" class="px-gutter-lg py-gutter-sm font-label text-label-sm text-on-surface-muted"><span class="font-label text-label-sm" data-design-text-token="label-sm">Report section</span></th>
+            <th scope="col" class="px-gutter-lg py-gutter-sm font-label text-label-sm text-on-surface-muted"><span class="font-label text-label-sm" data-design-text-token="label-sm">Primary metric</span></th>
+            <th scope="col" class="px-gutter-lg py-gutter-sm font-label text-label-sm text-on-surface-muted"><span class="font-label text-label-sm" data-design-text-token="label-sm">Validated scope</span></th>
+            <th scope="col" class="px-gutter-lg py-gutter-sm font-label text-label-sm text-on-surface-muted"><span class="font-label text-label-sm" data-design-text-token="label-sm">Status</span></th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-outline-subtle">
+          <tr class="hover:bg-surface-container/50">
+            <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface" data-design-text-token="body-md">1. Wiring difference predicts drift</td>
+            <td class="px-gutter-lg py-gutter-md font-mono text-mono-md text-verified-green tabular-nums" data-design-text-token="mono-md">r = 0.842</td>
+            <td class="px-gutter-lg py-gutter-md font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">46 connectome swaps</td>
+            <td class="px-gutter-lg py-gutter-md"><span class="inline-flex items-center bg-verified-green text-on-verified-green px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm" data-design-text-token="mono-sm">VERIFIED</span></td>
+          </tr>
+          <tr class="hover:bg-surface-container/50">
+            <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface" data-design-text-token="body-md">2. Early warning of bump loss</td>
+            <td class="px-gutter-lg py-gutter-md font-mono text-mono-md text-neural-cyan tabular-nums" data-design-text-token="mono-md">AUC 0.765</td>
+            <td class="px-gutter-lg py-gutter-md font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">t − 2.0s to t − 0.4s</td>
+            <td class="px-gutter-lg py-gutter-md"><span class="inline-flex items-center bg-verified-green text-on-verified-green px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm" data-design-text-token="mono-sm">VERIFIED</span></td>
+          </tr>
+          <tr class="hover:bg-surface-container/50">
+            <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface" data-design-text-token="body-md">3. Hemibrain test (HB1)</td>
+            <td class="px-gutter-lg py-gutter-md font-mono text-mono-md text-negative-red tabular-nums" data-design-text-token="mono-md">28.4% pass</td>
+            <td class="px-gutter-lg py-gutter-md font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">HB1 v1.2 FOV</td>
+            <td class="px-gutter-lg py-gutter-md"><span class="inline-flex items-center bg-negative-red text-on-negative-red px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm" data-design-text-token="mono-sm">NEGATIVE</span></td>
+          </tr>
+          <tr class="hover:bg-surface-container/50">
+            <td class="px-gutter-lg py-gutter-md font-body text-body-md text-on-surface" data-design-text-token="body-md">4. Fix A depth matching</td>
+            <td class="px-gutter-lg py-gutter-md font-mono text-mono-md text-experimental-amber tabular-nums" data-design-text-token="mono-md">63.4%</td>
+            <td class="px-gutter-lg py-gutter-md font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">29 / 46 cases (±15°)</td>
+            <td class="px-gutter-lg py-gutter-md"><span class="inline-flex items-center bg-experimental-amber text-on-experimental-amber px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm" data-design-text-token="mono-sm">EXPERIMENTAL</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+  </main>
+
+  <!-- Global Footer -->
+  <footer class="border-t border-outline-subtle bg-surface">
+    <div class="max-w-7xl mx-auto px-gutter-xl py-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md text-on-surface-muted">
+      <div class="flex flex-wrap items-center gap-gutter-lg">
+        <span class="font-body text-body-md" data-design-text-token="body-md">Citation: Dorkenwald et al. (2024) FlyWire v783 · NeuroOS Suite</span>
+        <span class="font-mono text-mono-sm text-neural-cyan tabular-nums" data-design-text-token="mono-sm">DOI: 10.5281/zenodo.1094821</span>
+      </div>
+      <div class="flex items-center gap-gutter-lg">
+        <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">MIT License</span>
+        <a href="https://github.com/neuro-os/neuroos" class="font-mono text-mono-sm text-on-surface hover:text-neural-cyan" data-design-text-token="mono-sm">github.com/neuro-os/neuroos</a>
+      </div>
+    </div>
+  </footer>
+
+
+
+</body></html>

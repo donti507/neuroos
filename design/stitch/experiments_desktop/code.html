@@ -1,0 +1,369 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Experiments Runner — NeuroOS</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0A0F1E',
+        'on-surface': '#EEF0FF',
+        'on-surface-muted': '#A6AABF',
+        'surface-container': '#161B2B',
+        'on-surface-container': '#EEF0FF',
+        'surface-container-high': '#2B3040',
+        'on-surface-container-high': '#EEF0FF',
+        'outline': '#414658',
+        'outline-subtle': '#2B3040',
+        'primary': '#494BD6',
+        'on-primary': '#FFFFFF',
+        'accent-indigo': '#6366F1',
+        'on-accent-indigo': '#03002E',
+        'neural-cyan': '#22D3EE',
+        'on-neural-cyan': '#001F25',
+        'active-gold': '#F5C542',
+        'on-active-gold': '#251A00',
+        'verified-green': '#22C55E',
+        'on-verified-green': '#002109',
+        'experimental-amber': '#F59E0B',
+        'on-experimental-amber': '#2A1700',
+        'negative-red': '#EF4444',
+        'on-negative-red': '#410004',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style>
+    .glass-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .brain-glow {
+      filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.55));
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-[1024px] flex flex-col font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Global Top Navigation -->
+  <header class="sticky top-0 z-40 border-b border-outline-subtle bg-surface/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-gutter-xl h-16 flex items-center justify-between gap-gutter-md">
+      <a href="../home/HomeDesktop.html" class="flex items-center gap-gutter-sm shrink-0">
+        <svg class="w-6 h-6 text-neural-cyan brain-glow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path d="M9.5 4.5a3.5 3.5 0 0 0-3.4 2.7A3 3 0 0 0 4 10a3 3 0 0 0 1 2.2A3.5 3.5 0 0 0 7.5 18H9v1.5a1.5 1.5 0 0 0 3 0V4.5h-2.5Z"></path>
+          <path d="M14.5 4.5a3.5 3.5 0 0 1 3.4 2.7A3 3 0 0 1 20 10a3 3 0 0 1-1 2.2A3.5 3.5 0 0 1 16.5 18H15v1.5a1.5 1.5 0 0 1-3 0V4.5h2.5Z"></path>
+          <circle cx="9" cy="10" r="1" fill="#F5C542" stroke="none"></circle>
+          <circle cx="15" cy="13" r="1" fill="#22D3EE" stroke="none"></circle>
+        </svg>
+        <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">NeuroOS</span>
+      </a>
+
+      <nav aria-label="Primary navigation" class="flex items-center gap-gutter-md">
+        <a href="../home/HomeDesktop.html" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Home</a>
+        <a href="../explore-3d/Explore3DDesktop.html" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Explore 3D</a>
+        <a href="../experiments/ExperimentsDesktop.html" aria-current="page" class="px-gutter-sm py-gutter-xs rounded bg-surface-container text-on-surface font-label text-label-sm border border-outline-subtle" data-design-text-token="label-sm">Experiments</a>
+        <a href="../findings/FindingsDesktop.html" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Findings</a>
+        <a href="#statistics" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Statistics</a>
+        <a href="#gallery" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Gallery</a>
+        <a href="#docs" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Docs</a>
+        <a href="#data" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Data</a>
+      </nav>
+
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Search connectome" class="inline-flex items-center justify-center w-9 h-9 bg-surface-container text-on-surface-container border border-outline-subtle rounded hover:bg-surface-container-high hover:border-outline">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+        </button>
+
+        <a href="https://github.com/neuro-os/neuroos" class="inline-flex items-center gap-gutter-xs bg-surface-container text-on-surface-container border border-outline px-gutter-md py-gutter-xs rounded font-label text-label-sm hover:bg-surface-container-high">
+          <span class="material-symbols-outlined text-label-lg" aria-hidden="true">code</span>
+          <span data-design-text-token="label-sm">GitHub</span>
+        </a>
+
+        <span data-component-id="badge-version" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center bg-surface-container text-on-surface-muted border border-outline-subtle px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm tabular-nums">
+          <span data-design-text-token="mono-sm">v0.1.0</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-xl py-gutter-xl flex flex-col gap-gutter-xl">
+
+    <!-- Top: Case Selector Cards A / B / C -->
+    <section aria-label="Experiment cases" class="grid grid-cols-3 gap-gutter-lg items-stretch">
+      <button type="button" class="glass-card rounded-lg p-gutter-lg text-left flex flex-col justify-between gap-gutter-sm hover:border-outline transition-colors duration-state-change">
+        <div class="flex items-center justify-between w-full">
+          <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">CASE A</span>
+          <span class="inline-flex items-center bg-verified-green text-on-verified-green px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm" data-design-text-token="mono-sm">VERIFIED</span>
+        </div>
+        <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Male CNS → newer version</span>
+      </button>
+
+      <button type="button" class="glass-card rounded-lg p-gutter-lg text-left flex flex-col justify-between gap-gutter-sm hover:border-outline transition-colors duration-state-change">
+        <div class="flex items-center justify-between w-full">
+          <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">CASE B</span>
+          <span class="inline-flex items-center bg-experimental-amber text-on-experimental-amber px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm" data-design-text-token="mono-sm">EXPERIMENTAL</span>
+        </div>
+        <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Male CNS → FlyWire (clean)</span>
+      </button>
+
+      <button type="button" aria-pressed="true" class="glass-card rounded-lg p-gutter-lg text-left flex flex-col justify-between gap-gutter-sm border-accent-indigo bg-surface-container/80">
+        <div class="flex items-center justify-between w-full">
+          <span class="font-mono text-mono-sm text-neural-cyan" data-design-text-token="mono-sm">CASE C · ACTIVE</span>
+          <span class="inline-flex items-center bg-negative-red text-on-negative-red px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm" data-design-text-token="mono-sm">NEGATIVE</span>
+        </div>
+        <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Male CNS → FlyWire (noisy)</span>
+      </button>
+    </section>
+
+    <!-- Live Counter & Difference View Toggle -->
+    <section class="glass-card rounded-lg px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+      <div class="flex items-center gap-gutter-md">
+        <span class="w-2.5 h-2.5 rounded-full bg-negative-red" aria-hidden="true"></span>
+        <h1 class="font-mono text-headline-md text-active-gold tabular-nums" data-design-text-token="headline-md">Bumps 108° apart</h1>
+        <span class="font-mono text-mono-sm text-on-surface-muted tabular-nums" data-design-text-token="mono-sm">t = 04.2s · Heading divergence</span>
+      </div>
+
+      <label class="inline-flex items-center gap-gutter-sm cursor-pointer bg-surface-container px-gutter-md py-gutter-xs rounded-full border border-outline-subtle">
+        <input type="checkbox" class="rounded bg-surface border-outline text-primary focus:ring-accent-indigo">
+        <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Difference view</span>
+      </label>
+    </section>
+
+    <!-- Main: Two Side-by-Side 3D Panels + Compass Dials -->
+    <section class="grid grid-cols-2 gap-gutter-lg items-stretch">
+      <!-- Original Wiring Panel -->
+      <article class="glass-card rounded-lg p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Original wiring</h2>
+          <span class="font-mono text-mono-sm text-neural-cyan tabular-nums" data-design-text-token="mono-sm">Male CNS v0.9</span>
+        </div>
+
+        <div class="relative rounded-md overflow-hidden border border-outline-subtle">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrB2O5ZPNaFWR21lohzkvlKNcoGI9hW5fnrPIsO8TwcMJwxU6dUd7tV1ms2FaNP4WrNnT8LenIK-kkae3wDCjjDPdD4gcLOGJqvdvtqY-k7kNyIfbSEEgdmFjaxu4l963jqBXR1cCdKw-NJm8vFFh3QztXMH0nwc_Fb-Nx98FFSRa-UxQBc4N9afQWReFur7lqRm3t8pbcEf3zPSPWQUaQI2K_LUCCDLF4VZq6XEV41zik4pwFwcGPN4KfUWB7T9" alt="Original wiring 3D compass circuit" class="w-full h-64 object-cover">
+          <div class="absolute bottom-gutter-xs left-gutter-xs glass-card rounded px-gutter-sm py-gutter-xs bg-surface/75 font-mono text-mono-sm text-neural-cyan tabular-nums" data-design-text-token="mono-sm">Bump peak: EPG-07</div>
+        </div>
+
+        <!-- Circular Compass Dial -->
+        <div class="bg-surface-container rounded p-gutter-md border border-outline-subtle flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <svg viewBox="0 0 80 80" class="w-16 h-16 shrink-0" role="img" aria-label="Compass dial at 142 degrees">
+              <circle cx="40" cy="40" r="34" fill="none" stroke="#414658" stroke-width="2"></circle>
+              <circle cx="40" cy="40" r="24" fill="none" stroke="#2B3040" stroke-width="1" stroke-dasharray="3 3"></circle>
+              <line x1="40" y1="40" x2="61" y2="66" stroke="#22D3EE" stroke-width="3" stroke-linecap="round"></line>
+              <circle cx="40" cy="40" r="4" fill="#F5C542"></circle>
+            </svg>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Compass heading</span>
+              <span class="font-mono text-mono-lg text-neural-cyan tabular-nums" data-design-text-token="mono-lg">142°</span>
+            </div>
+          </div>
+          <span class="font-mono text-mono-sm text-verified-green tabular-nums" data-design-text-token="mono-sm">Stable lock</span>
+        </div>
+      </article>
+
+      <!-- Swapped Wiring Panel -->
+      <article class="glass-card rounded-lg p-gutter-md flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Swapped wiring</h2>
+          <span class="font-mono text-mono-sm text-active-gold tabular-nums" data-design-text-token="mono-sm">FlyWire (noisy)</span>
+        </div>
+
+        <div class="relative rounded-md overflow-hidden border border-outline-subtle">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAb9HHxTGKCpOcuXyjTnMS0Hv6ZbA39oFPOg8ju501p112vq3WLS-ZNoHBRbmcrjX2R143BAxNYkhI--4eXaOOcGD2cVoHJ9g9Ibdxu65rZFZ63ro8Kxin2XfzawNTnw0PWRXBYDJ1ZvZM0U0nvkB_huA1RwerBpm8r8C0xHusLf86kG7rE-Aa4_t7702Z3iGyrdX6GL3UbiO2rG9SGnhKiJzrXn4eh_GJxTQMH7YA-q2cf_gqdaEUhxnQ" alt="Swapped wiring 3D compass circuit" class="w-full h-64 object-cover">
+          <div class="absolute bottom-gutter-xs left-gutter-xs glass-card rounded px-gutter-sm py-gutter-xs bg-surface/75 font-mono text-mono-sm text-negative-red tabular-nums" data-design-text-token="mono-sm">Bump peak: EPG-12 (drifted)</div>
+        </div>
+
+        <!-- Circular Compass Dial -->
+        <div class="bg-surface-container rounded p-gutter-md border border-outline-subtle flex items-center justify-between gap-gutter-md">
+          <div class="flex items-center gap-gutter-md">
+            <svg viewBox="0 0 80 80" class="w-16 h-16 shrink-0" role="img" aria-label="Compass dial at 250 degrees">
+              <circle cx="40" cy="40" r="34" fill="none" stroke="#414658" stroke-width="2"></circle>
+              <circle cx="40" cy="40" r="24" fill="none" stroke="#2B3040" stroke-width="1" stroke-dasharray="3 3"></circle>
+              <line x1="40" y1="40" x2="10" y2="51" stroke="#EF4444" stroke-width="3" stroke-linecap="round"></line>
+              <circle cx="40" cy="40" r="4" fill="#F5C542"></circle>
+            </svg>
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Compass heading</span>
+              <span class="font-mono text-mono-lg text-negative-red tabular-nums" data-design-text-token="mono-lg">250°</span>
+            </div>
+          </div>
+          <span class="font-mono text-mono-sm text-negative-red tabular-nums" data-design-text-token="mono-sm">+108° drift</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- Shared Timeline -->
+    <section class="glass-card rounded-lg px-gutter-lg py-gutter-sm flex items-center gap-gutter-md">
+      <button type="button" aria-label="Play shared simulation timeline" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary text-on-primary hover:bg-accent-indigo hover:text-on-accent-indigo shrink-0">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+      </button>
+      <span class="font-label text-label-sm text-on-surface-muted shrink-0" data-design-text-token="label-sm">Shared timeline</span>
+      <input type="range" min="0" max="120" value="42" aria-label="Shared simulation timeline" class="w-full accent-neural-cyan">
+      <span class="font-mono text-mono-sm text-on-surface tabular-nums shrink-0" data-design-text-token="mono-sm">04.2s / 12.0s</span>
+    </section>
+
+    <!-- Bottom: Failure Grid (64 Tiles) + Top Changed Connections Mini 3D -->
+    <section class="grid grid-cols-12 gap-gutter-lg items-stretch">
+
+      <!-- Failure Grid of 64 Small Tiles -->
+      <article class="col-span-6 glass-card rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+          <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Failure grid (64 trials)</h2>
+          <div class="flex flex-wrap items-center gap-gutter-sm font-mono text-mono-sm tabular-nums text-on-surface">
+            <span class="inline-flex items-center gap-1.5" data-design-text-token="mono-sm"><span class="w-2 h-2 rounded-full bg-verified-green"></span>Intact 29</span>
+            <span class="inline-flex items-center gap-1.5" data-design-text-token="mono-sm"><span class="w-2 h-2 rounded-full bg-experimental-amber"></span>Drift 18</span>
+            <span class="inline-flex items-center gap-1.5" data-design-text-token="mono-sm"><span class="w-2 h-2 rounded-full bg-negative-red"></span>Collapse 11</span>
+            <span class="inline-flex items-center gap-1.5" data-design-text-token="mono-sm"><span class="w-2 h-2 rounded-full bg-accent-indigo"></span>Runaway 6</span>
+          </div>
+        </div>
+
+        <!-- 8x8 Grid = 64 Tiles -->
+        <div class="grid grid-cols-8 gap-gutter-xs" role="img" aria-label="64-tile failure grid: 29 intact green, 18 drift amber, 11 collapse red, 6 runaway purple">
+          <!-- Row 1 (8 intact) -->
+          <span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span>
+          <!-- Row 2 (8 intact) -->
+          <span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span>
+          <!-- Row 3 (8 intact) -->
+          <span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span>
+          <!-- Row 4 (5 intact + 3 drift) -->
+          <span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-verified-green"></span><span class="h-6 rounded-sm bg-experimental-amber"></span><span class="h-6 rounded-sm bg-experimental-amber"></span><span class="h-6 rounded-sm bg-experimental-amber"></span>
+          <!-- Row 5 (8 drift) -->
+          <span class="h-6 rounded-sm bg-experimental-amber"></span><span class="h-6 rounded-sm bg-experimental-amber"></span><span class="h-6 rounded-sm bg-experimental-amber"></span><span class="h-6 rounded-sm bg-experimental-amber"></span><span class="h-6 rounded-sm bg-experimental-amber"></span><span class="h-6 rounded-sm bg-experimental-amber"></span><span class="h-6 rounded-sm bg-experimental-amber"></span><span class="h-6 rounded-sm bg-experimental-amber"></span>
+          <!-- Row 6 (7 drift + 1 collapse) -->
+          <span class="h-6 rounded-sm bg-experimental-amber"></span><span class="h-6 rounded-sm bg-experimental-amber"></span><span class="h-6 rounded-sm bg-experimental-amber"></span><span class="h-6 rounded-sm bg-experimental-amber"></span><span class="h-6 rounded-sm bg-experimental-amber"></span><span class="h-6 rounded-sm bg-experimental-amber"></span><span class="h-6 rounded-sm bg-experimental-amber"></span><span class="h-6 rounded-sm bg-negative-red"></span>
+          <!-- Row 7 (8 collapse) -->
+          <span class="h-6 rounded-sm bg-negative-red"></span><span class="h-6 rounded-sm bg-negative-red"></span><span class="h-6 rounded-sm bg-negative-red"></span><span class="h-6 rounded-sm bg-negative-red"></span><span class="h-6 rounded-sm bg-negative-red"></span><span class="h-6 rounded-sm bg-negative-red"></span><span class="h-6 rounded-sm bg-negative-red"></span><span class="h-6 rounded-sm bg-negative-red"></span>
+          <!-- Row 8 (2 collapse + 6 runaway) -->
+          <span class="h-6 rounded-sm bg-negative-red"></span><span class="h-6 rounded-sm bg-negative-red"></span><span class="h-6 rounded-sm bg-accent-indigo"></span><span class="h-6 rounded-sm bg-accent-indigo"></span><span class="h-6 rounded-sm bg-accent-indigo"></span><span class="h-6 rounded-sm bg-accent-indigo"></span><span class="h-6 rounded-sm bg-accent-indigo"></span><span class="h-6 rounded-sm bg-accent-indigo"></span>
+        </div>
+      </article>
+
+      <!-- Top Changed Connections Mini 3D -->
+      <article class="col-span-6 glass-card rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm">
+          <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Top changed connections</h2>
+          <div class="flex items-center gap-gutter-md font-mono text-mono-sm">
+            <span class="inline-flex items-center gap-gutter-xs text-negative-red" data-design-text-token="mono-sm">Lost (−)</span>
+            <span class="inline-flex items-center gap-gutter-xs text-neural-cyan" data-design-text-token="mono-sm">Gained (+)</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-md items-center">
+          <div class="bg-surface-container rounded border border-outline-subtle p-gutter-sm">
+            <svg viewBox="0 0 240 160" class="w-full h-40" role="img" aria-label="Mini 3D connectome showing red lost and blue gained edges">
+              <!-- Ring & Bridge Wireframe -->
+              <ellipse cx="120" cy="95" rx="64" ry="34" fill="none" stroke="#2B3040" stroke-width="1.5"></ellipse>
+              <path d="M55,36 Q120,16 185,36" fill="none" stroke="#2B3040" stroke-width="1.5"></path>
+              <!-- Red lost connections -->
+              <line x1="78" y1="32" x2="92" y2="88" stroke="#EF4444" stroke-width="2"></line>
+              <line x1="150" y1="30" x2="162" y2="105" stroke="#EF4444" stroke-width="2"></line>
+              <line x1="115" y1="26" x2="86" y2="115" stroke="#EF4444" stroke-width="1.75"></line>
+              <!-- Blue/Cyan gained connections -->
+              <line x1="94" y1="28" x2="132" y2="76" stroke="#22D3EE" stroke-width="2"></line>
+              <line x1="138" y1="28" x2="112" y2="120" stroke="#6366F1" stroke-width="2"></line>
+              <line x1="168" y1="34" x2="148" y2="86" stroke="#22D3EE" stroke-width="1.75"></line>
+              <!-- Active nodes -->
+              <circle cx="78" cy="32" r="3" fill="#F5C542"></circle>
+              <circle cx="150" cy="30" r="3" fill="#F5C542"></circle>
+              <circle cx="132" cy="76" r="3" fill="#22D3EE"></circle>
+              <circle cx="92" cy="88" r="3" fill="#EF4444"></circle>
+            </svg>
+          </div>
+
+          <div class="divide-y divide-outline-subtle bg-surface-container rounded border border-outline-subtle font-mono text-mono-sm">
+            <div class="px-gutter-sm py-gutter-xs flex justify-between"><span>EPG → PEN_a</span><span class="text-negative-red">-18 syn</span></div>
+            <div class="px-gutter-sm py-gutter-xs flex justify-between"><span>Delta7 → EPG</span><span class="text-negative-red">-14 syn</span></div>
+            <div class="px-gutter-sm py-gutter-xs flex justify-between"><span>PEN_b → EPG</span><span class="text-neural-cyan">+12 syn</span></div>
+            <div class="px-gutter-sm py-gutter-xs flex justify-between"><span>ER2 → EPG</span><span class="text-negative-red">-9 syn</span></div>
+            <div class="px-gutter-sm py-gutter-xs flex justify-between"><span>PEG → PEN_a</span><span class="text-neural-cyan">+8 syn</span></div>
+          </div>
+        </div>
+      </article>
+
+    </section>
+
+  </main>
+
+  <!-- Global Footer -->
+  <footer class="border-t border-outline-subtle bg-surface">
+    <div class="max-w-7xl mx-auto px-gutter-xl py-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md text-on-surface-muted">
+      <div class="flex flex-wrap items-center gap-gutter-lg">
+        <span class="font-body text-body-md" data-design-text-token="body-md">Citation: Dorkenwald et al. (2024) FlyWire v783 · NeuroOS Suite</span>
+        <span class="font-mono text-mono-sm text-neural-cyan tabular-nums" data-design-text-token="mono-sm">DOI: 10.5281/zenodo.1094821</span>
+      </div>
+      <div class="flex items-center gap-gutter-lg">
+        <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">MIT License</span>
+        <a href="https://github.com/neuro-os/neuroos" class="font-mono text-mono-sm text-on-surface hover:text-neural-cyan" data-design-text-token="mono-sm">github.com/neuro-os/neuroos</a>
+      </div>
+    </div>
+  </footer>
+
+
+
+</body></html>
