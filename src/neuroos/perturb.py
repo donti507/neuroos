@@ -1,0 +1,440 @@
+"""Connectome-error perturbation models returning perturbed CircuitData + provenance."""
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any, Iterable
+
+import numpy as np
+import pandas as pd
+
+from neuroos.core.circuit import CircuitData, NeuronMatchResult, match_neurons
+
+DISCLAIMER = "In-silico result; not biological evidence."
+
+
+@dataclass(frozen=True)
+class PerturbationProvenance:
+    """Provenance record for a connectome-error perturbation."""
+
+    name: str
+    parameters: dict[str, Any]
+    seed: int | None
+    status: str = "EXPERIMENTAL"
+    disclaimer: str = DISCLAIMER
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+def _resolve_swap_mapping(
+    a: CircuitData,
+    b: CircuitData,
+    mapping: NeuronMatchResult | dict[str, str] | str | Path | None,
+    *,
+    default_by: str,
+) -> tuple[dict[str, str], dict[str, Any]]:
+    if mapping is None:
+        res = match_neurons(a, b, by=default_by)  # type: ignore[arg-type]
+        return dict(res.pairs), {
+            "matching_method": res.method,
+            "matched_count": res.n_matched,
+            "unmatched_a_count": len(res.unmatched_a),
+            "unmatched_b_count": len(res.unmatched_b),
+        }
+    if isinstance(mapping, NeuronMatchResult):
+        return dict(mapping.pairs), {
+            "matching_method": mapping.method,
+            "matched_count": mapping.n_matched,
+            "unmatched_a_count": len(mapping.unmatched_a),
+            "unmatched_b_count": len(mapping.unmatched_b),
+        }
+    if isinstance(mapping, (str, Path)):
+        res = match_neurons(a, b, map_path=mapping)
+        return dict(res.pairs), {
+            "matching_method": res.method,
+            "matched_count": res.n_matched,
+            "unmatched_a_count": len(res.unmatched_a),
+            "unmatched_b_count": len(res.unmatched_b),
+        }
+    if isinstance(mapping, dict):
+        set_a = set(a.neurons["id"])
+        set_b = set(b.neurons["id"])
+        for ka, vb in mapping.items():
+            if ka not in set_a:
+                raise KeyError(f"Mapped neuron {ka!r} not found in circuit A ({a.name})")
+            if vb not in set_b:
+                raise KeyError(f"Mapped neuron {vb!r} not found in circuit B ({b.name})")
+        return dict(mapping), {
+            "matching_method": "dict",
+            "matched_count": len(mapping),
+            "unmatched_a_count": len(set_a - set(mapping.keys())),
+            "unmatched_b_count": len(set_b - set(mapping.values())),
+        }
+    raise TypeError(f"Unsupported mapping type: {type(mapping).__name__}")
+
+
+def _swap_circuits(
+    a: CircuitData,
+    b: CircuitData,
+    mapping: NeuronMatchResult | dict[str, str] | str | Path | None,
+    *,
+    name: str,
+    default_by: str,
+) -> tuple[CircuitData, PerturbationProvenance]:
+    a_to_b, match_meta = _resolve_swap_mapping(a, b, mapping, default_by=default_by)
+    b_to_a = {vb: ka for ka, vb in a_to_b.items()}
+    matched_a = set(a_to_b.keys())
+    matched_b = set(b_to_a.keys())
+
+    # Keep edges of A that touch at least one unmatched neuron in A
+    keep_a = a.edges[~(a.edges["pre"].isin(matched_a) & a.edges["post"].isin(matched_a))].copy()
+
+    # Take edges of B inside the matched subgraph and map their IDs back to A
+    sub_b = b.edges[b.edges["pre"].isin(matched_b) & b.edges["post"].isin(matched_b)].copy()
+    sub_b["pre"] = sub_b["pre"].map(b_to_a)
+    sub_b["post"] = sub_b["post"].map(b_to_a)
+
+    # Align columns to A's schema
+    for col in a.edges.columns:
+        if col not in sub_b.columns:
+            sub_b[col] = 1.0 if col == "sign" else ""
+    sub_b = sub_b[a.edges.columns]
+
+    new_edges = pd.concat([keep_a, sub_b], ignore_index=True)
+    new_circuit = CircuitData(
+        edges=new_edges,
+        neurons=a.neurons.copy(),
+        name=f"{a.name}_{name}",
+    )
+    prov = PerturbationProvenance(
+        name=name,
+        parameters={
+            "source": a.name,
+            "target": b.name,
+            **match_meta,
+            "edges_before": a.n_edges,
+            "edges_after": new_circuit.n_edges,
+        },
+        seed=None,
+    )
+    return new_circuit, prov
+
+
+def version_swap(
+    a: CircuitData,
+    b: CircuitData,
+    mapping: NeuronMatchResult | dict[str, str] | str | Path | None = None,
+) -> tuple[CircuitData, PerturbationProvenance]:
+    """Swap wiring between two versions of the same connectome."""
+    return _swap_circuits(a, b, mapping, name="version_swap", default_by="auto")
+
+
+def cross_fly_swap(
+    a: CircuitData,
+    b: CircuitData,
+    mapping: NeuronMatchResult | dict[str, str] | str | Path | None = None,
+) -> tuple[CircuitData, PerturbationProvenance]:
+    """Swap wiring from another individual fly connectome onto circuit A."""
+    return _swap_circuits(a, b, mapping, name="cross_fly_swap", default_by="type_instance")
+
+
+def synapse_threshold(
+    circuit: CircuitData,
+    k: float,
+) -> tuple[CircuitData, PerturbationProvenance]:
+    """Keep only edges with weight >= k."""
+    if not np.isfinite(k) or k < 0.0:
+        raise ValueError(f"Threshold k must be finite and >= 0, got {k!r}")
+    kept = circuit.edges[circuit.edges["weight"] >= float(k)].reset_index(drop=True)
+    new_circuit = CircuitData(
+        edges=kept,
+        neurons=circuit.neurons.copy(),
+        name=f"{circuit.name}_thresh_{k}",
+    )
+    prov = PerturbationProvenance(
+        name="synapse_threshold",
+        parameters={
+            "k": float(k),
+            "edges_before": circuit.n_edges,
+            "edges_after": new_circuit.n_edges,
+        },
+        seed=None,
+    )
+    return new_circuit, prov
+
+
+def edge_dropout(
+    circuit: CircuitData,
+    p: float,
+    seed: int,
+) -> tuple[CircuitData, PerturbationProvenance]:
+    """Independently drop each edge with probability p."""
+    if not np.isfinite(p) or p < 0.0 or p > 1.0:
+        raise ValueError(f"Dropout probability p must be in [0, 1], got {p!r}")
+    rng = np.random.default_rng(seed)
+    mask = rng.random(circuit.n_edges) >= float(p)
+    kept = circuit.edges.loc[mask].reset_index(drop=True)
+    new_circuit = CircuitData(
+        edges=kept,
+        neurons=circuit.neurons.copy(),
+        name=f"{circuit.name}_dropout_{p}",
+    )
+    prov = PerturbationProvenance(
+        name="edge_dropout",
+        parameters={
+            "p": float(p),
+            "edges_before": circuit.n_edges,
+            "edges_after": new_circuit.n_edges,
+        },
+        seed=int(seed),
+    )
+    return new_circuit, prov
+
+
+def false_edges(
+    circuit: CircuitData,
+    p: float,
+    seed: int,
+    *,
+    weight: float = 1.0,
+) -> tuple[CircuitData, PerturbationProvenance]:
+    """Add random false-positive edges among absent non-self pairs with probability p."""
+    if not np.isfinite(p) or p < 0.0 or p > 1.0:
+        raise ValueError(f"False-edge probability p must be in [0, 1], got {p!r}")
+    if not np.isfinite(weight) or weight <= 0.0:
+        raise ValueError(f"False-edge weight must be finite and > 0, got {weight!r}")
+
+    ids = circuit.neurons["id"].tolist()
+    n = len(ids)
+    existing = set(zip(circuit.edges["pre"], circuit.edges["post"]))
+    existing_non_self = sum(1 for u, v in existing if u != v)
+    n_possible = max(0, n * (n - 1) - existing_non_self)
+
+    rng = np.random.default_rng(seed)
+    n_add = int(rng.binomial(n_possible, float(p))) if n_possible > 0 and p > 0.0 else 0
+
+    added_pairs: list[tuple[str, str]] = []
+    if n_add > 0:
+        if n_possible <= 200_000:
+            absent = [
+                (u, v)
+                for u in ids
+                for v in ids
+                if u != v and (u, v) not in existing
+            ]
+            chosen_idx = rng.choice(len(absent), size=min(n_add, len(absent)), replace=False)
+            added_pairs = [absent[int(i)] for i in chosen_idx]
+        else:
+            seen_new: set[tuple[str, str]] = set()
+            while len(added_pairs) < n_add:
+                u = ids[int(rng.integers(0, n))]
+                v = ids[int(rng.integers(0, n))]
+                if u != v and (u, v) not in existing and (u, v) not in seen_new:
+                    seen_new.add((u, v))
+                    added_pairs.append((u, v))
+
+    if added_pairs:
+        extra = pd.DataFrame(
+            {
+                "pre": [u for u, _ in added_pairs],
+                "post": [v for _, v in added_pairs],
+                "weight": [float(weight)] * len(added_pairs),
+            }
+        )
+        if "sign" in circuit.edges.columns:
+            extra["sign"] = 1.0
+        if "neurotransmitter" in circuit.edges.columns:
+            extra["neurotransmitter"] = ""
+        extra = extra[circuit.edges.columns]
+        new_edges = pd.concat([circuit.edges, extra], ignore_index=True)
+    else:
+        new_edges = circuit.edges.copy()
+
+    new_circuit = CircuitData(
+        edges=new_edges,
+        neurons=circuit.neurons.copy(),
+        name=f"{circuit.name}_false_edges_{p}",
+    )
+    prov = PerturbationProvenance(
+        name="false_edges",
+        parameters={
+            "p": float(p),
+            "weight": float(weight),
+            "edges_before": circuit.n_edges,
+            "edges_added": len(added_pairs),
+            "edges_after": new_circuit.n_edges,
+        },
+        seed=int(seed),
+    )
+    return new_circuit, prov
+
+
+def weight_noise(
+    circuit: CircuitData,
+    sigma: float,
+    seed: int,
+) -> tuple[CircuitData, PerturbationProvenance]:
+    """Apply multiplicative lognormal noise exp(N(0, sigma^2)) to edge weights."""
+    if not np.isfinite(sigma) or sigma < 0.0:
+        raise ValueError(f"sigma must be finite and >= 0, got {sigma!r}")
+    rng = np.random.default_rng(seed)
+    new_edges = circuit.edges.copy()
+    if sigma > 0.0 and not new_edges.empty:
+        factors = np.exp(rng.normal(0.0, float(sigma), size=len(new_edges)))
+        new_edges["weight"] = new_edges["weight"].to_numpy(dtype=np.float64) * factors
+    new_circuit = CircuitData(
+        edges=new_edges,
+        neurons=circuit.neurons.copy(),
+        name=f"{circuit.name}_weight_noise_{sigma}",
+    )
+    prov = PerturbationProvenance(
+        name="weight_noise",
+        parameters={
+            "sigma": float(sigma),
+            "n_edges": new_circuit.n_edges,
+        },
+        seed=int(seed),
+    )
+    return new_circuit, prov
+
+
+def missing_neurons(
+    circuit: CircuitData,
+    frac: float,
+    seed: int,
+    types: Iterable[str] | None = None,
+) -> tuple[CircuitData, PerturbationProvenance]:
+    """Drop a fraction of neurons (optionally restricted to given types) and their incident edges."""
+    if not np.isfinite(frac) or frac < 0.0 or frac > 1.0:
+        raise ValueError(f"frac must be in [0, 1], got {frac!r}")
+    type_list = sorted(set(str(t) for t in types)) if types is not None else None
+    if type_list is not None:
+        eligible = circuit.neurons.loc[circuit.neurons["type"].isin(type_list), "id"].tolist()
+    else:
+        eligible = circuit.neurons["id"].tolist()
+
+    n_drop = int(round(float(frac) * len(eligible)))
+    rng = np.random.default_rng(seed)
+    dropped = (
+        set(rng.choice(eligible, size=n_drop, replace=False).tolist())
+        if n_drop > 0
+        else set()
+    )
+
+    new_neurons = circuit.neurons[~circuit.neurons["id"].isin(dropped)].reset_index(drop=True)
+    new_edges = circuit.edges[
+        ~(circuit.edges["pre"].isin(dropped) | circuit.edges["post"].isin(dropped))
+    ].reset_index(drop=True)
+
+    new_circuit = CircuitData(
+        edges=new_edges,
+        neurons=new_neurons,
+        name=f"{circuit.name}_missing_neurons_{frac}",
+    )
+    prov = PerturbationProvenance(
+        name="missing_neurons",
+        parameters={
+            "frac": float(frac),
+            "types": type_list,
+            "neurons_before": circuit.n_neurons,
+            "neurons_dropped": len(dropped),
+            "neurons_after": new_circuit.n_neurons,
+            "edges_before": circuit.n_edges,
+            "edges_after": new_circuit.n_edges,
+        },
+        seed=int(seed),
+    )
+    return new_circuit, prov
+
+
+def _load_circuit_dir(circuit_dir: Path) -> CircuitData:
+    from neuroos.core.circuit import load_circuit
+
+    if not circuit_dir.exists():
+        raise FileNotFoundError(f"Circuit directory not found: {circuit_dir}")
+    edges_path = next(
+        (circuit_dir / name for name in ("edges.csv", "edges.parquet", "edges.pq") if (circuit_dir / name).exists()),
+        None,
+    )
+    if edges_path is None:
+        raise FileNotFoundError(f"No edges.csv or edges.parquet found in {circuit_dir}")
+    neurons_path = next(
+        (circuit_dir / name for name in ("neurons.csv", "neurons.parquet", "neurons.pq") if (circuit_dir / name).exists()),
+        None,
+    )
+    return load_circuit(edges_path, neurons_path, name=circuit_dir.name)
+
+
+def run_perturb(
+    *,
+    circuit_dir: str | Path,
+    model: str,
+    out_dir: str | Path,
+    p: float | None = None,
+    k: float | None = None,
+    sigma: float | None = None,
+    frac: float | None = None,
+    seed: int = 0,
+    types: list[str] | None = None,
+    target_dir: str | Path | None = None,
+    map_path: str | Path | None = None,
+    weight: float = 1.0,
+) -> dict[str, Any]:
+    """Load a circuit directory, apply a perturbation model, and write perturbed circuit + EXPERIMENTAL report."""
+    import json
+
+    from neuroos.report.compare import compute_wiring_difference, render_compare_html
+
+    cdir = Path(circuit_dir)
+    odir = Path(out_dir)
+    circuit = _load_circuit_dir(cdir)
+
+    if model == "edge_dropout":
+        if p is None:
+            raise ValueError("--p is required for model 'edge_dropout'")
+        perturbed, prov = edge_dropout(circuit, p=p, seed=seed)
+    elif model == "false_edges":
+        if p is None:
+            raise ValueError("--p is required for model 'false_edges'")
+        perturbed, prov = false_edges(circuit, p=p, seed=seed, weight=weight)
+    elif model == "synapse_threshold":
+        if k is None:
+            raise ValueError("--k is required for model 'synapse_threshold'")
+        perturbed, prov = synapse_threshold(circuit, k=k)
+    elif model == "weight_noise":
+        if sigma is None:
+            raise ValueError("--sigma is required for model 'weight_noise'")
+        perturbed, prov = weight_noise(circuit, sigma=sigma, seed=seed)
+    elif model == "missing_neurons":
+        if frac is None:
+            raise ValueError("--frac is required for model 'missing_neurons'")
+        perturbed, prov = missing_neurons(circuit, frac=frac, seed=seed, types=types)
+    elif model in {"version_swap", "cross_fly_swap"}:
+        if target_dir is None:
+            raise ValueError(f"--target is required for model {model!r}")
+        target = _load_circuit_dir(Path(target_dir))
+        fn = version_swap if model == "version_swap" else cross_fly_swap
+        perturbed, prov = fn(circuit, target, mapping=map_path)
+    else:
+        raise ValueError(f"Unknown perturbation model: {model!r}")
+
+    odir.mkdir(parents=True, exist_ok=True)
+    perturbed.edges.to_csv(odir / "edges.csv", index=False)
+    perturbed.neurons.to_csv(odir / "neurons.csv", index=False)
+
+    report = compute_wiring_difference(circuit, perturbed, status="EXPERIMENTAL")
+    report["perturbation"] = prov.to_dict()
+    (odir / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+    base_html = render_compare_html(report)
+    param_json = json.dumps(prov.to_dict(), indent=2)
+    extra_block = (
+        "<h2>Perturbation Provenance</h2>\n"
+        f"<pre>{param_json}</pre>\n"
+        "</body>"
+    )
+    (odir / "report.html").write_text(base_html.replace("</body>", extra_block), encoding="utf-8")
+    return report
+

@@ -113,6 +113,36 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Optional path to references/ directory",
     )
+
+    pt = subparsers.add_parser(
+        "perturb",
+        help="Apply a connectome-error perturbation model to a circuit directory",
+    )
+    pt.add_argument("--circuit", required=True, type=Path, help="Input circuit directory (edges.csv + optional neurons.csv)")
+    pt.add_argument(
+        "--model",
+        required=True,
+        choices=[
+            "version_swap",
+            "synapse_threshold",
+            "edge_dropout",
+            "false_edges",
+            "weight_noise",
+            "missing_neurons",
+            "cross_fly_swap",
+        ],
+        help="Perturbation model name",
+    )
+    pt.add_argument("--p", type=float, default=None, help="Probability parameter (edge_dropout, false_edges)")
+    pt.add_argument("--k", type=float, default=None, help="Minimum synapse weight (synapse_threshold)")
+    pt.add_argument("--sigma", type=float, default=None, help="Lognormal noise sigma (weight_noise)")
+    pt.add_argument("--frac", type=float, default=None, help="Fraction of neurons to drop (missing_neurons)")
+    pt.add_argument("--types", nargs="*", default=None, help="Optional neuron types filter (missing_neurons)")
+    pt.add_argument("--seed", type=int, default=0, help="Random seed (default: 0)")
+    pt.add_argument("--target", type=Path, default=None, help="Target circuit directory (version_swap, cross_fly_swap)")
+    pt.add_argument("--map", dest="map_path", type=Path, default=None, help="Optional mapping CSV (version_swap, cross_fly_swap)")
+    pt.add_argument("--weight", type=float, default=1.0, help="Added edge weight (false_edges, default: 1.0)")
+    pt.add_argument("--out", required=True, type=Path, help="Output directory for perturbed circuit and report")
     return parser
 
 
@@ -159,6 +189,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "demo-export":
         export_demo(args.out, references_dir=args.references_dir)
         print(f"Demo exported to {args.out}")
+        return 0
+    if args.command == "perturb":
+        from neuroos.perturb import run_perturb
+
+        run_perturb(
+            circuit_dir=args.circuit,
+            model=args.model,
+            out_dir=args.out,
+            p=args.p,
+            k=args.k,
+            sigma=args.sigma,
+            frac=args.frac,
+            seed=args.seed,
+            types=args.types,
+            target_dir=args.target,
+            map_path=args.map_path,
+            weight=args.weight,
+        )
+        print(f"Perturbed circuit and report written to {args.out}")
         return 0
     return 1
 
