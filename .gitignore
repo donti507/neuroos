@@ -49,3 +49,6 @@ research/external_review/phase3_probes/
 # Local agent/IDE state
 .agents/
 skills-lock.json
+
+# Generated demo site bundles (built by CI for GitHub Pages)
+site/data/demo/
