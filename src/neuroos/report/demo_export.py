@@ -43,7 +43,7 @@ def _chessfly_commit(ref_dir: Path) -> str:
             return out
     except Exception:
         pass
-    return "c33db9f"
+    return "unknown"
 
 
 def _write_compact_json(path: Path, payload: Any) -> None:
@@ -146,6 +146,9 @@ def export_demo(
             ring, W_pert, masks, params, start_idx=start_idx, horizon=200
         )
 
+        section_statuses = {name: sec["label"] for name, sec in report["sections"].items()}
+        demo_notes = "ring_angles inferred from wiring; null for ER ring neurons. Weights include presynaptic gains exp(g)."
+
         neuron_ids = [str(bid) for bid in g_src.neurons["bodyId"]]
         ring_angles = [None if not np.isfinite(a) else round(float(a), 4) for a in ang]
         activity_payload = {
@@ -153,6 +156,8 @@ def export_demo(
             "source_network": source_network,
             "target_version": target_version,
             "scale": float(scale),
+            "status": section_statuses,
+            "notes": demo_notes,
             "start_index": start_idx,
             "initial_heading_rad": round(float(theta[start_idx]), 4),
             "neuron_ids": neuron_ids,
@@ -181,6 +186,8 @@ def export_demo(
 
         outcomes_payload = {
             "case": case_id,
+            "status": section_statuses,
+            "notes": demo_notes,
             "start_index": start_idx,
             "bump_angle_original_rad": [None if not np.isfinite(v) else round(float(v), 5) for v in angle_orig],
             "bump_angle_swapped_rad": [None if not np.isfinite(v) else round(float(v), 5) for v in angle_swap],

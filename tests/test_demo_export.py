@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import Counter
 import hashlib
 import json
 import subprocess
@@ -34,14 +35,14 @@ def test_demo_export_case_b_schema_and_report_parity(references_dir: Path, tmp_p
     assert total_bytes < 10 * 1024 * 1024
 
     activity = json.loads((case_dir / "activity.json").read_text(encoding="utf-8"))
-    for key in ("case", "source_network", "target_version", "scale", "neuron_ids", "ring_angles", "original", "swapped"):
+    for key in ("case", "source_network", "target_version", "scale", "status", "notes", "neuron_ids", "ring_angles", "original", "swapped"):
         assert key in activity
     assert len(activity["original"]) == 200
     assert len(activity["swapped"]) == 200
     assert len(activity["original"][0]) == len(activity["neuron_ids"])
 
     outcomes = json.loads((case_dir / "outcomes.json").read_text(encoding="utf-8"))
-    for key in ("bump_angle_original_rad", "bump_angle_swapped_rad", "drift_rad", "bump_loss", "failure_types", "failure_counts"):
+    for key in ("status", "notes", "bump_angle_original_rad", "bump_angle_swapped_rad", "drift_rad", "bump_loss", "failure_types", "failure_counts"):
         assert key in outcomes
     assert len(outcomes["bump_angle_original_rad"]) == 200
     assert len(outcomes["bump_angle_swapped_rad"]) == 200
@@ -56,6 +57,13 @@ def test_demo_export_case_b_schema_and_report_parity(references_dir: Path, tmp_p
     exported_report = json.loads((case_dir / "report.json").read_text(encoding="utf-8"))
     validate_report_schema(exported_report)
 
+    expected_counts = {
+        k: v
+        for k, v in exported_report["sections"]["failure_type_simulation"]["counts"].items()
+        if v > 0
+    }
+    assert dict(Counter(outcomes["failure_types"])) == expected_counts
+
     direct_report = robustness_report(
         "mcns|neuron|0|0.0",
         "fafb",
@@ -67,7 +75,11 @@ def test_demo_export_case_b_schema_and_report_parity(references_dir: Path, tmp_p
 
 
 def test_demo_export_cli_help() -> None:
-    neuroos_bin = Path(sys.executable).parent / "neuroos"
-    proc = subprocess.run([str(neuroos_bin), "demo-export", "--help"], capture_output=True, text=True, check=False)
+    proc = subprocess.run(
+        [sys.executable, "-m", "neuroos.cli", "demo-export", "--help"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     assert proc.returncode == 0, proc.stderr
     assert "--out" in proc.stdout
