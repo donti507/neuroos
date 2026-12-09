@@ -1,0 +1,46 @@
+[
+  {
+    "title": "Wiring difference predicts drift",
+    "value": 0.842472,
+    "metric": "Pooled median Pearson r",
+    "status": "VERIFIED",
+    "source": {
+      "arxiv": "2610.29205",
+      "figure": "Linear response predicts drift, panel C",
+      "evidence": "results_v3/confirm_h1_h3.csv"
+    }
+  },
+  {
+    "title": "Early warning of bump loss",
+    "value": 0.76481,
+    "metric": "Pooled held-out AUC",
+    "status": "VERIFIED",
+    "source": {
+      "arxiv": "2610.29205",
+      "figure": "Bump loss, panel C",
+      "evidence": "results_v3/p3_H1.csv"
+    }
+  },
+  {
+    "title": "Integration training did not improve transfer",
+    "value": 0.758715,
+    "metric": "Median hold-error advantage (\u00b0)",
+    "status": "NEGATIVE",
+    "source": {
+      "arxiv": "2610.29205",
+      "figure": "Integration-trained networks do not transfer better, panel A",
+      "evidence": "results_v3/addB_HB1.csv"
+    }
+  },
+  {
+    "title": "Same-fly wiring differences after depth matching",
+    "value": 0.634159,
+    "metric": "Detector effect as a fraction of the smallest between-fly difference",
+    "status": "VERIFIED",
+    "source": {
+      "arxiv": "2610.29205",
+      "figure": "Same-fly reconstruction differences are a substantial fraction of between-fly differences, panel A",
+      "evidence": "results_v3/x4_stats.csv"
+    }
+  }
+]

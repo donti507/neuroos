@@ -1,0 +1,362 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NeuroOS — Connectome Perturbation &amp; Circuit Verification</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0A0F1E',
+        'on-surface': '#EEF0FF',
+        'on-surface-muted': '#A6AABF',
+        'surface-container': '#161B2B',
+        'on-surface-container': '#EEF0FF',
+        'surface-container-high': '#2B3040',
+        'on-surface-container-high': '#EEF0FF',
+        'outline': '#414658',
+        'outline-subtle': '#2B3040',
+        'primary': '#494BD6',
+        'on-primary': '#FFFFFF',
+        'accent-indigo': '#6366F1',
+        'on-accent-indigo': '#03002E',
+        'neural-cyan': '#22D3EE',
+        'on-neural-cyan': '#001F25',
+        'active-gold': '#F5C542',
+        'on-active-gold': '#251A00',
+        'verified-green': '#22C55E',
+        'on-verified-green': '#002109',
+        'experimental-amber': '#F59E0B',
+        'on-experimental-amber': '#2A1700',
+        'negative-red': '#EF4444',
+        'on-negative-red': '#410004',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style>
+    .glass-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .brain-glow {
+      filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.55));
+    }
+    @keyframes pulse-signal {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+    .signal-pulse {
+      animation: pulse-signal 2.4s ease-in-out infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .signal-pulse { animation: none; }
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-[1024px] flex flex-col font-body antialiased" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+  <!-- Global Top Navigation -->
+  <header class="sticky top-0 z-40 border-b border-outline-subtle bg-surface/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-gutter-xl h-16 flex items-center justify-between gap-gutter-md">
+      <a href="../home/HomeDesktop.html" class="flex items-center gap-gutter-sm shrink-0">
+        <svg class="w-6 h-6 text-neural-cyan brain-glow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path d="M9.5 4.5a3.5 3.5 0 0 0-3.4 2.7A3 3 0 0 0 4 10a3 3 0 0 0 1 2.2A3.5 3.5 0 0 0 7.5 18H9v1.5a1.5 1.5 0 0 0 3 0V4.5h-2.5Z"></path>
+          <path d="M14.5 4.5a3.5 3.5 0 0 1 3.4 2.7A3 3 0 0 1 20 10a3 3 0 0 1-1 2.2A3.5 3.5 0 0 1 16.5 18H15v1.5a1.5 1.5 0 0 1-3 0V4.5h2.5Z"></path>
+          <circle cx="9" cy="10" r="1" fill="#F5C542" stroke="none"></circle>
+          <circle cx="15" cy="13" r="1" fill="#22D3EE" stroke="none"></circle>
+        </svg>
+        <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">NeuroOS</span>
+      </a>
+
+      <nav aria-label="Primary navigation" class="flex items-center gap-gutter-md">
+        <a href="../home/HomeDesktop.html" aria-current="page" class="px-gutter-sm py-gutter-xs rounded bg-surface-container text-on-surface font-label text-label-sm border border-outline-subtle" data-design-text-token="label-sm">Home</a>
+        <a href="../explore-3d/Explore3DDesktop.html" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Explore 3D</a>
+        <a href="../experiments/ExperimentsDesktop.html" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Experiments</a>
+        <a href="../findings/FindingsDesktop.html" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Findings</a>
+        <a href="#statistics" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Statistics</a>
+        <a href="#gallery" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Gallery</a>
+        <a href="#docs" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Docs</a>
+        <a href="#data" class="px-gutter-sm py-gutter-xs rounded text-on-surface-muted hover:text-on-surface font-label text-label-sm transition-colors duration-state-change" data-design-text-token="label-sm">Data</a>
+      </nav>
+
+      <div class="flex items-center gap-gutter-sm shrink-0">
+        <!-- COMPONENT: button-icon -->
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Search connectome" class="inline-flex items-center justify-center w-9 h-9 bg-surface-container text-on-surface-container border border-outline-subtle rounded transition-colors duration-state-change ease-state-change hover:bg-surface-container-high hover:border-outline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-indigo">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+        </button>
+
+        <a href="https://github.com/neuro-os/neuroos" class="inline-flex items-center gap-gutter-xs bg-surface-container text-on-surface-container border border-outline px-gutter-md py-gutter-xs rounded font-label text-label-sm hover:bg-surface-container-high transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-label-lg" aria-hidden="true">code</span>
+          <span data-design-text-token="label-sm">GitHub</span>
+        </a>
+
+        <!-- COMPONENT: badge-version -->
+        <span data-component-id="badge-version" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center bg-surface-container text-on-surface-muted border border-outline-subtle px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm tabular-nums">
+          <span data-design-text-token="mono-sm">v0.1.0</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 flex flex-col">
+
+    <!-- Full-Screen Compass Circuit Hero -->
+    <section class="relative w-full min-h-[680px] flex items-center border-b border-outline-subtle overflow-hidden">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrBGbLY4s1obpZCTY6p-muMrASVxh7ASH3GXoi1nwkLXgbYQqiiWwPfcL8MUlg6IS5qXcEGVyq10G8p6I6_klnuMMMqU_C2TCZwCNJQtjU6IB_ZZCDRnLFaSmCn12Ux1xRTrtKhnHcSCiFgG524doJDUMXmew_DH2uyqcT5zwktnNl7hCvRbQ58ZnAmM6z8oHj6V4xt1WzLE_88T0H-wL3_7GVmnYcxIQO0Z5jSxR_SuwNlkBRYYJl9EcsSi-T0g" alt="Glowing 3D fruit-fly compass circuit with neon neuron branches around an ellipsoid ring and protocerebral bridge" class="absolute inset-0 w-full h-full object-cover">
+      <div class="absolute inset-0 bg-gradient-to-b from-surface/75 via-surface/55 to-surface" aria-hidden="true"></div>
+
+      <div class="relative z-10 max-w-7xl w-full mx-auto px-gutter-xl py-section flex flex-col items-start gap-gutter-lg">
+        <span class="inline-flex items-center gap-gutter-xs glass-card px-gutter-md py-gutter-xs rounded-full font-mono text-mono-sm text-neural-cyan">
+          <span class="w-2 h-2 rounded-full bg-active-gold signal-pulse" aria-hidden="true"></span>
+          <span data-design-text-token="mono-sm">Drosophila Central Complex · Compass Circuit</span>
+        </span>
+
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg" class="font-display text-display-lg text-on-surface max-w-3xl text-balance">Change the connectome. Does the prediction survive?</h1>
+
+        <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-lg" class="font-body text-body-lg text-on-surface max-w-prose text-pretty">Robustness reports for connectome-constrained circuit models.</p>
+
+        <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-sm">
+          <!-- COMPONENT: button-with-icon -->
+          <a href="../experiments/ExperimentsDesktop.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary px-gutter-lg py-gutter-sm rounded font-label text-label-lg transition-colors duration-state-change ease-state-change hover:bg-accent-indigo hover:text-on-accent-indigo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-indigo">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+            <span data-design-text-token="label-lg">Watch the experiment</span>
+          </a>
+
+          <!-- Copy-code CTA -->
+          <button type="button" onclick="try{navigator.clipboard.writeText(&#39;pip install neuroos&#39;)}catch(e){}; this.querySelector(&#39;[data-copy-label]&#39;).textContent=&#39;Copied&#39;;" class="inline-flex items-center justify-center gap-gutter-sm glass-card text-on-surface px-gutter-lg py-gutter-sm rounded font-mono text-mono-md hover:border-neural-cyan transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-indigo">
+            <span class="text-neural-cyan" aria-hidden="true">$</span>
+            <span data-design-text-token="mono-md">pip install neuroos</span>
+            <span class="material-symbols-outlined text-label-lg text-on-surface-muted" aria-hidden="true">content_copy</span>
+            <span data-copy-label class="sr-only">Copy command</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="max-w-7xl w-full mx-auto px-gutter-xl py-section flex flex-col gap-section">
+
+      <!-- 4 Stat Tiles -->
+      <section aria-label="Benchmark statistics" class="grid grid-cols-4 gap-gutter-lg items-stretch">
+        <article class="glass-card rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full">
+          <span class="font-mono text-mono-lg text-active-gold tabular-nums" data-design-text-token="mono-lg">434</span>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">real neurons</span>
+            <span class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Compass ring &amp; bridge cells</span>
+          </div>
+        </article>
+        <article class="glass-card rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full">
+          <span class="font-mono text-mono-lg text-neural-cyan tabular-nums" data-design-text-token="mono-lg">3</span>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">connectomes</span>
+            <span class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">FlyWire v630 · v783 · Hemibrain</span>
+          </div>
+        </article>
+        <article class="glass-card rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full">
+          <span class="font-mono text-mono-lg text-verified-green tabular-nums" data-design-text-token="mono-lg">46-case</span>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">parity</span>
+            <span class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Cross-solver verification suite</span>
+          </div>
+        </article>
+        <article class="glass-card rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-sm h-full">
+          <span class="font-mono text-mono-md text-on-surface tabular-nums" data-design-text-token="mono-md">10.5281/zenodo.1094821</span>
+          <div class="flex flex-col gap-gutter-xs">
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">DOI</span>
+            <span class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Citable open-science archive</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- How It Works: 5-Step Horizontal Flow -->
+      <section class="flex flex-col gap-gutter-lg">
+        <div class="flex flex-col gap-gutter-xs">
+          <h2 class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">How it works</h2>
+          <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Five deterministic steps from wiring map to reproducibility verdict.</p>
+        </div>
+
+        <div class="glass-card rounded-lg p-gutter-lg flex items-center justify-between gap-gutter-sm">
+          <div class="flex-1 flex flex-col items-center text-center gap-gutter-sm p-gutter-sm">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container border border-outline text-neural-cyan">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">hub</span>
+            </span>
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Connectome A</span>
+            <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Baseline graph</span>
+          </div>
+
+          <span class="material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">arrow_forward</span>
+
+          <div class="flex-1 flex flex-col items-center text-center gap-gutter-sm p-gutter-sm">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container border border-outline text-on-surface">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">psychology</span>
+            </span>
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Model</span>
+            <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Circuit dynamics</span>
+          </div>
+
+          <span class="material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">arrow_forward</span>
+
+          <div class="flex-1 flex flex-col items-center text-center gap-gutter-sm p-gutter-sm">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container border border-outline text-active-gold">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">swap_horiz</span>
+            </span>
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Swap wiring</span>
+            <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">Prune or jitter</span>
+          </div>
+
+          <span class="material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">arrow_forward</span>
+
+          <div class="flex-1 flex flex-col items-center text-center gap-gutter-sm p-gutter-sm">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container border border-outline text-neural-cyan">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">replay</span>
+            </span>
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Re-run</span>
+            <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">500 trials</span>
+          </div>
+
+          <span class="material-symbols-outlined text-on-surface-muted shrink-0" aria-hidden="true">arrow_forward</span>
+
+          <div class="flex-1 flex flex-col items-center text-center gap-gutter-sm p-gutter-sm">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container border border-outline text-verified-green">
+              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">verified</span>
+            </span>
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Trust-labelled report</span>
+            <span class="font-mono text-mono-sm text-verified-green" data-design-text-token="mono-sm">Survival verdict</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 Feature Cards -->
+      <section aria-label="Core capabilities" class="grid grid-cols-3 gap-gutter-lg items-stretch">
+        <a href="../explore-3d/Explore3DDesktop.html" class="glass-card rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md h-full hover:border-accent-indigo transition-colors duration-state-change">
+          <div class="flex flex-col gap-gutter-sm">
+            <span class="material-symbols-outlined text-headline-md text-neural-cyan" aria-hidden="true">view_in_ar</span>
+            <h3 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">3D Explorer</h3>
+            <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Inspect 434 compass neurons, active somas, and synaptic edge diffs across FlyWire v630, v783, and Hemibrain.</p>
+          </div>
+          <span class="font-label text-label-sm text-neural-cyan" data-design-text-token="label-sm">Open 3D Explorer →</span>
+        </a>
+
+        <a href="../experiments/ExperimentsDesktop.html" class="glass-card rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md h-full hover:border-accent-indigo transition-colors duration-state-change">
+          <div class="flex flex-col gap-gutter-sm">
+            <span class="material-symbols-outlined text-headline-md text-active-gold" aria-hidden="true">analytics</span>
+            <h3 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Robustness Report</h3>
+            <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Quantify prediction survival rates, r-scores, and p-values under edge pruning, weight noise, and cell ablations.</p>
+          </div>
+          <span class="font-label text-label-sm text-neural-cyan" data-design-text-token="label-sm">Run experiment →</span>
+        </a>
+
+        <a href="../findings/FindingsDesktop.html" class="glass-card rounded-lg p-gutter-lg flex flex-col justify-between gap-gutter-md h-full hover:border-accent-indigo transition-colors duration-state-change">
+          <div class="flex flex-col gap-gutter-sm">
+            <span class="material-symbols-outlined text-headline-md text-verified-green" aria-hidden="true">fact_check</span>
+            <h3 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">Trust Labels</h3>
+            <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Every model claim receives an auditable status badge calibrated to statistical survival thresholds.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-gutter-xs">
+            <span class="inline-flex items-center bg-verified-green text-on-verified-green px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm" data-design-text-token="mono-sm">VERIFIED</span>
+            <span class="inline-flex items-center bg-experimental-amber text-on-experimental-amber px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm" data-design-text-token="mono-sm">EXPERIMENTAL</span>
+            <span class="inline-flex items-center bg-negative-red text-on-negative-red px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm" data-design-text-token="mono-sm">NEGATIVE</span>
+          </div>
+        </a>
+      </section>
+
+      <!-- Used For Strip -->
+      <section class="glass-card rounded-lg px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+        <span class="font-mono text-mono-sm text-on-surface-muted uppercase" data-design-text-token="mono-sm">Used for</span>
+        <div class="flex flex-wrap items-center gap-gutter-xl font-body text-body-md text-on-surface">
+          <span data-design-text-token="body-md">Central complex heading models</span>
+          <span class="text-outline" aria-hidden="true">·</span>
+          <span data-design-text-token="body-md">Connectome version audits</span>
+          <span class="text-outline" aria-hidden="true">·</span>
+          <span data-design-text-token="body-md">Peer-review reproducibility</span>
+          <span class="text-outline" aria-hidden="true">·</span>
+          <span data-design-text-token="body-md">Computational neuroscience courses</span>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- Global Footer -->
+  <footer class="border-t border-outline-subtle bg-surface">
+    <div class="max-w-7xl mx-auto px-gutter-xl py-gutter-lg flex flex-wrap items-center justify-between gap-gutter-md text-on-surface-muted">
+      <div class="flex flex-wrap items-center gap-gutter-lg">
+        <span class="font-body text-body-md" data-design-text-token="body-md">Citation: Dorkenwald et al. (2024) FlyWire v783 · NeuroOS Suite</span>
+        <span class="font-mono text-mono-sm text-neural-cyan tabular-nums" data-design-text-token="mono-sm">DOI: 10.5281/zenodo.1094821</span>
+      </div>
+      <div class="flex items-center gap-gutter-lg">
+        <span class="font-mono text-mono-sm" data-design-text-token="mono-sm">MIT License</span>
+        <a href="https://github.com/neuro-os/neuroos" class="font-mono text-mono-sm text-on-surface hover:text-neural-cyan transition-colors duration-state-change" data-design-text-token="mono-sm">github.com/neuro-os/neuroos</a>
+      </div>
+    </div>
+  </footer>
+
+
+
+</body></html>
