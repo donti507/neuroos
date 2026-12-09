@@ -1,0 +1,2633 @@
+{
+ "schema": 1,
+ "dataset": "male-cns:v1.0",
+ "coordinate_units": "micrometers",
+ "license": "CC-BY-4.0",
+ "attribution": "Male CNS connectome, FlyEM (HHMI Janelia), Cambridge Connectomics Group, Google Research. https://male-cns.janelia.org",
+ "faces_per_neuron_target": 2000,
+ "n_neurons": 434,
+ "missing": [],
+ "bounds_um": [
+  [
+   244.00957812500002,
+   57.2798359375,
+   87.5938671875
+  ],
+  [
+   528.3155,
+   262.65353125,
+   314.8554375
+  ]
+ ],
+ "file": "mcns-model-meshes.glb",
+ "bytes": 2879336,
+ "sha256": "bc27af419d6a4c4939dca9a68f92bda30c4cca4e427e7e526cca0a9a5b97b086",
+ "note": "Surfaces simplified for display; node name = bodyId. Brightness on the site is model output.",
+ "neurons": [
+  {
+   "id": "10513",
+   "type": "Delta7",
+   "faces": 2152,
+   "vertices": 1317
+  },
+  {
+   "id": "11184",
+   "type": "Delta7",
+   "faces": 2394,
+   "vertices": 1546
+  },
+  {
+   "id": "14509",
+   "type": "Delta7",
+   "faces": 2250,
+   "vertices": 1416
+  },
+  {
+   "id": "14806",
+   "type": "Delta7",
+   "faces": 2292,
+   "vertices": 1359
+  },
+  {
+   "id": "14816",
+   "type": "Delta7",
+   "faces": 2396,
+   "vertices": 1506
+  },
+  {
+   "id": "15398",
+   "type": "Delta7",
+   "faces": 2058,
+   "vertices": 1318
+  },
+  {
+   "id": "15399",
+   "type": "Delta7",
+   "faces": 2448,
+   "vertices": 1507
+  },
+  {
+   "id": "15409",
+   "type": "Delta7",
+   "faces": 2396,
+   "vertices": 1462
+  },
+  {
+   "id": "15495",
+   "type": "Delta7",
+   "faces": 2278,
+   "vertices": 1454
+  },
+  {
+   "id": "15654",
+   "type": "Delta7",
+   "faces": 2252,
+   "vertices": 1361
+  },
+  {
+   "id": "15837",
+   "type": "Delta7",
+   "faces": 2350,
+   "vertices": 1434
+  },
+  {
+   "id": "15839",
+   "type": "Delta7",
+   "faces": 2208,
+   "vertices": 1396
+  },
+  {
+   "id": "15851",
+   "type": "Delta7",
+   "faces": 2346,
+   "vertices": 1429
+  },
+  {
+   "id": "15904",
+   "type": "Delta7",
+   "faces": 2238,
+   "vertices": 1502
+  },
+  {
+   "id": "16110",
+   "type": "Delta7",
+   "faces": 2278,
+   "vertices": 1451
+  },
+  {
+   "id": "16180",
+   "type": "Delta7",
+   "faces": 2172,
+   "vertices": 1365
+  },
+  {
+   "id": "16234",
+   "type": "Delta7",
+   "faces": 2238,
+   "vertices": 1370
+  },
+  {
+   "id": "16412",
+   "type": "Delta7",
+   "faces": 2080,
+   "vertices": 1320
+  },
+  {
+   "id": "16476",
+   "type": "Delta7",
+   "faces": 2240,
+   "vertices": 1372
+  },
+  {
+   "id": "16540",
+   "type": "Delta7",
+   "faces": 2194,
+   "vertices": 1381
+  },
+  {
+   "id": "16553",
+   "type": "Delta7",
+   "faces": 2040,
+   "vertices": 1233
+  },
+  {
+   "id": "16869",
+   "type": "Delta7",
+   "faces": 1940,
+   "vertices": 1182
+  },
+  {
+   "id": "17024",
+   "type": "Delta7",
+   "faces": 2094,
+   "vertices": 1297
+  },
+  {
+   "id": "17143",
+   "type": "Delta7",
+   "faces": 2100,
+   "vertices": 1302
+  },
+  {
+   "id": "17379",
+   "type": "Delta7",
+   "faces": 1970,
+   "vertices": 1265
+  },
+  {
+   "id": "17753",
+   "type": "Delta7",
+   "faces": 2084,
+   "vertices": 1234
+  },
+  {
+   "id": "17804",
+   "type": "Delta7",
+   "faces": 2146,
+   "vertices": 1377
+  },
+  {
+   "id": "18639",
+   "type": "Delta7",
+   "faces": 2204,
+   "vertices": 1322
+  },
+  {
+   "id": "18823",
+   "type": "Delta7",
+   "faces": 2036,
+   "vertices": 1293
+  },
+  {
+   "id": "35324",
+   "type": "Delta7",
+   "faces": 2148,
+   "vertices": 1346
+  },
+  {
+   "id": "434891",
+   "type": "Delta7",
+   "faces": 2090,
+   "vertices": 1227
+  },
+  {
+   "id": "511841",
+   "type": "Delta7",
+   "faces": 2232,
+   "vertices": 1417
+  },
+  {
+   "id": "515294",
+   "type": "Delta7",
+   "faces": 2266,
+   "vertices": 1415
+  },
+  {
+   "id": "515961",
+   "type": "Delta7",
+   "faces": 2114,
+   "vertices": 1343
+  },
+  {
+   "id": "517417",
+   "type": "Delta7",
+   "faces": 2282,
+   "vertices": 1386
+  },
+  {
+   "id": "519331",
+   "type": "Delta7",
+   "faces": 2112,
+   "vertices": 1361
+  },
+  {
+   "id": "519332",
+   "type": "Delta7",
+   "faces": 2178,
+   "vertices": 1307
+  },
+  {
+   "id": "522994",
+   "type": "Delta7",
+   "faces": 2140,
+   "vertices": 1303
+  },
+  {
+   "id": "524074",
+   "type": "Delta7",
+   "faces": 2078,
+   "vertices": 1290
+  },
+  {
+   "id": "529318",
+   "type": "Delta7",
+   "faces": 1990,
+   "vertices": 1282
+  },
+  {
+   "id": "533725",
+   "type": "Delta7",
+   "faces": 2288,
+   "vertices": 1389
+  },
+  {
+   "id": "568155",
+   "type": "Delta7",
+   "faces": 2232,
+   "vertices": 1338
+  },
+  {
+   "id": "10539",
+   "type": "EPG",
+   "faces": 2112,
+   "vertices": 1540
+  },
+  {
+   "id": "11307",
+   "type": "EPG",
+   "faces": 2202,
+   "vertices": 1549
+  },
+  {
+   "id": "11503",
+   "type": "EPG",
+   "faces": 1798,
+   "vertices": 1303
+  },
+  {
+   "id": "11874",
+   "type": "EPG",
+   "faces": 2068,
+   "vertices": 1500
+  },
+  {
+   "id": "11987",
+   "type": "EPG",
+   "faces": 2080,
+   "vertices": 1495
+  },
+  {
+   "id": "11989",
+   "type": "EPG",
+   "faces": 2010,
+   "vertices": 1418
+  },
+  {
+   "id": "12449",
+   "type": "EPG",
+   "faces": 1928,
+   "vertices": 1367
+  },
+  {
+   "id": "13217",
+   "type": "EPG",
+   "faces": 2222,
+   "vertices": 1548
+  },
+  {
+   "id": "14507",
+   "type": "EPG",
+   "faces": 1846,
+   "vertices": 1357
+  },
+  {
+   "id": "14727",
+   "type": "EPG",
+   "faces": 1946,
+   "vertices": 1410
+  },
+  {
+   "id": "15616",
+   "type": "EPG",
+   "faces": 2266,
+   "vertices": 1656
+  },
+  {
+   "id": "15713",
+   "type": "EPG",
+   "faces": 1870,
+   "vertices": 1324
+  },
+  {
+   "id": "16360",
+   "type": "EPG",
+   "faces": 1994,
+   "vertices": 1406
+  },
+  {
+   "id": "19125",
+   "type": "EPG",
+   "faces": 1880,
+   "vertices": 1416
+  },
+  {
+   "id": "19825",
+   "type": "EPG",
+   "faces": 1832,
+   "vertices": 1293
+  },
+  {
+   "id": "84758",
+   "type": "EPG",
+   "faces": 2110,
+   "vertices": 1520
+  },
+  {
+   "id": "88342",
+   "type": "EPG",
+   "faces": 2080,
+   "vertices": 1469
+  },
+  {
+   "id": "92188",
+   "type": "EPG",
+   "faces": 2140,
+   "vertices": 1557
+  },
+  {
+   "id": "107195",
+   "type": "EPG",
+   "faces": 1898,
+   "vertices": 1306
+  },
+  {
+   "id": "131313",
+   "type": "EPG",
+   "faces": 1720,
+   "vertices": 1245
+  },
+  {
+   "id": "512305",
+   "type": "EPG",
+   "faces": 1952,
+   "vertices": 1429
+  },
+  {
+   "id": "512513",
+   "type": "EPG",
+   "faces": 2318,
+   "vertices": 1729
+  },
+  {
+   "id": "512514",
+   "type": "EPG",
+   "faces": 2156,
+   "vertices": 1575
+  },
+  {
+   "id": "512928",
+   "type": "EPG",
+   "faces": 2276,
+   "vertices": 1753
+  },
+  {
+   "id": "513033",
+   "type": "EPG",
+   "faces": 2028,
+   "vertices": 1407
+  },
+  {
+   "id": "513284",
+   "type": "EPG",
+   "faces": 2328,
+   "vertices": 1764
+  },
+  {
+   "id": "513463",
+   "type": "EPG",
+   "faces": 1978,
+   "vertices": 1427
+  },
+  {
+   "id": "513464",
+   "type": "EPG",
+   "faces": 1782,
+   "vertices": 1302
+  },
+  {
+   "id": "513517",
+   "type": "EPG",
+   "faces": 2094,
+   "vertices": 1505
+  },
+  {
+   "id": "513520",
+   "type": "EPG",
+   "faces": 1896,
+   "vertices": 1353
+  },
+  {
+   "id": "514126",
+   "type": "EPG",
+   "faces": 2098,
+   "vertices": 1573
+  },
+  {
+   "id": "515675",
+   "type": "EPG",
+   "faces": 2356,
+   "vertices": 1715
+  },
+  {
+   "id": "519140",
+   "type": "EPG",
+   "faces": 2416,
+   "vertices": 1750
+  },
+  {
+   "id": "519144",
+   "type": "EPG",
+   "faces": 2044,
+   "vertices": 1485
+  },
+  {
+   "id": "519328",
+   "type": "EPG",
+   "faces": 2134,
+   "vertices": 1474
+  },
+  {
+   "id": "519941",
+   "type": "EPG",
+   "faces": 2226,
+   "vertices": 1623
+  },
+  {
+   "id": "520581",
+   "type": "EPG",
+   "faces": 1960,
+   "vertices": 1479
+  },
+  {
+   "id": "520812",
+   "type": "EPG",
+   "faces": 1808,
+   "vertices": 1321
+  },
+  {
+   "id": "520818",
+   "type": "EPG",
+   "faces": 2158,
+   "vertices": 1522
+  },
+  {
+   "id": "521409",
+   "type": "EPG",
+   "faces": 1870,
+   "vertices": 1379
+  },
+  {
+   "id": "521812",
+   "type": "EPG",
+   "faces": 1864,
+   "vertices": 1337
+  },
+  {
+   "id": "521813",
+   "type": "EPG",
+   "faces": 2264,
+   "vertices": 1607
+  },
+  {
+   "id": "523786",
+   "type": "EPG",
+   "faces": 1968,
+   "vertices": 1497
+  },
+  {
+   "id": "524073",
+   "type": "EPG",
+   "faces": 2126,
+   "vertices": 1510
+  },
+  {
+   "id": "556346",
+   "type": "EPG",
+   "faces": 1766,
+   "vertices": 1245
+  },
+  {
+   "id": "556347",
+   "type": "EPG",
+   "faces": 1986,
+   "vertices": 1472
+  },
+  {
+   "id": "40768",
+   "type": "EPGt",
+   "faces": 1500,
+   "vertices": 880
+  },
+  {
+   "id": "55630",
+   "type": "EPGt",
+   "faces": 1498,
+   "vertices": 904
+  },
+  {
+   "id": "57591",
+   "type": "EPGt",
+   "faces": 1497,
+   "vertices": 871
+  },
+  {
+   "id": "543506",
+   "type": "EPGt",
+   "faces": 1498,
+   "vertices": 904
+  },
+  {
+   "id": "26798",
+   "type": "ER1_a",
+   "faces": 1499,
+   "vertices": 1003
+  },
+  {
+   "id": "30371",
+   "type": "ER1_a",
+   "faces": 1498,
+   "vertices": 1036
+  },
+  {
+   "id": "31681",
+   "type": "ER1_a",
+   "faces": 1498,
+   "vertices": 1016
+  },
+  {
+   "id": "31735",
+   "type": "ER1_a",
+   "faces": 1498,
+   "vertices": 985
+  },
+  {
+   "id": "32315",
+   "type": "ER1_a",
+   "faces": 1500,
+   "vertices": 984
+  },
+  {
+   "id": "39095",
+   "type": "ER1_a",
+   "faces": 1500,
+   "vertices": 996
+  },
+  {
+   "id": "42509",
+   "type": "ER1_a",
+   "faces": 1500,
+   "vertices": 1011
+  },
+  {
+   "id": "54597",
+   "type": "ER1_a",
+   "faces": 1498,
+   "vertices": 984
+  },
+  {
+   "id": "67174",
+   "type": "ER1_a",
+   "faces": 1500,
+   "vertices": 1011
+  },
+  {
+   "id": "69319",
+   "type": "ER1_a",
+   "faces": 1500,
+   "vertices": 1004
+  },
+  {
+   "id": "80867",
+   "type": "ER1_a",
+   "faces": 1500,
+   "vertices": 933
+  },
+  {
+   "id": "23703",
+   "type": "ER1_b",
+   "faces": 1498,
+   "vertices": 973
+  },
+  {
+   "id": "34652",
+   "type": "ER1_b",
+   "faces": 1498,
+   "vertices": 958
+  },
+  {
+   "id": "35978",
+   "type": "ER1_b",
+   "faces": 1500,
+   "vertices": 979
+  },
+  {
+   "id": "36384",
+   "type": "ER1_b",
+   "faces": 1500,
+   "vertices": 1013
+  },
+  {
+   "id": "36730",
+   "type": "ER1_b",
+   "faces": 1500,
+   "vertices": 976
+  },
+  {
+   "id": "37058",
+   "type": "ER1_b",
+   "faces": 1500,
+   "vertices": 1030
+  },
+  {
+   "id": "37105",
+   "type": "ER1_b",
+   "faces": 1499,
+   "vertices": 966
+  },
+  {
+   "id": "38268",
+   "type": "ER1_b",
+   "faces": 1498,
+   "vertices": 985
+  },
+  {
+   "id": "40213",
+   "type": "ER1_b",
+   "faces": 1498,
+   "vertices": 908
+  },
+  {
+   "id": "42241",
+   "type": "ER1_b",
+   "faces": 1500,
+   "vertices": 990
+  },
+  {
+   "id": "61273",
+   "type": "ER1_b",
+   "faces": 1498,
+   "vertices": 968
+  },
+  {
+   "id": "518690",
+   "type": "ER1_b",
+   "faces": 1498,
+   "vertices": 982
+  },
+  {
+   "id": "523816",
+   "type": "ER1_b",
+   "faces": 1498,
+   "vertices": 987
+  },
+  {
+   "id": "36235",
+   "type": "ER1_c",
+   "faces": 1500,
+   "vertices": 1034
+  },
+  {
+   "id": "71503",
+   "type": "ER1_c",
+   "faces": 1498,
+   "vertices": 1025
+  },
+  {
+   "id": "72491",
+   "type": "ER1_c",
+   "faces": 1500,
+   "vertices": 989
+  },
+  {
+   "id": "511857",
+   "type": "ER1_c",
+   "faces": 1498,
+   "vertices": 1021
+  },
+  {
+   "id": "20253",
+   "type": "ER2_a",
+   "faces": 1500,
+   "vertices": 1029
+  },
+  {
+   "id": "20559",
+   "type": "ER2_a",
+   "faces": 1498,
+   "vertices": 1077
+  },
+  {
+   "id": "20590",
+   "type": "ER2_a",
+   "faces": 1498,
+   "vertices": 1047
+  },
+  {
+   "id": "20605",
+   "type": "ER2_a",
+   "faces": 1498,
+   "vertices": 1047
+  },
+  {
+   "id": "20664",
+   "type": "ER2_a",
+   "faces": 1498,
+   "vertices": 1106
+  },
+  {
+   "id": "21179",
+   "type": "ER2_a",
+   "faces": 1498,
+   "vertices": 1029
+  },
+  {
+   "id": "21277",
+   "type": "ER2_a",
+   "faces": 1500,
+   "vertices": 1037
+  },
+  {
+   "id": "21645",
+   "type": "ER2_a",
+   "faces": 1500,
+   "vertices": 1082
+  },
+  {
+   "id": "21882",
+   "type": "ER2_a",
+   "faces": 1500,
+   "vertices": 1034
+  },
+  {
+   "id": "23097",
+   "type": "ER2_a",
+   "faces": 1500,
+   "vertices": 1020
+  },
+  {
+   "id": "36524",
+   "type": "ER2_a",
+   "faces": 1500,
+   "vertices": 1053
+  },
+  {
+   "id": "517059",
+   "type": "ER2_a",
+   "faces": 1500,
+   "vertices": 1082
+  },
+  {
+   "id": "18058",
+   "type": "ER2_b",
+   "faces": 1498,
+   "vertices": 1002
+  },
+  {
+   "id": "26136",
+   "type": "ER2_b",
+   "faces": 1500,
+   "vertices": 1037
+  },
+  {
+   "id": "514042",
+   "type": "ER2_b",
+   "faces": 1498,
+   "vertices": 1001
+  },
+  {
+   "id": "514803",
+   "type": "ER2_b",
+   "faces": 1500,
+   "vertices": 1009
+  },
+  {
+   "id": "11933",
+   "type": "ER2_c",
+   "faces": 1500,
+   "vertices": 1135
+  },
+  {
+   "id": "12357",
+   "type": "ER2_c",
+   "faces": 1498,
+   "vertices": 1096
+  },
+  {
+   "id": "18508",
+   "type": "ER2_c",
+   "faces": 1498,
+   "vertices": 1047
+  },
+  {
+   "id": "18664",
+   "type": "ER2_c",
+   "faces": 1498,
+   "vertices": 1027
+  },
+  {
+   "id": "18733",
+   "type": "ER2_c",
+   "faces": 1538,
+   "vertices": 1081
+  },
+  {
+   "id": "19355",
+   "type": "ER2_c",
+   "faces": 1498,
+   "vertices": 1064
+  },
+  {
+   "id": "19425",
+   "type": "ER2_c",
+   "faces": 1500,
+   "vertices": 1071
+  },
+  {
+   "id": "19569",
+   "type": "ER2_c",
+   "faces": 1500,
+   "vertices": 1156
+  },
+  {
+   "id": "19807",
+   "type": "ER2_c",
+   "faces": 1498,
+   "vertices": 1055
+  },
+  {
+   "id": "19900",
+   "type": "ER2_c",
+   "faces": 1498,
+   "vertices": 999
+  },
+  {
+   "id": "19917",
+   "type": "ER2_c",
+   "faces": 1498,
+   "vertices": 1013
+  },
+  {
+   "id": "19935",
+   "type": "ER2_c",
+   "faces": 1496,
+   "vertices": 1023
+  },
+  {
+   "id": "20317",
+   "type": "ER2_c",
+   "faces": 1498,
+   "vertices": 1028
+  },
+  {
+   "id": "20883",
+   "type": "ER2_c",
+   "faces": 1498,
+   "vertices": 1157
+  },
+  {
+   "id": "20945",
+   "type": "ER2_c",
+   "faces": 1500,
+   "vertices": 1166
+  },
+  {
+   "id": "21449",
+   "type": "ER2_c",
+   "faces": 1500,
+   "vertices": 1059
+  },
+  {
+   "id": "21752",
+   "type": "ER2_c",
+   "faces": 1498,
+   "vertices": 1037
+  },
+  {
+   "id": "25709",
+   "type": "ER2_c",
+   "faces": 1498,
+   "vertices": 1104
+  },
+  {
+   "id": "50888",
+   "type": "ER2_c",
+   "faces": 1500,
+   "vertices": 1060
+  },
+  {
+   "id": "522745",
+   "type": "ER2_c",
+   "faces": 1498,
+   "vertices": 1124
+  },
+  {
+   "id": "15444",
+   "type": "ER2_d",
+   "faces": 1500,
+   "vertices": 1036
+  },
+  {
+   "id": "17679",
+   "type": "ER2_d",
+   "faces": 1496,
+   "vertices": 997
+  },
+  {
+   "id": "20678",
+   "type": "ER2_d",
+   "faces": 1498,
+   "vertices": 1064
+  },
+  {
+   "id": "21059",
+   "type": "ER2_d",
+   "faces": 1498,
+   "vertices": 1047
+  },
+  {
+   "id": "524075",
+   "type": "ER2_d",
+   "faces": 1500,
+   "vertices": 1010
+  },
+  {
+   "id": "20385",
+   "type": "ER3a_a",
+   "faces": 1500,
+   "vertices": 995
+  },
+  {
+   "id": "23163",
+   "type": "ER3a_a",
+   "faces": 1500,
+   "vertices": 960
+  },
+  {
+   "id": "26841",
+   "type": "ER3a_a",
+   "faces": 1500,
+   "vertices": 988
+  },
+  {
+   "id": "30171",
+   "type": "ER3a_a",
+   "faces": 1498,
+   "vertices": 997
+  },
+  {
+   "id": "34239",
+   "type": "ER3a_a",
+   "faces": 1500,
+   "vertices": 966
+  },
+  {
+   "id": "35545",
+   "type": "ER3a_a",
+   "faces": 1498,
+   "vertices": 1022
+  },
+  {
+   "id": "36327",
+   "type": "ER3a_a",
+   "faces": 1496,
+   "vertices": 989
+  },
+  {
+   "id": "41908",
+   "type": "ER3a_a",
+   "faces": 1500,
+   "vertices": 979
+  },
+  {
+   "id": "56993",
+   "type": "ER3a_a",
+   "faces": 1498,
+   "vertices": 966
+  },
+  {
+   "id": "72824",
+   "type": "ER3a_a",
+   "faces": 1498,
+   "vertices": 1052
+  },
+  {
+   "id": "104306",
+   "type": "ER3a_a",
+   "faces": 1500,
+   "vertices": 991
+  },
+  {
+   "id": "512515",
+   "type": "ER3a_a",
+   "faces": 1498,
+   "vertices": 955
+  },
+  {
+   "id": "523035",
+   "type": "ER3a_a",
+   "faces": 1499,
+   "vertices": 1003
+  },
+  {
+   "id": "529826",
+   "type": "ER3a_a",
+   "faces": 1498,
+   "vertices": 968
+  },
+  {
+   "id": "533062",
+   "type": "ER3a_a",
+   "faces": 1500,
+   "vertices": 1041
+  },
+  {
+   "id": "29711",
+   "type": "ER3a_b",
+   "faces": 1500,
+   "vertices": 1068
+  },
+  {
+   "id": "33911",
+   "type": "ER3a_b",
+   "faces": 1500,
+   "vertices": 1035
+  },
+  {
+   "id": "34737",
+   "type": "ER3a_b",
+   "faces": 1500,
+   "vertices": 988
+  },
+  {
+   "id": "34922",
+   "type": "ER3a_b",
+   "faces": 1500,
+   "vertices": 1010
+  },
+  {
+   "id": "36928",
+   "type": "ER3a_b",
+   "faces": 1496,
+   "vertices": 952
+  },
+  {
+   "id": "511777",
+   "type": "ER3a_b",
+   "faces": 1500,
+   "vertices": 1019
+  },
+  {
+   "id": "30443",
+   "type": "ER3a_c",
+   "faces": 1500,
+   "vertices": 980
+  },
+  {
+   "id": "31121",
+   "type": "ER3a_c",
+   "faces": 1500,
+   "vertices": 996
+  },
+  {
+   "id": "41665",
+   "type": "ER3a_c",
+   "faces": 1500,
+   "vertices": 971
+  },
+  {
+   "id": "544496",
+   "type": "ER3a_c",
+   "faces": 1498,
+   "vertices": 1010
+  },
+  {
+   "id": "23859",
+   "type": "ER3a_d",
+   "faces": 1498,
+   "vertices": 960
+  },
+  {
+   "id": "31970",
+   "type": "ER3a_d",
+   "faces": 1498,
+   "vertices": 1019
+  },
+  {
+   "id": "38001",
+   "type": "ER3a_d",
+   "faces": 1500,
+   "vertices": 989
+  },
+  {
+   "id": "69454",
+   "type": "ER3a_d",
+   "faces": 1500,
+   "vertices": 979
+  },
+  {
+   "id": "519329",
+   "type": "ER3a_d",
+   "faces": 1500,
+   "vertices": 1010
+  },
+  {
+   "id": "22644",
+   "type": "ER3d_a",
+   "faces": 1500,
+   "vertices": 984
+  },
+  {
+   "id": "31684",
+   "type": "ER3d_a",
+   "faces": 1499,
+   "vertices": 1018
+  },
+  {
+   "id": "37758",
+   "type": "ER3d_a",
+   "faces": 1496,
+   "vertices": 990
+  },
+  {
+   "id": "38306",
+   "type": "ER3d_a",
+   "faces": 1500,
+   "vertices": 980
+  },
+  {
+   "id": "43212",
+   "type": "ER3d_a",
+   "faces": 1500,
+   "vertices": 1012
+  },
+  {
+   "id": "47036",
+   "type": "ER3d_a",
+   "faces": 1498,
+   "vertices": 1047
+  },
+  {
+   "id": "527150",
+   "type": "ER3d_a",
+   "faces": 1500,
+   "vertices": 1004
+  },
+  {
+   "id": "28701",
+   "type": "ER3d_b",
+   "faces": 1498,
+   "vertices": 935
+  },
+  {
+   "id": "29046",
+   "type": "ER3d_b",
+   "faces": 1498,
+   "vertices": 928
+  },
+  {
+   "id": "29177",
+   "type": "ER3d_b",
+   "faces": 1498,
+   "vertices": 965
+  },
+  {
+   "id": "29791",
+   "type": "ER3d_b",
+   "faces": 1498,
+   "vertices": 963
+  },
+  {
+   "id": "30178",
+   "type": "ER3d_b",
+   "faces": 1500,
+   "vertices": 921
+  },
+  {
+   "id": "30522",
+   "type": "ER3d_b",
+   "faces": 1498,
+   "vertices": 924
+  },
+  {
+   "id": "30592",
+   "type": "ER3d_b",
+   "faces": 1498,
+   "vertices": 1009
+  },
+  {
+   "id": "30674",
+   "type": "ER3d_b",
+   "faces": 1498,
+   "vertices": 978
+  },
+  {
+   "id": "31263",
+   "type": "ER3d_b",
+   "faces": 1498,
+   "vertices": 962
+  },
+  {
+   "id": "33589",
+   "type": "ER3d_b",
+   "faces": 1500,
+   "vertices": 945
+  },
+  {
+   "id": "34038",
+   "type": "ER3d_b",
+   "faces": 1498,
+   "vertices": 957
+  },
+  {
+   "id": "40558",
+   "type": "ER3d_b",
+   "faces": 1498,
+   "vertices": 994
+  },
+  {
+   "id": "45839",
+   "type": "ER3d_b",
+   "faces": 1500,
+   "vertices": 918
+  },
+  {
+   "id": "46262",
+   "type": "ER3d_b",
+   "faces": 1500,
+   "vertices": 914
+  },
+  {
+   "id": "48956",
+   "type": "ER3d_b",
+   "faces": 1498,
+   "vertices": 1001
+  },
+  {
+   "id": "51382",
+   "type": "ER3d_b",
+   "faces": 1498,
+   "vertices": 937
+  },
+  {
+   "id": "54912",
+   "type": "ER3d_b",
+   "faces": 1500,
+   "vertices": 933
+  },
+  {
+   "id": "512608",
+   "type": "ER3d_b",
+   "faces": 1498,
+   "vertices": 968
+  },
+  {
+   "id": "524068",
+   "type": "ER3d_b",
+   "faces": 1496,
+   "vertices": 962
+  },
+  {
+   "id": "529330",
+   "type": "ER3d_b",
+   "faces": 1500,
+   "vertices": 933
+  },
+  {
+   "id": "25329",
+   "type": "ER3d_c",
+   "faces": 1500,
+   "vertices": 979
+  },
+  {
+   "id": "27269",
+   "type": "ER3d_c",
+   "faces": 1498,
+   "vertices": 999
+  },
+  {
+   "id": "27454",
+   "type": "ER3d_c",
+   "faces": 1500,
+   "vertices": 989
+  },
+  {
+   "id": "35641",
+   "type": "ER3d_c",
+   "faces": 1498,
+   "vertices": 979
+  },
+  {
+   "id": "47859",
+   "type": "ER3d_c",
+   "faces": 1500,
+   "vertices": 1046
+  },
+  {
+   "id": "48318",
+   "type": "ER3d_c",
+   "faces": 1500,
+   "vertices": 936
+  },
+  {
+   "id": "49378",
+   "type": "ER3d_c",
+   "faces": 1498,
+   "vertices": 988
+  },
+  {
+   "id": "63782",
+   "type": "ER3d_c",
+   "faces": 1498,
+   "vertices": 999
+  },
+  {
+   "id": "522806",
+   "type": "ER3d_c",
+   "faces": 1496,
+   "vertices": 986
+  },
+  {
+   "id": "20514",
+   "type": "ER3d_d",
+   "faces": 1500,
+   "vertices": 986
+  },
+  {
+   "id": "27052",
+   "type": "ER3d_d",
+   "faces": 1498,
+   "vertices": 985
+  },
+  {
+   "id": "27246",
+   "type": "ER3d_d",
+   "faces": 1498,
+   "vertices": 975
+  },
+  {
+   "id": "27903",
+   "type": "ER3d_d",
+   "faces": 1500,
+   "vertices": 953
+  },
+  {
+   "id": "31541",
+   "type": "ER3d_d",
+   "faces": 1500,
+   "vertices": 959
+  },
+  {
+   "id": "43039",
+   "type": "ER3d_d",
+   "faces": 1496,
+   "vertices": 968
+  },
+  {
+   "id": "44127",
+   "type": "ER3d_d",
+   "faces": 1498,
+   "vertices": 940
+  },
+  {
+   "id": "47464",
+   "type": "ER3d_d",
+   "faces": 1498,
+   "vertices": 968
+  },
+  {
+   "id": "517603",
+   "type": "ER3d_d",
+   "faces": 1500,
+   "vertices": 1002
+  },
+  {
+   "id": "522759",
+   "type": "ER3d_d",
+   "faces": 1498,
+   "vertices": 939
+  },
+  {
+   "id": "530339",
+   "type": "ER3d_d",
+   "faces": 1500,
+   "vertices": 988
+  },
+  {
+   "id": "21664",
+   "type": "ER3d_e",
+   "faces": 1500,
+   "vertices": 1006
+  },
+  {
+   "id": "25494",
+   "type": "ER3d_e",
+   "faces": 1498,
+   "vertices": 1006
+  },
+  {
+   "id": "37437",
+   "type": "ER3d_e",
+   "faces": 1500,
+   "vertices": 1018
+  },
+  {
+   "id": "37817",
+   "type": "ER3d_e",
+   "faces": 1500,
+   "vertices": 1013
+  },
+  {
+   "id": "42264",
+   "type": "ER3d_e",
+   "faces": 1498,
+   "vertices": 1011
+  },
+  {
+   "id": "44830",
+   "type": "ER3d_e",
+   "faces": 1492,
+   "vertices": 1003
+  },
+  {
+   "id": "527199",
+   "type": "ER3d_e",
+   "faces": 1500,
+   "vertices": 1015
+  },
+  {
+   "id": "17561",
+   "type": "ER3m",
+   "faces": 1498,
+   "vertices": 996
+  },
+  {
+   "id": "19169",
+   "type": "ER3m",
+   "faces": 1498,
+   "vertices": 953
+  },
+  {
+   "id": "26295",
+   "type": "ER3m",
+   "faces": 1498,
+   "vertices": 973
+  },
+  {
+   "id": "26939",
+   "type": "ER3m",
+   "faces": 1498,
+   "vertices": 993
+  },
+  {
+   "id": "27013",
+   "type": "ER3m",
+   "faces": 1498,
+   "vertices": 981
+  },
+  {
+   "id": "27348",
+   "type": "ER3m",
+   "faces": 1500,
+   "vertices": 960
+  },
+  {
+   "id": "28430",
+   "type": "ER3m",
+   "faces": 1498,
+   "vertices": 958
+  },
+  {
+   "id": "28627",
+   "type": "ER3m",
+   "faces": 1498,
+   "vertices": 997
+  },
+  {
+   "id": "29842",
+   "type": "ER3m",
+   "faces": 1500,
+   "vertices": 968
+  },
+  {
+   "id": "31051",
+   "type": "ER3m",
+   "faces": 1500,
+   "vertices": 990
+  },
+  {
+   "id": "38084",
+   "type": "ER3m",
+   "faces": 1498,
+   "vertices": 1013
+  },
+  {
+   "id": "44422",
+   "type": "ER3m",
+   "faces": 1496,
+   "vertices": 936
+  },
+  {
+   "id": "44814",
+   "type": "ER3m",
+   "faces": 1498,
+   "vertices": 986
+  },
+  {
+   "id": "47186",
+   "type": "ER3m",
+   "faces": 1498,
+   "vertices": 902
+  },
+  {
+   "id": "52832",
+   "type": "ER3m",
+   "faces": 1500,
+   "vertices": 988
+  },
+  {
+   "id": "59230",
+   "type": "ER3m",
+   "faces": 1498,
+   "vertices": 1015
+  },
+  {
+   "id": "529847",
+   "type": "ER3m",
+   "faces": 1498,
+   "vertices": 996
+  },
+  {
+   "id": "532637",
+   "type": "ER3m",
+   "faces": 1500,
+   "vertices": 993
+  },
+  {
+   "id": "25359",
+   "type": "ER3p_a",
+   "faces": 1500,
+   "vertices": 906
+  },
+  {
+   "id": "27806",
+   "type": "ER3p_a",
+   "faces": 1498,
+   "vertices": 925
+  },
+  {
+   "id": "31088",
+   "type": "ER3p_a",
+   "faces": 1500,
+   "vertices": 883
+  },
+  {
+   "id": "39503",
+   "type": "ER3p_a",
+   "faces": 1500,
+   "vertices": 903
+  },
+  {
+   "id": "46089",
+   "type": "ER3p_a",
+   "faces": 1500,
+   "vertices": 885
+  },
+  {
+   "id": "47271",
+   "type": "ER3p_a",
+   "faces": 1500,
+   "vertices": 929
+  },
+  {
+   "id": "48096",
+   "type": "ER3p_a",
+   "faces": 1498,
+   "vertices": 891
+  },
+  {
+   "id": "49002",
+   "type": "ER3p_a",
+   "faces": 1500,
+   "vertices": 875
+  },
+  {
+   "id": "50007",
+   "type": "ER3p_a",
+   "faces": 1498,
+   "vertices": 949
+  },
+  {
+   "id": "53745",
+   "type": "ER3p_a",
+   "faces": 1498,
+   "vertices": 930
+  },
+  {
+   "id": "512607",
+   "type": "ER3p_a",
+   "faces": 1496,
+   "vertices": 933
+  },
+  {
+   "id": "515761",
+   "type": "ER3p_a",
+   "faces": 1496,
+   "vertices": 871
+  },
+  {
+   "id": "517602",
+   "type": "ER3p_a",
+   "faces": 1500,
+   "vertices": 876
+  },
+  {
+   "id": "529207",
+   "type": "ER3p_a",
+   "faces": 1498,
+   "vertices": 923
+  },
+  {
+   "id": "45134",
+   "type": "ER3p_b",
+   "faces": 1500,
+   "vertices": 911
+  },
+  {
+   "id": "49869",
+   "type": "ER3p_b",
+   "faces": 1500,
+   "vertices": 917
+  },
+  {
+   "id": "53618",
+   "type": "ER3p_b",
+   "faces": 1500,
+   "vertices": 865
+  },
+  {
+   "id": "514180",
+   "type": "ER3p_b",
+   "faces": 1498,
+   "vertices": 884
+  },
+  {
+   "id": "24093",
+   "type": "ER3w_a",
+   "faces": 1500,
+   "vertices": 1035
+  },
+  {
+   "id": "25297",
+   "type": "ER3w_a",
+   "faces": 1498,
+   "vertices": 963
+  },
+  {
+   "id": "43683",
+   "type": "ER3w_a",
+   "faces": 1498,
+   "vertices": 935
+  },
+  {
+   "id": "46242",
+   "type": "ER3w_a",
+   "faces": 1500,
+   "vertices": 960
+  },
+  {
+   "id": "46707",
+   "type": "ER3w_a",
+   "faces": 1500,
+   "vertices": 998
+  },
+  {
+   "id": "517264",
+   "type": "ER3w_a",
+   "faces": 1500,
+   "vertices": 988
+  },
+  {
+   "id": "523788",
+   "type": "ER3w_a",
+   "faces": 1498,
+   "vertices": 1006
+  },
+  {
+   "id": "16598",
+   "type": "ER3w_b",
+   "faces": 1496,
+   "vertices": 923
+  },
+  {
+   "id": "18377",
+   "type": "ER3w_b",
+   "faces": 1498,
+   "vertices": 900
+  },
+  {
+   "id": "25501",
+   "type": "ER3w_b",
+   "faces": 1500,
+   "vertices": 917
+  },
+  {
+   "id": "25841",
+   "type": "ER3w_b",
+   "faces": 1500,
+   "vertices": 913
+  },
+  {
+   "id": "26673",
+   "type": "ER3w_b",
+   "faces": 1500,
+   "vertices": 903
+  },
+  {
+   "id": "26843",
+   "type": "ER3w_b",
+   "faces": 1500,
+   "vertices": 948
+  },
+  {
+   "id": "27770",
+   "type": "ER3w_b",
+   "faces": 1498,
+   "vertices": 952
+  },
+  {
+   "id": "27850",
+   "type": "ER3w_b",
+   "faces": 1500,
+   "vertices": 917
+  },
+  {
+   "id": "29545",
+   "type": "ER3w_b",
+   "faces": 1498,
+   "vertices": 914
+  },
+  {
+   "id": "44010",
+   "type": "ER3w_b",
+   "faces": 1500,
+   "vertices": 915
+  },
+  {
+   "id": "46341",
+   "type": "ER3w_b",
+   "faces": 1500,
+   "vertices": 946
+  },
+  {
+   "id": "48291",
+   "type": "ER3w_b",
+   "faces": 1498,
+   "vertices": 907
+  },
+  {
+   "id": "50694",
+   "type": "ER3w_b",
+   "faces": 1500,
+   "vertices": 911
+  },
+  {
+   "id": "59337",
+   "type": "ER3w_b",
+   "faces": 1498,
+   "vertices": 916
+  },
+  {
+   "id": "513346",
+   "type": "ER3w_b",
+   "faces": 1498,
+   "vertices": 935
+  },
+  {
+   "id": "513678",
+   "type": "ER3w_b",
+   "faces": 1500,
+   "vertices": 902
+  },
+  {
+   "id": "526143",
+   "type": "ER3w_b",
+   "faces": 1498,
+   "vertices": 945
+  },
+  {
+   "id": "526552",
+   "type": "ER3w_b",
+   "faces": 1498,
+   "vertices": 897
+  },
+  {
+   "id": "13999",
+   "type": "ER3w_c",
+   "faces": 1498,
+   "vertices": 956
+  },
+  {
+   "id": "24549",
+   "type": "ER3w_c",
+   "faces": 1498,
+   "vertices": 901
+  },
+  {
+   "id": "25203",
+   "type": "ER3w_c",
+   "faces": 1498,
+   "vertices": 923
+  },
+  {
+   "id": "25447",
+   "type": "ER3w_c",
+   "faces": 1500,
+   "vertices": 953
+  },
+  {
+   "id": "27043",
+   "type": "ER3w_c",
+   "faces": 1500,
+   "vertices": 933
+  },
+  {
+   "id": "512606",
+   "type": "ER3w_c",
+   "faces": 1500,
+   "vertices": 922
+  },
+  {
+   "id": "13094",
+   "type": "ER4d",
+   "faces": 1724,
+   "vertices": 1286
+  },
+  {
+   "id": "16343",
+   "type": "ER4d",
+   "faces": 1500,
+   "vertices": 1167
+  },
+  {
+   "id": "16818",
+   "type": "ER4d",
+   "faces": 1616,
+   "vertices": 1195
+  },
+  {
+   "id": "17591",
+   "type": "ER4d",
+   "faces": 1656,
+   "vertices": 1248
+  },
+  {
+   "id": "19323",
+   "type": "ER4d",
+   "faces": 1804,
+   "vertices": 1303
+  },
+  {
+   "id": "19410",
+   "type": "ER4d",
+   "faces": 1498,
+   "vertices": 1129
+  },
+  {
+   "id": "19737",
+   "type": "ER4d",
+   "faces": 1590,
+   "vertices": 1138
+  },
+  {
+   "id": "19791",
+   "type": "ER4d",
+   "faces": 1604,
+   "vertices": 1206
+  },
+  {
+   "id": "20404",
+   "type": "ER4d",
+   "faces": 1564,
+   "vertices": 1286
+  },
+  {
+   "id": "20653",
+   "type": "ER4d",
+   "faces": 1550,
+   "vertices": 1172
+  },
+  {
+   "id": "20980",
+   "type": "ER4d",
+   "faces": 1500,
+   "vertices": 1191
+  },
+  {
+   "id": "22461",
+   "type": "ER4d",
+   "faces": 1754,
+   "vertices": 1308
+  },
+  {
+   "id": "23080",
+   "type": "ER4d",
+   "faces": 1548,
+   "vertices": 1189
+  },
+  {
+   "id": "23197",
+   "type": "ER4d",
+   "faces": 1498,
+   "vertices": 1155
+  },
+  {
+   "id": "23315",
+   "type": "ER4d",
+   "faces": 1618,
+   "vertices": 1200
+  },
+  {
+   "id": "23520",
+   "type": "ER4d",
+   "faces": 1498,
+   "vertices": 1126
+  },
+  {
+   "id": "23874",
+   "type": "ER4d",
+   "faces": 1606,
+   "vertices": 1224
+  },
+  {
+   "id": "24076",
+   "type": "ER4d",
+   "faces": 1500,
+   "vertices": 1129
+  },
+  {
+   "id": "24122",
+   "type": "ER4d",
+   "faces": 1500,
+   "vertices": 1177
+  },
+  {
+   "id": "24459",
+   "type": "ER4d",
+   "faces": 1532,
+   "vertices": 1161
+  },
+  {
+   "id": "24879",
+   "type": "ER4d",
+   "faces": 1590,
+   "vertices": 1150
+  },
+  {
+   "id": "25797",
+   "type": "ER4d",
+   "faces": 1702,
+   "vertices": 1251
+  },
+  {
+   "id": "28339",
+   "type": "ER4d",
+   "faces": 1652,
+   "vertices": 1213
+  },
+  {
+   "id": "34607",
+   "type": "ER4d",
+   "faces": 1500,
+   "vertices": 1020
+  },
+  {
+   "id": "50808",
+   "type": "ER4d",
+   "faces": 1742,
+   "vertices": 1250
+  },
+  {
+   "id": "527653",
+   "type": "ER4d",
+   "faces": 1680,
+   "vertices": 1271
+  },
+  {
+   "id": "12797",
+   "type": "ER4m",
+   "faces": 2968,
+   "vertices": 1790
+  },
+  {
+   "id": "13395",
+   "type": "ER4m",
+   "faces": 3254,
+   "vertices": 1841
+  },
+  {
+   "id": "13434",
+   "type": "ER4m",
+   "faces": 2632,
+   "vertices": 1666
+  },
+  {
+   "id": "13985",
+   "type": "ER4m",
+   "faces": 3464,
+   "vertices": 1880
+  },
+  {
+   "id": "14308",
+   "type": "ER4m",
+   "faces": 3596,
+   "vertices": 1900
+  },
+  {
+   "id": "14482",
+   "type": "ER4m",
+   "faces": 3150,
+   "vertices": 1819
+  },
+  {
+   "id": "16440",
+   "type": "ER4m",
+   "faces": 2964,
+   "vertices": 1667
+  },
+  {
+   "id": "17402",
+   "type": "ER4m",
+   "faces": 3128,
+   "vertices": 1811
+  },
+  {
+   "id": "454614",
+   "type": "ER4m",
+   "faces": 3102,
+   "vertices": 1699
+  },
+  {
+   "id": "515760",
+   "type": "ER4m",
+   "faces": 3068,
+   "vertices": 1827
+  },
+  {
+   "id": "519347",
+   "type": "ER4m",
+   "faces": 3234,
+   "vertices": 1825
+  },
+  {
+   "id": "10043",
+   "type": "ER5",
+   "faces": 1919,
+   "vertices": 1138
+  },
+  {
+   "id": "11605",
+   "type": "ER5",
+   "faces": 2014,
+   "vertices": 1113
+  },
+  {
+   "id": "12059",
+   "type": "ER5",
+   "faces": 1980,
+   "vertices": 1168
+  },
+  {
+   "id": "14284",
+   "type": "ER5",
+   "faces": 1978,
+   "vertices": 1148
+  },
+  {
+   "id": "14963",
+   "type": "ER5",
+   "faces": 1746,
+   "vertices": 1020
+  },
+  {
+   "id": "17078",
+   "type": "ER5",
+   "faces": 1952,
+   "vertices": 1166
+  },
+  {
+   "id": "17171",
+   "type": "ER5",
+   "faces": 1984,
+   "vertices": 1163
+  },
+  {
+   "id": "18633",
+   "type": "ER5",
+   "faces": 2032,
+   "vertices": 1193
+  },
+  {
+   "id": "19072",
+   "type": "ER5",
+   "faces": 1874,
+   "vertices": 1090
+  },
+  {
+   "id": "20026",
+   "type": "ER5",
+   "faces": 1978,
+   "vertices": 1146
+  },
+  {
+   "id": "22001",
+   "type": "ER5",
+   "faces": 1856,
+   "vertices": 1031
+  },
+  {
+   "id": "30206",
+   "type": "ER5",
+   "faces": 1950,
+   "vertices": 1164
+  },
+  {
+   "id": "39798",
+   "type": "ER5",
+   "faces": 2132,
+   "vertices": 1226
+  },
+  {
+   "id": "44909",
+   "type": "ER5",
+   "faces": 1900,
+   "vertices": 1107
+  },
+  {
+   "id": "513379",
+   "type": "ER5",
+   "faces": 1948,
+   "vertices": 1148
+  },
+  {
+   "id": "516944",
+   "type": "ER5",
+   "faces": 1770,
+   "vertices": 1042
+  },
+  {
+   "id": "521528",
+   "type": "ER5",
+   "faces": 1598,
+   "vertices": 933
+  },
+  {
+   "id": "521534",
+   "type": "ER5",
+   "faces": 1858,
+   "vertices": 1051
+  },
+  {
+   "id": "521535",
+   "type": "ER5",
+   "faces": 2018,
+   "vertices": 1031
+  },
+  {
+   "id": "527297",
+   "type": "ER5",
+   "faces": 1964,
+   "vertices": 1159
+  },
+  {
+   "id": "568502",
+   "type": "ER5",
+   "faces": 1897,
+   "vertices": 1167
+  },
+  {
+   "id": "14464",
+   "type": "ER6",
+   "faces": 1708,
+   "vertices": 1307
+  },
+  {
+   "id": "17419",
+   "type": "ER6",
+   "faces": 1736,
+   "vertices": 1353
+  },
+  {
+   "id": "512319",
+   "type": "ER6",
+   "faces": 1736,
+   "vertices": 1337
+  },
+  {
+   "id": "516110",
+   "type": "ER6",
+   "faces": 1638,
+   "vertices": 1241
+  },
+  {
+   "id": "16008",
+   "type": "PEG",
+   "faces": 1500,
+   "vertices": 1045
+  },
+  {
+   "id": "20007",
+   "type": "PEG",
+   "faces": 1500,
+   "vertices": 1089
+  },
+  {
+   "id": "26443",
+   "type": "PEG",
+   "faces": 1498,
+   "vertices": 1126
+  },
+  {
+   "id": "39413",
+   "type": "PEG",
+   "faces": 1500,
+   "vertices": 1095
+  },
+  {
+   "id": "39753",
+   "type": "PEG",
+   "faces": 1500,
+   "vertices": 1079
+  },
+  {
+   "id": "42059",
+   "type": "PEG",
+   "faces": 1498,
+   "vertices": 1008
+  },
+  {
+   "id": "45969",
+   "type": "PEG",
+   "faces": 1496,
+   "vertices": 1083
+  },
+  {
+   "id": "81159",
+   "type": "PEG",
+   "faces": 1498,
+   "vertices": 1101
+  },
+  {
+   "id": "100809",
+   "type": "PEG",
+   "faces": 1498,
+   "vertices": 1056
+  },
+  {
+   "id": "511844",
+   "type": "PEG",
+   "faces": 1500,
+   "vertices": 1060
+  },
+  {
+   "id": "512793",
+   "type": "PEG",
+   "faces": 1500,
+   "vertices": 1084
+  },
+  {
+   "id": "520575",
+   "type": "PEG",
+   "faces": 1498,
+   "vertices": 1047
+  },
+  {
+   "id": "522973",
+   "type": "PEG",
+   "faces": 1498,
+   "vertices": 1056
+  },
+  {
+   "id": "522992",
+   "type": "PEG",
+   "faces": 1496,
+   "vertices": 1073
+  },
+  {
+   "id": "523806",
+   "type": "PEG",
+   "faces": 1498,
+   "vertices": 1116
+  },
+  {
+   "id": "523807",
+   "type": "PEG",
+   "faces": 1498,
+   "vertices": 1059
+  },
+  {
+   "id": "525062",
+   "type": "PEG",
+   "faces": 1498,
+   "vertices": 1123
+  },
+  {
+   "id": "535347",
+   "type": "PEG",
+   "faces": 1500,
+   "vertices": 1060
+  },
+  {
+   "id": "12358",
+   "type": "PEN_a(PEN1)",
+   "faces": 1500,
+   "vertices": 1071
+  },
+  {
+   "id": "17454",
+   "type": "PEN_a(PEN1)",
+   "faces": 1500,
+   "vertices": 1058
+  },
+  {
+   "id": "18419",
+   "type": "PEN_a(PEN1)",
+   "faces": 1500,
+   "vertices": 1109
+  },
+  {
+   "id": "18504",
+   "type": "PEN_a(PEN1)",
+   "faces": 1634,
+   "vertices": 1173
+  },
+  {
+   "id": "18744",
+   "type": "PEN_a(PEN1)",
+   "faces": 1500,
+   "vertices": 1082
+  },
+  {
+   "id": "18779",
+   "type": "PEN_a(PEN1)",
+   "faces": 1512,
+   "vertices": 1090
+  },
+  {
+   "id": "19189",
+   "type": "PEN_a(PEN1)",
+   "faces": 1500,
+   "vertices": 1125
+  },
+  {
+   "id": "20818",
+   "type": "PEN_a(PEN1)",
+   "faces": 1498,
+   "vertices": 1136
+  },
+  {
+   "id": "25792",
+   "type": "PEN_a(PEN1)",
+   "faces": 1500,
+   "vertices": 1035
+  },
+  {
+   "id": "27296",
+   "type": "PEN_a(PEN1)",
+   "faces": 1498,
+   "vertices": 1039
+  },
+  {
+   "id": "34949",
+   "type": "PEN_a(PEN1)",
+   "faces": 1496,
+   "vertices": 1058
+  },
+  {
+   "id": "35743",
+   "type": "PEN_a(PEN1)",
+   "faces": 1500,
+   "vertices": 1020
+  },
+  {
+   "id": "37142",
+   "type": "PEN_a(PEN1)",
+   "faces": 1498,
+   "vertices": 1010
+  },
+  {
+   "id": "53086",
+   "type": "PEN_a(PEN1)",
+   "faces": 1500,
+   "vertices": 995
+  },
+  {
+   "id": "76194",
+   "type": "PEN_a(PEN1)",
+   "faces": 1500,
+   "vertices": 1047
+  },
+  {
+   "id": "512927",
+   "type": "PEN_a(PEN1)",
+   "faces": 1498,
+   "vertices": 1105
+  },
+  {
+   "id": "513283",
+   "type": "PEN_a(PEN1)",
+   "faces": 1686,
+   "vertices": 1220
+  },
+  {
+   "id": "514045",
+   "type": "PEN_a(PEN1)",
+   "faces": 1500,
+   "vertices": 1043
+  },
+  {
+   "id": "514405",
+   "type": "PEN_a(PEN1)",
+   "faces": 1498,
+   "vertices": 1041
+  },
+  {
+   "id": "521814",
+   "type": "PEN_a(PEN1)",
+   "faces": 1600,
+   "vertices": 1153
+  },
+  {
+   "id": "15176",
+   "type": "PEN_b(PEN2)",
+   "faces": 1498,
+   "vertices": 1086
+  },
+  {
+   "id": "18932",
+   "type": "PEN_b(PEN2)",
+   "faces": 1500,
+   "vertices": 1089
+  },
+  {
+   "id": "19760",
+   "type": "PEN_b(PEN2)",
+   "faces": 1498,
+   "vertices": 1129
+  },
+  {
+   "id": "21932",
+   "type": "PEN_b(PEN2)",
+   "faces": 1496,
+   "vertices": 1128
+  },
+  {
+   "id": "22240",
+   "type": "PEN_b(PEN2)",
+   "faces": 1500,
+   "vertices": 1099
+  },
+  {
+   "id": "23273",
+   "type": "PEN_b(PEN2)",
+   "faces": 1500,
+   "vertices": 1060
+  },
+  {
+   "id": "23619",
+   "type": "PEN_b(PEN2)",
+   "faces": 1498,
+   "vertices": 1084
+  },
+  {
+   "id": "24382",
+   "type": "PEN_b(PEN2)",
+   "faces": 1500,
+   "vertices": 1010
+  },
+  {
+   "id": "25184",
+   "type": "PEN_b(PEN2)",
+   "faces": 1500,
+   "vertices": 1062
+  },
+  {
+   "id": "26417",
+   "type": "PEN_b(PEN2)",
+   "faces": 1496,
+   "vertices": 1063
+  },
+  {
+   "id": "28791",
+   "type": "PEN_b(PEN2)",
+   "faces": 1498,
+   "vertices": 1028
+  },
+  {
+   "id": "29135",
+   "type": "PEN_b(PEN2)",
+   "faces": 1498,
+   "vertices": 1022
+  },
+  {
+   "id": "30310",
+   "type": "PEN_b(PEN2)",
+   "faces": 1500,
+   "vertices": 1014
+  },
+  {
+   "id": "30807",
+   "type": "PEN_b(PEN2)",
+   "faces": 1500,
+   "vertices": 1042
+  },
+  {
+   "id": "32258",
+   "type": "PEN_b(PEN2)",
+   "faces": 1500,
+   "vertices": 1044
+  },
+  {
+   "id": "39813",
+   "type": "PEN_b(PEN2)",
+   "faces": 1500,
+   "vertices": 1118
+  },
+  {
+   "id": "40390",
+   "type": "PEN_b(PEN2)",
+   "faces": 1500,
+   "vertices": 1104
+  },
+  {
+   "id": "55527",
+   "type": "PEN_b(PEN2)",
+   "faces": 1498,
+   "vertices": 1068
+  },
+  {
+   "id": "514125",
+   "type": "PEN_b(PEN2)",
+   "faces": 1496,
+   "vertices": 1049
+  },
+  {
+   "id": "518194",
+   "type": "PEN_b(PEN2)",
+   "faces": 1498,
+   "vertices": 1104
+  },
+  {
+   "id": "524717",
+   "type": "PEN_b(PEN2)",
+   "faces": 1498,
+   "vertices": 988
+  },
+  {
+   "id": "529385",
+   "type": "PEN_b(PEN2)",
+   "faces": 1498,
+   "vertices": 1102
+  }
+ ],
+ "compression": "meshopt (gltfpack -cc)"
+}
