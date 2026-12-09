@@ -1,3 +1,4 @@
+import { palette } from './theme-palette.mjs';
 import { familyOf } from './anatomy.mjs';
 import { FAILURE_COLORS, FAMILY_COLORS, loadAnatomyBundle } from './data.mjs';
 import { aggregateChanges, cellKey, epgWedges } from './connectivity.mjs';
@@ -6,7 +7,7 @@ import { anatomy, anatomyFile, caseFile, cases, element, json, link, missing, nu
 const anatomyCache = new Map();
 const defaultFamilies = () => new Set(Object.keys(FAMILY_COLORS).filter(family => family !== 'ER'));
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
-const surface = '#0b1020';
+let colors = palette();
 const heatMargin = 72;
 
 function lazyView(container, dataset, onSelect, onReady) {
@@ -51,19 +52,19 @@ export function mountComparison() {
 
 function drawHeatmap(canvas, { types, cells, peak }, selected) {
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = surface;
+  ctx.fillStyle = colors.plot;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.font = '12px system-ui';
   ctx.textBaseline = 'middle';
   if (!types.length) {
-    ctx.fillStyle = '#b8c0d8';
+    ctx.fillStyle = colors.muted;
     ctx.fillText(missing, canvas.width / 2, canvas.height / 2);
     return;
   }
   const pitch = (canvas.width - heatMargin - 2) / types.length;
   types.forEach((source, row) => {
     const y = heatMargin + row * pitch;
-    ctx.fillStyle = '#c9cde2';
+    ctx.fillStyle = colors.muted;
     ctx.textAlign = 'right';
     ctx.fillText(source, heatMargin - 5, y + pitch / 2, heatMargin - 9);
     ctx.save();
@@ -79,10 +80,10 @@ function drawHeatmap(canvas, { types, cells, peak }, selected) {
       const x = heatMargin + col * pitch;
       ctx.fillStyle = change
         ? `rgba(${change > 0 ? '251,91,99' : '67,145,250'},${0.18 + 0.82 * saturation})`
-        : '#1c273a';
+        : colors.grid;
       ctx.fillRect(x, y, pitch - 1, pitch - 1);
       if (key === selected) {
-        ctx.strokeStyle = '#f5c542';
+        ctx.strokeStyle = colors.warm;
         ctx.lineWidth = 2;
         ctx.strokeRect(x + 1, y + 1, pitch - 3, pitch - 3);
       }
@@ -91,9 +92,11 @@ function drawHeatmap(canvas, { types, cells, peak }, selected) {
 }
 
 function activityColor(value, peak, wiring) {
-  if (!Number.isFinite(value)) return surface;
+  if (!Number.isFinite(value)) return colors.plot;
   const light = Math.max(0, Math.min(1, value / peak));
-  return `hsl(${wiring === 'original' ? 193 : 43} 82% ${13 + 61 * Math.sqrt(light)}%)`;
+  const hue = wiring === 'original' ? 193 : 43;
+  const shade = colors.light ? 92 - 58 * Math.sqrt(light) : 13 + 61 * Math.sqrt(light);
+  return `hsl(${hue} 76% ${shade}%)`;
 }
 
 function plotRing(canvas, wedges, frames, step, peak, wiring) {
@@ -101,7 +104,7 @@ function plotRing(canvas, wedges, frames, step, peak, wiring) {
   const center = canvas.width / 2;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!wedges.length || !frames?.[step]) {
-    ctx.fillStyle = '#c9cde2';
+    ctx.fillStyle = colors.muted;
     ctx.fillText(missing, center, center);
     return;
   }
@@ -118,10 +121,10 @@ function plotRing(canvas, wedges, frames, step, peak, wiring) {
     ctx.closePath();
     ctx.fillStyle = activityColor(frames[step][wedge.index], peak, wiring);
     ctx.fill();
-    ctx.strokeStyle = surface;
+    ctx.strokeStyle = colors.plot;
     ctx.stroke();
   }
-  ctx.fillStyle = '#e0e9fa';
+  ctx.fillStyle = colors.ink;
   ctx.textAlign = 'center';
   ctx.font = '20px system-ui';
   ctx.fillText('EB', center, center + 7);
@@ -132,10 +135,10 @@ function kymograph(canvas, wedges, frames, peak, wiring) {
   layer.width = canvas.width;
   layer.height = canvas.height;
   const ctx = layer.getContext('2d');
-  ctx.fillStyle = surface;
+  ctx.fillStyle = colors.plot;
   ctx.fillRect(0, 0, layer.width, layer.height);
   if (!wedges.length || !frames?.length) {
-    ctx.fillStyle = '#c9cde2';
+    ctx.fillStyle = colors.muted;
     ctx.fillText(missing, layer.width / 2, layer.height / 2);
     return layer;
   }
@@ -347,7 +350,7 @@ export async function mountWorkbench() {
       const layer = activityLayers.get(wiring);
       if (layer) ctx.drawImage(layer, 0, 0);
       if (length) {
-        ctx.fillStyle = '#eef0ff';
+        ctx.fillStyle = colors.ink;
         ctx.fillRect((step + 0.5) * plot.width / length, 0, 1, plot.height);
       }
     }
@@ -364,6 +367,19 @@ export async function mountWorkbench() {
       );
     }
   }
+
+  function rebuildActivityLayers() {
+  for (const wiring of ['original', 'swapped']) {
+    activityLayers.set(wiring, kymograph(root.querySelector(`[data-kymo="${wiring}"]`), wedges, activity?.[wiring], firingPeak, wiring));
+  }
+  }
+
+  window.addEventListener('neuroos-theme', () => {
+    colors = palette();
+    rebuildActivityLayers();
+    drawHeatmap(canvas, changes, selection);
+    paint();
+  });
 
   async function showCase(id) {
     const currentRequest = ++request;
@@ -389,9 +405,7 @@ export async function mountWorkbench() {
     }
     firingPeak ||= 1;
     wedges = epgWedges(activity, neurons);
-    for (const wiring of ['original', 'swapped']) {
-      activityLayers.set(wiring, kymograph(root.querySelector(`[data-kymo="${wiring}"]`), wedges, activity?.[wiring], firingPeak, wiring));
-    }
+    rebuildActivityLayers();
     changes = aggregateChanges(diff, neurons);
     for (const name of ['pre', 'post']) {
       find(name).replaceChildren(...changes.types.map(type => element('option', type)));

@@ -1,3 +1,4 @@
+import { palette } from './theme-palette.mjs';
 import { FAILURE_COLORS } from './data.mjs';
 
 export const missing = '—';
@@ -48,12 +49,20 @@ export function reportCards(report) {
   return Object.entries(sections).map(([key, [title, metric, label]]) => {
     const data = report?.sections?.[key];
     const value = data?.[metric];
-    const description = value && typeof value === 'object'
-      ? Object.entries(value).map(([type, count]) => `${type} ${number(count)}`).join(' · ')
-      : number(value);
-    const article = element('article', null, 'card');
-    article.append(badge(data?.label), element('h3', title), element('strong', description, 'metric'), element('p', label));
-    if (data?.reason) article.append(element('p', data.reason));
+    const article = element('article', null, 'card report-card');
+    article.append(badge(data?.label), element('h3', title));
+    if (value && typeof value === 'object') {
+      const outcomes = element('dl', null, 'report-outcomes');
+      for (const [type, count] of Object.entries(value)) {
+        const row = element('div');
+        row.append(element('dt', type), element('dd', number(count)));
+        outcomes.append(row);
+      }
+      article.append(outcomes);
+    } else {
+      article.append(element('strong', number(value), 'metric'), element('p', label));
+    }
+    if (data?.reason) article.append(element('p', data.reason, 'report-note'));
     return article;
   });
 }
@@ -103,30 +112,43 @@ async function statistics() {
   const warning = document.querySelector('#stats-warning');
   const canvas = document.querySelector('#stats-scatter');
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#0b1020';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.strokeStyle = '#64748b';
-  ctx.beginPath();
-  ctx.moveTo(32, 24);
-  ctx.lineTo(32, canvas.height - 26);
-  ctx.lineTo(canvas.width - 22, canvas.height - 26);
-  ctx.stroke();
-  const valid = points.filter(({ x, y }) => Number.isFinite(x) && Number.isFinite(y));
-  if (valid.length) {
-    const lowX = Math.min(0, ...valid.map(point => point.x));
-    const spreadX = Math.max(0, ...valid.map(point => point.x)) - lowX || 1;
-    const maxY = Math.max(0, ...valid.map(point => point.y)) || 1;
-    for (const { id, x, y } of valid) {
-      const px = 38 + (x - lowX) / spreadX * (canvas.width - 82);
-      const py = canvas.height - 34 - y / maxY * (canvas.height - 70);
+  function drawScatter() {
+    const colors = palette();
+    ctx.fillStyle = colors.plot;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = colors.grid;
+    for (let row = 1; row <= 4; row++) {
+      const y = 24 + row * (canvas.height - 50) / 5;
       ctx.beginPath();
-      ctx.arc(px, py, 5, 0, 2 * Math.PI);
-      ctx.fillStyle = '#86ddff';
-      ctx.fill();
-      ctx.font = '14px system-ui';
-      ctx.fillText(id, px + 9, py + 4);
+      ctx.moveTo(32, y);
+      ctx.lineTo(canvas.width - 22, y);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = colors.muted;
+    ctx.beginPath();
+    ctx.moveTo(32, 24);
+    ctx.lineTo(32, canvas.height - 26);
+    ctx.lineTo(canvas.width - 22, canvas.height - 26);
+    ctx.stroke();
+    const valid = points.filter(({ x, y }) => Number.isFinite(x) && Number.isFinite(y));
+    if (valid.length) {
+      const lowX = Math.min(0, ...valid.map(point => point.x));
+      const spreadX = Math.max(0, ...valid.map(point => point.x)) - lowX || 1;
+      const maxY = Math.max(0, ...valid.map(point => point.y)) || 1;
+      for (const { id, x, y } of valid) {
+        const px = 38 + (x - lowX) / spreadX * (canvas.width - 82);
+        const py = canvas.height - 34 - y / maxY * (canvas.height - 70);
+        ctx.beginPath();
+        ctx.arc(px, py, 5, 0, 2 * Math.PI);
+        ctx.fillStyle = colors.accent;
+        ctx.fill();
+        ctx.font = '14px system-ui';
+        ctx.fillText(id, px + 9, py + 4);
+      }
     }
   }
+  drawScatter();
+  window.addEventListener('neuroos-theme', drawScatter);
   values.replaceChildren(...points.map(({ id, x, y }) => element('p', `Case ${id} · ${number(x)} excess · ${number(y)} rad`)));
   warning.replaceChildren(...points.map(point => {
     const value = point.warning?.median_prob_any_loss;
@@ -135,7 +157,7 @@ async function statistics() {
     if (Number.isFinite(value)) {
       const bar = element('span');
       bar.style.width = `${100 * value}%`;
-      bar.style.background = '#f5c542';
+      bar.style.background = 'var(--warm)';
       row.append(bar);
     }
     return row;
@@ -170,12 +192,19 @@ async function statistics() {
     if (drift?.some(Number.isFinite)) {
       const ctx = plot.getContext('2d');
       const peak = Math.max(...drift.filter(Number.isFinite).map(Math.abs));
-      drift.forEach((value, i) => {
-        if (!Number.isFinite(value)) return;
-        const height = Math.abs(value) / (peak || 1) * 125;
-        ctx.fillStyle = '#818cf8';
-        ctx.fillRect(i * 480 / drift.length, 140 - height, 480 / drift.length - 1, height);
-      });
+      function drawDrift() {
+        const colors = palette();
+        ctx.fillStyle = colors.plot;
+        ctx.fillRect(0, 0, plot.width, plot.height);
+        drift.forEach((value, i) => {
+          if (!Number.isFinite(value)) return;
+          const height = Math.abs(value) / (peak || 1) * 125;
+          ctx.fillStyle = colors.accent;
+          ctx.fillRect(i * 480 / drift.length, 140 - height, 480 / drift.length - 1, height);
+        });
+      }
+      drawDrift();
+      window.addEventListener('neuroos-theme', drawDrift);
       card.append(plot, element('p', `Maximum absolute drift ${number(peak)} rad`));
     } else card.append(element('p', missing));
     charts.append(card);

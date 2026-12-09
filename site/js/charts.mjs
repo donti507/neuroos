@@ -23,8 +23,8 @@ export function renderNeuronSparkline(svgEl, origSeries, swapSeries) {
       .join(' ');
 
   svgEl.innerHTML = `
-    <rect x="0" y="0" width="${w}" height="${h}" rx="6" fill="#090d16" stroke="#1e293b" />
-    <path d="${toPath(origSeries)}" fill="none" stroke="#6366f1" stroke-width="1.8" />
-    <path d="${toPath(swapSeries)}" fill="none" stroke="#fbbf24" stroke-width="1.8" />
+    <rect x="0" y="0" width="${w}" height="${h}" rx="6" fill="var(--plot)" stroke="var(--line)" />
+    <path d="${toPath(origSeries)}" fill="none" stroke="var(--accent)" stroke-width="1.8" />
+    <path d="${toPath(swapSeries)}" fill="none" stroke="var(--warm)" stroke-width="1.8" />
   `;
 }
