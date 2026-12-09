@@ -347,3 +347,94 @@ def missing_neurons(
         seed=int(seed),
     )
     return new_circuit, prov
+
+
+def _load_circuit_dir(circuit_dir: Path) -> CircuitData:
+    from neuroos.core.circuit import load_circuit
+
+    if not circuit_dir.exists():
+        raise FileNotFoundError(f"Circuit directory not found: {circuit_dir}")
+    edges_path = next(
+        (circuit_dir / name for name in ("edges.csv", "edges.parquet", "edges.pq") if (circuit_dir / name).exists()),
+        None,
+    )
+    if edges_path is None:
+        raise FileNotFoundError(f"No edges.csv or edges.parquet found in {circuit_dir}")
+    neurons_path = next(
+        (circuit_dir / name for name in ("neurons.csv", "neurons.parquet", "neurons.pq") if (circuit_dir / name).exists()),
+        None,
+    )
+    return load_circuit(edges_path, neurons_path, name=circuit_dir.name)
+
+
+def run_perturb(
+    *,
+    circuit_dir: str | Path,
+    model: str,
+    out_dir: str | Path,
+    p: float | None = None,
+    k: float | None = None,
+    sigma: float | None = None,
+    frac: float | None = None,
+    seed: int = 0,
+    types: list[str] | None = None,
+    target_dir: str | Path | None = None,
+    map_path: str | Path | None = None,
+    weight: float = 1.0,
+) -> dict[str, Any]:
+    """Load a circuit directory, apply a perturbation model, and write perturbed circuit + EXPERIMENTAL report."""
+    import json
+
+    from neuroos.report.compare import compute_wiring_difference, render_compare_html
+
+    cdir = Path(circuit_dir)
+    odir = Path(out_dir)
+    circuit = _load_circuit_dir(cdir)
+
+    if model == "edge_dropout":
+        if p is None:
+            raise ValueError("--p is required for model 'edge_dropout'")
+        perturbed, prov = edge_dropout(circuit, p=p, seed=seed)
+    elif model == "false_edges":
+        if p is None:
+            raise ValueError("--p is required for model 'false_edges'")
+        perturbed, prov = false_edges(circuit, p=p, seed=seed, weight=weight)
+    elif model == "synapse_threshold":
+        if k is None:
+            raise ValueError("--k is required for model 'synapse_threshold'")
+        perturbed, prov = synapse_threshold(circuit, k=k)
+    elif model == "weight_noise":
+        if sigma is None:
+            raise ValueError("--sigma is required for model 'weight_noise'")
+        perturbed, prov = weight_noise(circuit, sigma=sigma, seed=seed)
+    elif model == "missing_neurons":
+        if frac is None:
+            raise ValueError("--frac is required for model 'missing_neurons'")
+        perturbed, prov = missing_neurons(circuit, frac=frac, seed=seed, types=types)
+    elif model in {"version_swap", "cross_fly_swap"}:
+        if target_dir is None:
+            raise ValueError(f"--target is required for model {model!r}")
+        target = _load_circuit_dir(Path(target_dir))
+        fn = version_swap if model == "version_swap" else cross_fly_swap
+        perturbed, prov = fn(circuit, target, mapping=map_path)
+    else:
+        raise ValueError(f"Unknown perturbation model: {model!r}")
+
+    odir.mkdir(parents=True, exist_ok=True)
+    perturbed.edges.to_csv(odir / "edges.csv", index=False)
+    perturbed.neurons.to_csv(odir / "neurons.csv", index=False)
+
+    report = compute_wiring_difference(circuit, perturbed, status="EXPERIMENTAL")
+    report["perturbation"] = prov.to_dict()
+    (odir / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+    base_html = render_compare_html(report)
+    param_json = json.dumps(prov.to_dict(), indent=2)
+    extra_block = (
+        "<h2>Perturbation Provenance</h2>\n"
+        f"<pre>{param_json}</pre>\n"
+        "</body>"
+    )
+    (odir / "report.html").write_text(base_html.replace("</body>", extra_block), encoding="utf-8")
+    return report
+
