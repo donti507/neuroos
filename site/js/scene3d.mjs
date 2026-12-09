@@ -172,10 +172,10 @@ export class AnatomyView {
     this.scene.background.set(colors.scene);
     this.grid.material.color.set(colors.grid);
     this.hemisphere.color.set(colors.light ? '#ffffff' : '#e4e9ff');
-    this.hemisphere.groundColor.set(colors.light ? '#aab4c2' : '#555185');
-    this.hemisphere.intensity = colors.light ? 2.4 : 2;
+    this.hemisphere.groundColor.set(colors.light ? '#aab4c2' : '#b0bacb');
+    this.hemisphere.intensity = colors.light ? 2.4 : 2.2;
     this.key.color.set(colors.light ? '#ffffff' : '#fff5e3');
-    this.key.intensity = colors.light ? 1.35 : 1.2;
+    this.key.intensity = colors.light ? 0.95 : 1.0;
     if (this.paint) this.color(this.paint.families, this.paint.selected, this.paint.intensities, this.paint.difference);
     else this.requestRender();
   }
@@ -217,7 +217,8 @@ export class AnatomyView {
       for (const material of this.meshes.get(record.id) ?? []) {
         material.color.setRGB(...color.map(channel => channel * gain));
         material.emissive.copy(material.color);
-        material.emissiveIntensity = visible && Number.isFinite(activity) ? Math.min(1, Math.abs(activity)) : 0;
+        const firing = visible && Number.isFinite(activity) ? Math.min(1, Math.abs(activity)) : 0;
+        material.emissiveIntensity = 0.10 + 0.90 * firing;
         material.opacity = visible ? 1 : 0.05;
         material.depthWrite = visible;
       }
@@ -256,11 +257,20 @@ export class AnatomyView {
     const records = new Set(this.records.map(({ id }) => id));
     const materialsById = new Map();
     function attach(id, node) {
-      const material = new THREE.MeshStandardMaterial({ roughness: 0.72, transparent: true });
+      const material = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0, side: THREE.DoubleSide, transparent: true });
+      // Subpixel triangles can produce undefined lighting derivatives on some GPUs.
+      // Keep the neuron hue when the standard lighting calculation breaks down.
+      material.onBeforeCompile = shader => {
+        shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>', `
+          if (!(dot(outgoingLight, outgoingLight) >= 0.0)) outgoingLight = diffuseColor.rgb;
+          outgoingLight = max(outgoingLight, 0.10 * diffuseColor.rgb);
+          #include <opaque_fragment>
+        `);
+      };
       let found = false;
       node.traverse(child => {
         if (!child.isMesh) return;
-        if (!child.geometry.attributes.normal) child.geometry.computeVertexNormals();
+        child.geometry.computeVertexNormals();
         child.material = material;
         found = true;
       });

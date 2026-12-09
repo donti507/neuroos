@@ -289,14 +289,17 @@ menu.addEventListener('click', () => {
 });
 
 switch (document.body.dataset.page) {
-  case 'index': home(); break;
+  case 'index':
+    home();
+    import('./workbench.mjs').then(module => module.mountAnatomyViews());
+    break;
   case 'findings': findings(); break;
   case 'statistics': statistics(); break;
   case 'data': datasets(document.querySelector('#data-list')); downloads(); break;
   case 'neuron': neuronPage(); break;
   case 'compare':
     datasets(document.querySelector('#compare-data'));
-    import('./workbench.mjs').then(module => module.mountComparison());
+    import('./workbench.mjs').then(module => module.mountAnatomyViews());
     break;
   case 'explore':
   case 'experiments':
