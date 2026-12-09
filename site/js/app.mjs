@@ -158,14 +158,26 @@ async function main() {
   // 7. Toggle "Show the other fly (FlyWire)"
   const toggleBtn = document.getElementById('toggle-flywire-btn');
   const flywirePanel = document.getElementById('flywire-panel');
+  const flywireCanvas = document.getElementById('flywire-canvas');
   let flywireLoaded = false;
   toggleBtn.addEventListener('click', async () => {
     const isHidden = flywirePanel.classList.toggle('hidden');
     toggleBtn.textContent = isHidden ? 'Show the other fly (FlyWire)' : 'Hide FlyWire panel';
     if (!isHidden && !flywireLoaded) {
       flywireLoaded = true;
-      const fwBundle = await loadAnatomyBundle('./data/anatomy/flywire', 'manifest.json');
-      new MergedSkeletonView(document.getElementById('flywire-canvas'), fwBundle, { onHover: handleHover });
+      toggleBtn.disabled = true;
+      toggleBtn.textContent = 'Loading FlyWire (433 neurons)...';
+      try {
+        const fwBundle = await loadAnatomyBundle('./data/anatomy/flywire', 'manifest.json');
+        new MergedSkeletonView(flywireCanvas, fwBundle, { onHover: handleHover });
+        toggleBtn.textContent = 'Hide FlyWire panel';
+      } catch (err) {
+        flywireLoaded = false;
+        flywireCanvas.textContent = `Error loading FlyWire: ${err.message}`;
+        toggleBtn.textContent = 'Show the other fly (FlyWire)';
+      } finally {
+        toggleBtn.disabled = false;
+      }
     }
   });
 
