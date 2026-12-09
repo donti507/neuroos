@@ -298,6 +298,7 @@ select {
   padding: 8px 14px;
   font-family: inherit;
   font-size: 0.88rem;
+  max-width: 100%;
   cursor: pointer;
   transition: border-color var(--transition), background var(--transition);
 }
