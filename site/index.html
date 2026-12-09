@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NeuroOS — 3D Connectome Robustness Demo</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div id="hover-tooltip" class="tooltip"></div>
+
+  <header class="hero">
+    <h1>NeuroOS: Cross-Connectome Robustness Explorer</h1>
+    <p class="subtitle">
+      434 male CNS compass-circuit neurons (with translucent EB, PB, FB, and NO neuropils) —
+      comparing original wiring against swapped connectome reconstructions.
+    </p>
+
+    <section class="section-card" id="section-hero">
+      <h2>1. Male CNS Compass Circuit (434 Neurons)</h2>
+      <div id="hero-canvas" class="canvas-box tall"></div>
+      <div id="hero-legend" class="legend-row"></div>
+    </section>
+  </header>
+
+  <main>
+    <section class="section-card" id="section-comparison">
+      <h2>2. Original Wiring vs. Swapped Wiring (200-Step Simulation)</h2>
+      <div class="controls-bar">
+        <label for="case-select">Case:</label>
+        <select id="case-select">
+          <option value="A">A: mcns|neuron|0|0.0 &rarr; mcns_neuprint</option>
+          <option value="B" selected>B: mcns|neuron|0|0.0 &rarr; fafb (FlyWire)</option>
+          <option value="C">C: mcns|neuron|0|0.5 &rarr; fafb (FlyWire)</option>
+        </select>
+        <button id="play-btn" type="button">Pause</button>
+        <input id="step-slider" type="range" min="0" max="199" value="0" />
+        <span id="step-label">Step 1 / 200</span>
+      </div>
+
+      <div class="dual-grid">
+        <div>
+          <h3 class="panel-title">Original wiring</h3>
+          <div id="orig-canvas" class="canvas-box"></div>
+          <div class="dial-row">
+            <svg id="orig-dial" width="128" height="132" viewBox="0 0 128 132"></svg>
+            <div>
+              <strong>Original Bump</strong>
+              <p class="note-text" id="orig-angle-text">0.0&deg;</p>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="panel-title">FlyWire wiring swapped in</h3>
+          <div id="swap-canvas" class="canvas-box"></div>
+          <div class="dial-row">
+            <svg id="swap-dial" width="128" height="132" viewBox="0 0 128 132"></svg>
+            <div>
+              <strong>Swapped Bump</strong>
+              <p class="note-text" id="swap-angle-text">0.0&deg;</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="diff-summary" id="bump-diff-text">End difference: --</p>
+      <p class="note-text">
+        In the clean network the original bump also drifts slowly on its own; compare the two bumps, not their start.
+      </p>
+    </section>
+
+    <section class="section-card" id="section-failure">
+      <h2>4. Failure Grid (64 Starting Headings)</h2>
+      <div id="failure-grid" class="failure-grid"></div>
+      <div id="failure-counts" class="counts-row"></div>
+    </section>
+
+    <section class="section-card" id="section-diff">
+      <h2>5. Wiring Diff (Top 200 Largest |&Delta;w| Edges)</h2>
+      <div id="diff-canvas" class="canvas-box"></div>
+      <div class="legend-row">
+        <span class="legend-item"><span class="dot" style="background:#ef4444"></span>Stronger (new &gt; old)</span>
+        <span class="legend-item"><span class="dot" style="background:#3b82f6"></span>Weaker (new &lt; old)</span>
+      </div>
+    </section>
+
+    <section class="section-card" id="section-report">
+      <h2>6. NeuroOS Report Cards</h2>
+      <div id="report-cards" class="report-grid"></div>
+    </section>
+
+    <section class="section-card" id="section-flywire">
+      <div class="controls-bar">
+        <h2 style="margin:0; flex:1;">7. Other Fly Coordinate Space</h2>
+        <button id="toggle-flywire-btn" type="button">Show the other fly (FlyWire)</button>
+      </div>
+      <p class="note-text">
+        Separate coordinate space (<code>flywire-783.ctsk</code>, anatomy only, coloured by type). Never overlaid onto male CNS.
+      </p>
+      <div id="flywire-panel" class="hidden" style="margin-top:0.75rem;">
+        <div id="flywire-canvas" class="canvas-box"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p><strong>Brightness is model output, not recorded activity.</strong></p>
+    <p>
+      Citations: Male CNS connectome (FlyEM Project Team / HHMI Janelia / Cambridge / Google Research, CC-BY-4.0);
+      FlyWire FAFB v783 (Schlegel et al. 2024, Nature, CC-BY-4.0);
+      Paper: arXiv:2610.29205;
+      NeuroOS Software: DOI 10.5281/zenodo.24989279.
+    </p>
+  </footer>
+
+  <script type="module" src="./js/app.mjs"></script>
+</body>
+</html>
