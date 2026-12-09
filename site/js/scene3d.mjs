@@ -62,6 +62,16 @@ export class MergedSkeletonView {
     this.renderer.toneMappingExposure = 1.05;
     container.appendChild(this.renderer.domElement);
 
+    const gl = this.renderer.getContext();
+    const dbg = gl && gl.getExtension('WEBGL_debug_renderer_info');
+    const glRenderer = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || '') : '';
+    this._isSoftware = /SwiftShader|llvmpipe|Software/i.test(glRenderer);
+    this._slowRenderer = this._isSoftware;
+    if (this._isSoftware) {
+      this.autoRotate = false;
+      this.useBloom = false;
+    }
+
     if (this.useBloom) {
       this.composer = new EffectComposer(this.renderer);
       this.composer.addPass(new RenderPass(this.scene, this.camera));
@@ -281,24 +291,42 @@ export class MergedSkeletonView {
       this.neuronRanges.set(id, { startVertex, count: nEdges * 2, rgb, fam });
     }
 
-    this.geometry = new LineSegmentsGeometry();
-    this.geometry.setPositions(positions);
-    this.geometry.setColors(colors);
+    if (this._isSoftware) {
+      this.geometry = new THREE.BufferGeometry();
+      this.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      this.colorAttr = new THREE.BufferAttribute(colors, 3);
+      this.geometry.setAttribute('color', this.colorAttr);
+      const mat = new THREE.LineBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: this.dimBackground ? 0.45 : 0.9,
+      });
+      this.lines = new THREE.LineSegments(this.geometry, mat);
+      this.scene.add(this.lines);
+    } else {
+      this.geometry = new LineSegmentsGeometry();
+      this.geometry.setPositions(positions);
+      this.geometry.setColors(colors);
 
-    this.lineMaterial = new LineMaterial({
-      linewidth: this.lineWidth,
-      vertexColors: true,
-      worldUnits: false,
-      transparent: true,
-      opacity: this.dimBackground ? 0.45 : 0.9,
-      resolution: new THREE.Vector2(width, height),
-    });
-    this.lines = new LineSegments2(this.geometry, this.lineMaterial);
-    this.scene.add(this.lines);
+      this.lineMaterial = new LineMaterial({
+        linewidth: this.lineWidth,
+        vertexColors: true,
+        worldUnits: false,
+        transparent: true,
+        opacity: this.dimBackground ? 0.45 : 0.9,
+        resolution: new THREE.Vector2(width, height),
+      });
+      this.lines = new LineSegments2(this.geometry, this.lineMaterial);
+      this.scene.add(this.lines);
+    }
   }
 
   _markColorsDirty() {
-    this.geometry.attributes.instanceColorStart.data.needsUpdate = true;
+    if (this.colorAttr) {
+      this.colorAttr.needsUpdate = true;
+    } else {
+      this.geometry.attributes.instanceColorStart.data.needsUpdate = true;
+    }
     this.requestRender();
   }
 
