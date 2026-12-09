@@ -125,14 +125,20 @@ export class MergedSkeletonView {
     }
 
     this.requestRender();
-    if (this.autoRotate) this._startAutoLoop();
+    if (this.autoRotate) {
+      setTimeout(() => {
+        if (!this.disposed && this.autoRotate && !this._slowRenderer) {
+          this._startAutoLoop();
+        }
+      }, 200);
+    }
   }
 
   _startAutoLoop() {
-    if (this._autoLoopActive || this.disposed || !this.autoRotate) return;
+    if (this._autoLoopActive || this.disposed || !this.autoRotate || this._slowRenderer) return;
     this._autoLoopActive = true;
     const step = () => {
-      if (this.disposed || !this.autoRotate || !this.isVisible) {
+      if (this.disposed || !this.autoRotate || !this.isVisible || this._slowRenderer) {
         this._autoLoopActive = false;
         return;
       }
@@ -145,10 +151,17 @@ export class MergedSkeletonView {
 
   _drawNow() {
     if (this.disposed) return;
-    if (this.composer) {
+    const t0 = performance.now();
+    if (this.composer && !this._slowRenderer) {
       this.composer.render();
     } else {
       this.renderer.render(this.scene, this.camera);
+    }
+    const dt = performance.now() - t0;
+    if (dt > 120) {
+      this._slowRenderer = true;
+      this.autoRotate = false;
+      this.controls.autoRotate = false;
     }
   }
 

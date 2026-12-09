@@ -246,10 +246,12 @@ async function main() {
           v.setActivity(currentCase.activity.original[s], currentCase.activity.neuron_ids, fMax);
           const ang = currentCase.outcomes.bump_angle_original_rad[s];
           storyMetric.textContent = `Step ${s + 1}/200 · Original bump: ${Number.isFinite(ang) ? radToDeg(ang).toFixed(1) + '°' : 'lost'}`;
-          s = (s + 4) % currentCase.activity.original.length;
+          s = (s + 8) % currentCase.activity.original.length;
         };
         stepB();
-        storyTimer = setInterval(stepB, 140);
+        if (!v._slowRenderer) {
+          storyTimer = setInterval(stepB, 140);
+        }
       }
     } else if (stepKey === 'c') {
       storyPill.textContent = 'Step c · Swapped FlyWire edges';
@@ -261,17 +263,19 @@ async function main() {
       storyPill.textContent = 'Step d · Bump drift (Swapped − Original)';
       v.setCameraPreset([0, 1.8, 2.2], [0, 0, 0]);
       if (currentCase) {
-        let s = 0;
+        let s = 199;
         const stepD = () => {
           v.setDifference(currentCase.activity.original[s], currentCase.activity.swapped[s], currentCase.activity.neuron_ids);
           const aO = currentCase.outcomes.bump_angle_original_rad[s];
           const aS = currentCase.outcomes.bump_angle_swapped_rad[s];
           const d = Number.isFinite(aO) && Number.isFinite(aS) ? `${radToDeg(wrapRad(aS - aO)).toFixed(2)}°` : 'lost';
           storyMetric.textContent = `Step ${s + 1}/200 · Drift Δθ: ${d}`;
-          s = (s + 5) % currentCase.activity.original.length;
+          s = (s + 8) % currentCase.activity.original.length;
         };
         stepD();
-        storyTimer = setInterval(stepD, 140);
+        if (!v._slowRenderer) {
+          storyTimer = setInterval(stepD, 140);
+        }
       }
     } else if (stepKey === 'e') {
       storyPill.textContent = 'Step e · Audited NeuroOS report';
