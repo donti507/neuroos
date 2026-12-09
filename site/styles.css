@@ -16,6 +16,12 @@
   box-sizing: border-box;
 }
 
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
 html {
   scroll-behavior: smooth;
 }
@@ -125,6 +131,7 @@ body {
 /* Glass cards & layout */
 main {
   max-width: 1280px;
+  width: 100%;
   margin: 0 auto;
   padding: 32px 24px 64px;
   display: flex;
@@ -138,6 +145,8 @@ main {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 24px;
+  max-width: 100%;
+  min-width: 0;
   transition: border-color var(--transition), transform var(--transition);
 }
 
@@ -162,12 +171,15 @@ h2 {
   grid-template-columns: minmax(280px, 420px) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
+  max-width: 100%;
 }
 
 .story-steps {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .story-step {
@@ -176,6 +188,8 @@ h2 {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 20px 24px;
+  max-width: 100%;
+  min-width: 0;
   cursor: pointer;
   opacity: 0.62;
   transition: opacity var(--transition), border-color var(--transition), transform var(--transition);
@@ -216,6 +230,8 @@ h2 {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 16px;
+  max-width: 100%;
+  min-width: 0;
 }
 
 .story-hud {
@@ -244,11 +260,17 @@ h2 {
 .canvas-box {
   position: relative;
   width: 100%;
+  max-width: 100%;
   height: 440px;
   border-radius: 12px;
   overflow: hidden;
   border: 1px solid var(--border);
   background: var(--bg);
+}
+
+canvas {
+  max-width: 100%;
+  display: block;
 }
 
 .canvas-box.tall {
@@ -284,6 +306,7 @@ h2 {
   gap: 12px 16px;
   margin-bottom: 16px;
   padding: 12px 16px;
+  max-width: 100%;
   background: var(--surface-alt);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -316,7 +339,8 @@ button.active-toggle {
 
 input[type="range"] {
   flex: 1;
-  min-width: 160px;
+  min-width: 120px;
+  max-width: 100%;
   accent-color: var(--accent);
 }
 
@@ -324,6 +348,20 @@ input[type="range"] {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+  max-width: 100%;
+}
+
+.dual-grid > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.raw-case-id,
+code,
+pre {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .raw-case-id {
@@ -340,11 +378,13 @@ input[type="range"] {
 
 .dial-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
   margin-top: 12px;
   padding: 10px 14px;
+  max-width: 100%;
   background: var(--surface-alt);
   border-radius: 10px;
   border: 1px solid var(--border);
@@ -393,8 +433,9 @@ input[type="range"] {
 
 .report-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(250px, 100%), 1fr));
   gap: 16px;
+  max-width: 100%;
 }
 
 .report-card {
@@ -402,6 +443,8 @@ input[type="range"] {
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 16px;
+  max-width: 100%;
+  min-width: 0;
   transition: transform var(--transition), border-color var(--transition), opacity var(--transition);
 }
 
@@ -422,6 +465,7 @@ input[type="range"] {
 
 .card-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -463,6 +507,9 @@ input[type="range"] {
   margin: 4px 0;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.86rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .card-range,
@@ -471,6 +518,9 @@ input[type="range"] {
   margin: 4px 0 0;
   font-size: 0.8rem;
   color: var(--muted);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .card-reason {
@@ -483,6 +533,7 @@ input[type="range"] {
   top: 16px;
   right: 16px;
   width: min(340px, calc(100vw - 32px));
+  max-width: 100%;
   max-height: calc(100vh - 32px);
   overflow-y: auto;
   z-index: 60;
@@ -530,11 +581,14 @@ input[type="range"] {
   font-size: 0.8rem;
   font-family: ui-monospace, monospace;
   color: var(--muted);
+  max-width: 100%;
 }
 
 .partner-list li {
   padding: 4px 0;
   border-bottom: 1px solid var(--border);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .tooltip {
@@ -557,14 +611,28 @@ input[type="range"] {
 
 footer {
   max-width: 1280px;
+  width: 100%;
   margin: 0 auto;
   padding: 24px;
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: 0.84rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 @media (max-width: 800px) {
+  main {
+    padding: 20px 14px 48px;
+  }
+  .section-card,
+  .story-step,
+  .story-sticky {
+    padding: 16px;
+  }
+  .story-step.active {
+    transform: none;
+  }
   .story-layout,
   .dual-grid {
     grid-template-columns: 1fr;
