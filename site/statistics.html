@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Statistics · NeuroOS</title>
+  <link rel="stylesheet" href="styles/app.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+  <script type="module" src="js/pages.mjs"></script>
+</head>
+<body data-page="statistics">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header"><div class="wrap header-inner flex items-center justify-between gap-4">
+    <a class="brand" href="index.html">Neuro<span>OS</span></a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+    <nav id="primary-nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="explore.html">Explore 3D</a><a href="experiments.html">Experiments</a><a href="findings.html">Findings</a><a href="statistics.html" aria-current="page">Statistics</a><a href="gallery.html">Gallery</a><a href="docs.html">Docs</a><a href="data.html">Data</a></nav>
+    <a class="header-github" href="https://github.com/donti507/neuroos">GitHub</a>
+  </div></header>
+  <main id="main">
+
+<div class="wrap stack"><header class="card"><h1>Statistics</h1><p>Compare the generated wiring-swap cases and inspect drift across starting headings.</p></header>
+<div class="grid two">
+<section class="card"><h2>Wiring difference vs. drift</h2><canvas width="480" height="210" id="stats-scatter" aria-label="Wiring excess versus median absolute drift"></canvas><p>Mean wiring excess → · median absolute drift (rad) ↑</p><div id="stats-values">—</div></section>
+<section class="card"><h2>Early warning</h2><p>Median predicted bump-loss probability by case.</p><div id="stats-warning" class="stat-bars">—</div></section></div>
+<div class="grid two" id="statistics-list" aria-live="polite">—</div>
+<section class="card"><h2>Report sections summary</h2><div id="statistics-reports">—</div></section></div>
+  </main>
+  <footer class="site-footer"><div class="wrap footer-inner">
+    <a class="brand" href="index.html">Neuro<span>OS</span></a>
+    <nav aria-label="Footer"><a href="compare.html">Compare</a><a href="about.html">About</a><a href="docs.html">Docs</a><a href="data.html">Data</a><a href="https://arxiv.org/abs/2610.29205">Paper</a><a href="https://github.com/donti507/neuroos">GitHub</a></nav>
+    <a href="https://doi.org/10.5281/zenodo.24989279">Software DOI</a>
+  </div></footer>
+</body>
+</html>

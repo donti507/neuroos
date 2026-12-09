@@ -1,0 +1,422 @@
+import { familyOf } from './anatomy.mjs';
+import { FAILURE_COLORS, FAMILY_COLORS, loadAnatomyBundle } from './data.mjs';
+import { aggregateChanges, cellKey, epgWedges } from './connectivity.mjs';
+import { anatomy, anatomyFile, caseFile, cases, element, json, link, missing, number, reportCards } from './pages.mjs';
+
+const anatomyCache = new Map();
+const defaultFamilies = () => new Set(Object.keys(FAMILY_COLORS).filter(family => family !== 'ER'));
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+const surface = '#0b1020';
+const heatMargin = 72;
+
+function lazyView(container, dataset, onSelect, onReady) {
+  if (!container) return;
+  container.append(element('span', 'Loading anatomy…'));
+  const observer = new IntersectionObserver(async ([entry]) => {
+    if (!entry.isIntersecting) return;
+    observer.disconnect();
+    try {
+      const base = `data/anatomy/${dataset}`;
+      if (!anatomyCache.has(dataset)) {
+        anatomyCache.set(dataset, loadAnatomyBundle(base, anatomy[dataset].manifest, { loadRegions: true }));
+      }
+      const [{ AnatomyView }, bundle] = await Promise.all([import('./scene3d.mjs'), anatomyCache.get(dataset)]);
+      const view = new AnatomyView(container, bundle, onSelect);
+      onReady(view);
+      if (dataset === 'mcns') {
+        const manifest = await json(`${base}/meshes/manifest.json`);
+        if (Array.isArray(manifest?.meshes)) {
+          await view.loadMeshes(`${base}/meshes`, manifest.meshes).catch(() => {
+            container.dataset.meshFallback = 'lines';
+          });
+        }
+      }
+    } catch {
+      const fallback = element('img');
+      fallback.src = 'media/neuroos_hero.png';
+      fallback.alt = 'Male CNS compass render';
+      if (dataset === 'mcns') container.replaceChildren(fallback);
+      else container.replaceChildren(element('span', missing));
+      container.dataset.unavailable = 'true';
+    }
+  }, { rootMargin: '100px' });
+  observer.observe(container);
+}
+
+export function mountComparison() {
+  for (const container of document.querySelectorAll('[data-compare]')) {
+    lazyView(container, container.dataset.compare, null, view => view.color(defaultFamilies()));
+  }
+}
+
+function drawHeatmap(canvas, { types, cells, peak }, selected) {
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = surface;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.font = '12px system-ui';
+  ctx.textBaseline = 'middle';
+  if (!types.length) {
+    ctx.fillStyle = '#b8c0d8';
+    ctx.fillText(missing, canvas.width / 2, canvas.height / 2);
+    return;
+  }
+  const pitch = (canvas.width - heatMargin - 2) / types.length;
+  types.forEach((source, row) => {
+    const y = heatMargin + row * pitch;
+    ctx.fillStyle = '#c9cde2';
+    ctx.textAlign = 'right';
+    ctx.fillText(source, heatMargin - 5, y + pitch / 2, heatMargin - 9);
+    ctx.save();
+    ctx.translate(heatMargin + (row + 0.5) * pitch, heatMargin - 5);
+    ctx.rotate(-Math.PI / 3);
+    ctx.textAlign = 'left';
+    ctx.fillText(source, 0, 0, heatMargin - 8);
+    ctx.restore();
+    types.forEach((target, col) => {
+      const key = cellKey(source, target);
+      const change = cells.get(key)?.change;
+      const saturation = peak ? Math.sqrt(Math.abs(change ?? 0) / peak) : 0;
+      const x = heatMargin + col * pitch;
+      ctx.fillStyle = change
+        ? `rgba(${change > 0 ? '251,91,99' : '67,145,250'},${0.18 + 0.82 * saturation})`
+        : '#1c273a';
+      ctx.fillRect(x, y, pitch - 1, pitch - 1);
+      if (key === selected) {
+        ctx.strokeStyle = '#f5c542';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, y + 1, pitch - 3, pitch - 3);
+      }
+    });
+  });
+}
+
+function activityColor(value, peak, wiring) {
+  if (!Number.isFinite(value)) return surface;
+  const light = Math.max(0, Math.min(1, value / peak));
+  return `hsl(${wiring === 'original' ? 193 : 43} 82% ${13 + 61 * Math.sqrt(light)}%)`;
+}
+
+function plotRing(canvas, wedges, frames, step, peak, wiring) {
+  const ctx = canvas.getContext('2d');
+  const center = canvas.width / 2;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!wedges.length || !frames?.[step]) {
+    ctx.fillStyle = '#c9cde2';
+    ctx.fillText(missing, center, center);
+    return;
+  }
+  const orbit = Math.PI * 2;
+  for (const [i, wedge] of wedges.entries()) {
+    const previous = i ? wedges[i - 1].angle : wedges.at(-1).angle - orbit;
+    const next = i < wedges.length - 1 ? wedges[i + 1].angle : wedges[0].angle + orbit;
+    const start = (wedge.angle + previous) / 2 - Math.PI / 2;
+    const end = (wedge.angle + next) / 2 - Math.PI / 2;
+    if (end <= start) continue;
+    ctx.beginPath();
+    ctx.arc(center, center, center * 0.9, start, end);
+    ctx.arc(center, center, center * 0.55, end, start, true);
+    ctx.closePath();
+    ctx.fillStyle = activityColor(frames[step][wedge.index], peak, wiring);
+    ctx.fill();
+    ctx.strokeStyle = surface;
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#e0e9fa';
+  ctx.textAlign = 'center';
+  ctx.font = '20px system-ui';
+  ctx.fillText('EB', center, center + 7);
+}
+
+function kymograph(canvas, wedges, frames, peak, wiring) {
+  const layer = document.createElement('canvas');
+  layer.width = canvas.width;
+  layer.height = canvas.height;
+  const ctx = layer.getContext('2d');
+  ctx.fillStyle = surface;
+  ctx.fillRect(0, 0, layer.width, layer.height);
+  if (!wedges.length || !frames?.length) {
+    ctx.fillStyle = '#c9cde2';
+    ctx.fillText(missing, layer.width / 2, layer.height / 2);
+    return layer;
+  }
+  const dx = layer.width / frames.length;
+  const dy = layer.height / wedges.length;
+  for (const [i, wedge] of wedges.entries()) {
+    for (const [time, frame] of frames.entries()) {
+      ctx.fillStyle = activityColor(frame[wedge.index], peak, wiring);
+      ctx.fillRect(Math.floor(time * dx), Math.floor(i * dy), Math.ceil(dx), Math.ceil(dy));
+    }
+  }
+  return layer;
+}
+
+export async function mountWorkbench() {
+  const root = document.querySelector('[data-workbench]');
+  const find = name => root.querySelector(`[data-${name}]`);
+  const explore = root.dataset.workbench === 'explore';
+  const selector = find('case-select');
+  const time = find('timeline');
+  const play = find('play');
+  const canvas = find('heatmap');
+  const families = defaultFamilies();
+  const views = new Map();
+  const activityLayers = new Map();
+  let activeCase = 'B';
+  let activity, outcomes, report, firingPeak = 1, wedges = [];
+  let changes = { types: [], cells: new Map(), peak: 0 };
+  let neurons = new Map();
+  let selection;
+  let highlighted;
+  let timer;
+  let lastFrame = 0;
+  let selectedNeuron;
+  let request = 0;
+
+  const meta = await Promise.all(cases.map(id => caseFile(id, 'report')));
+  for (const [i, id] of cases.entries()) {
+    const option = element('option', `Case ${id} · ${meta[i]?.target_version ?? missing}`);
+    option.value = id;
+    selector.append(option);
+    if (!explore) {
+      const button = element('button', null, 'card');
+      button.type = 'button';
+      button.value = id;
+      button.append(element('h3', `Case ${id}`), element('p', `${meta[i]?.source_network ?? missing} → ${meta[i]?.target_version ?? missing}`));
+      button.addEventListener('click', () => showCase(id));
+      find('cases').append(button);
+    }
+  }
+  if (!explore) find('case-picker').hidden = true;
+  selector.addEventListener('change', () => showCase(selector.value));
+  for (const family of Object.keys(FAMILY_COLORS)) {
+    const button = element('button', family);
+    button.type = 'button';
+    button.setAttribute('aria-pressed', families.has(family));
+    button.addEventListener('click', () => {
+      if (families.has(family)) families.delete(family);
+      else families.add(family);
+      button.setAttribute('aria-pressed', families.has(family));
+      clearSelection();
+    });
+    find('families').append(button);
+  }
+
+  for (const [name, preset] of [['front', 'front'], ['top', 'top']]) {
+    find(name)?.addEventListener('click', () => views.forEach(view => view.preset(preset)));
+  }
+
+  const metadata = await anatomyFile('mcns', 'neurons.json');
+  neurons = new Map((metadata ?? []).map(neuron => [String(neuron.id), neuron]));
+  if (explore) {
+    const search = find('neuron-search');
+    const options = document.querySelector('#neuron-ids');
+    for (const [id, neuron] of neurons) {
+      const option = element('option', neuron.type);
+      option.value = id;
+      options.append(option);
+    }
+    search.addEventListener('change', () => inspect(search.value.trim()));
+  }
+
+  for (const container of root.querySelectorAll('[data-scene]')) {
+    lazyView(container, 'mcns', explore ? inspect : null, view => {
+      views.set(container.dataset.scene, view);
+      paint();
+    });
+  }
+
+  canvas.addEventListener('click', event => {
+    const rect = canvas.getBoundingClientRect();
+    const pitch = (canvas.width - heatMargin - 2) / changes.types.length;
+    const col = Math.floor(((event.clientX - rect.left) * canvas.width / rect.width - heatMargin) / pitch);
+    const row = Math.floor(((event.clientY - rect.top) * canvas.height / rect.height - heatMargin) / pitch);
+    if (!changes.types[row] || !changes.types[col]) return;
+    find('pre').value = changes.types[row];
+    find('post').value = changes.types[col];
+    chooseCell();
+  });
+  find('pre').addEventListener('change', chooseCell);
+  find('post').addEventListener('change', chooseCell);
+  find('clear').addEventListener('click', clearSelection);
+  time.addEventListener('input', () => {
+    stop();
+    paint();
+  });
+  for (const plot of root.querySelectorAll('[data-kymo]')) {
+    plot.addEventListener('click', event => {
+      const rect = plot.getBoundingClientRect();
+      if (!activity?.original?.length) return;
+      time.value = Math.min(Number(time.max), Math.floor((event.clientX - rect.left) / rect.width * activity.original.length));
+      stop();
+      paint();
+    });
+  }
+
+  function tick(now) {
+    if (now - lastFrame >= 1000 / 60) {
+      const next = Number(time.value) + 1;
+      time.value = next > Number(time.max) ? time.max : next;
+      paint();
+      lastFrame = now;
+      if (next >= Number(time.max)) {
+        stop();
+        return;
+      }
+    }
+    timer = requestAnimationFrame(tick);
+  }
+
+  function stop() {
+    cancelAnimationFrame(timer);
+    timer = undefined;
+    play.textContent = 'Play';
+  }
+
+  play.addEventListener('click', () => {
+    if (timer !== undefined) stop();
+    else {
+      if (time.value === time.max) time.value = 0;
+      play.textContent = 'Pause';
+      lastFrame = 0;
+      timer = requestAnimationFrame(tick);
+    }
+  });
+  motion.addEventListener('change', event => { if (event.matches) stop(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+
+  function inspect(id) {
+    const target = find('neuron-detail');
+    const neuron = neurons.get(id);
+    selectedNeuron = neuron ? id : undefined;
+    if (!target) return;
+    if (!neuron) {
+      target.textContent = missing;
+      return;
+    }
+    find('neuron-search').value = id;
+    highlighted = new Set([id]);
+    selection = undefined;
+    drawHeatmap(canvas, changes);
+    find('cell').textContent = missing;
+    paint();
+  }
+
+  function clearSelection() {
+    selection = undefined;
+    selectedNeuron = undefined;
+    highlighted = undefined;
+    find('cell').textContent = missing;
+    drawHeatmap(canvas, changes);
+    paint();
+  }
+
+  function chooseCell() {
+    const source = find('pre').value;
+    const target = find('post').value;
+    selection = cellKey(source, target);
+    selectedNeuron = undefined;
+    const cell = changes.cells.get(selection);
+    highlighted = cell?.ids;
+    find('cell').textContent = cell
+      ? `${source} → ${target} · net Δ ${number(cell.change, 5)} · ${number(cell.edges)} changed connections`
+      : missing;
+    drawHeatmap(canvas, changes, selection);
+    paint();
+  }
+
+  function paint() {
+    const step = Number(time.value);
+    const length = activity?.original?.length;
+    find('step').textContent = length ? `${step + 1} / ${length}` : missing;
+    for (const wiring of ['original', 'swapped']) {
+      const frames = activity?.[wiring];
+      const row = frames?.[step];
+      const view = views.get(wiring);
+      if (view) {
+        const values = row && new Map(activity.neuron_ids.map((id, i) => [String(id), Math.max(0, row[i]) / firingPeak]));
+        view.color(families, highlighted, values);
+      }
+      const ring = root.querySelector(`[data-ring="${wiring}"]`);
+      plotRing(ring, wedges, frames, step, firingPeak, wiring);
+      const plot = root.querySelector(`[data-kymo="${wiring}"]`);
+      const ctx = plot.getContext('2d');
+      const layer = activityLayers.get(wiring);
+      if (layer) ctx.drawImage(layer, 0, 0);
+      if (length) {
+        ctx.fillStyle = '#eef0ff';
+        ctx.fillRect((step + 0.5) * plot.width / length, 0, 1, plot.height);
+      }
+    }
+    if (selectedNeuron) {
+      const index = activity?.neuron_ids?.map(String).indexOf(selectedNeuron) ?? -1;
+      const neuron = neurons.get(selectedNeuron);
+      find('neuron-detail').replaceChildren(
+        element('h3', neuron.type ?? familyOf(neuron)),
+        element('p', `Body ID ${selectedNeuron}`),
+        element('p', `Ring angle ${number(activity?.ring_angles?.[index])} rad`),
+        element('p', `Original firing ${number(activity?.original?.[step]?.[index])}`),
+        element('p', `Swapped firing ${number(activity?.swapped?.[step]?.[index])}`),
+        link('Neuron profile', `neuron.html?id=${encodeURIComponent(selectedNeuron)}`),
+      );
+    }
+  }
+
+  async function showCase(id) {
+    const currentRequest = ++request;
+    stop();
+    activeCase = id;
+    selector.value = id;
+    for (const button of find('cases')?.querySelectorAll('button') ?? []) {
+      button.setAttribute('aria-pressed', button.value === activeCase);
+    }
+    const result = await Promise.all(['activity', 'outcomes', 'report', 'diff_edges'].map(name => caseFile(id, name)));
+    if (currentRequest !== request) return;
+    let diff;
+    [activity, outcomes, report, diff] = result;
+    time.max = Math.max(0, (activity?.original?.length ?? 0) - 1);
+    time.value = 0;
+    play.disabled = !activity?.original?.length;
+    time.disabled = play.disabled;
+    firingPeak = 0;
+    for (const frames of [activity?.original, activity?.swapped]) {
+      for (const frame of frames ?? []) {
+        for (const v of frame) if (Number.isFinite(v) && v > firingPeak) firingPeak = v;
+      }
+    }
+    firingPeak ||= 1;
+    wedges = epgWedges(activity, neurons);
+    for (const wiring of ['original', 'swapped']) {
+      activityLayers.set(wiring, kymograph(root.querySelector(`[data-kymo="${wiring}"]`), wedges, activity?.[wiring], firingPeak, wiring));
+    }
+    changes = aggregateChanges(diff, neurons);
+    for (const name of ['pre', 'post']) {
+      find(name).replaceChildren(...changes.types.map(type => element('option', type)));
+      find(name).disabled = changes.types.length === 0;
+    }
+    if (!explore) {
+      const original = outcomes?.bump_angle_original_rad?.at(-1);
+      const swapped = outcomes?.bump_angle_swapped_rad?.at(-1);
+      const separation = Number.isFinite(original) && Number.isFinite(swapped)
+        ? Math.abs(Math.atan2(Math.sin(swapped - original), Math.cos(swapped - original))) * 180 / Math.PI
+        : null;
+      find('separation').textContent = Number.isFinite(separation) ? `${number(separation, 1)}°` : missing;
+      find('network').textContent = `${report?.source_network ?? missing} → ${report?.target_version ?? missing}`;
+      find('failures').replaceChildren(...(outcomes?.failure_types ?? []).map((type, i) => {
+        const cell = element('span', null, 'failure-cell');
+        cell.title = `Trial ${i + 1}: ${type}`;
+        cell.style.background = FAILURE_COLORS[type] ?? '#64748b';
+        return cell;
+      }));
+      find('counts').textContent = outcomes?.failure_counts
+        ? Object.entries(outcomes.failure_counts).map(([type, count]) => `${type} ${number(count)}`).join(' · ')
+        : missing;
+      find('reports').replaceChildren(...reportCards(report));
+    }
+    if (selectedNeuron) inspect(selectedNeuron);
+    else clearSelection();
+  }
+
+  await showCase(activeCase);
+  const fromURL = new URLSearchParams(location.search).get('id');
+  if (explore && fromURL) inspect(fromURL);
+}

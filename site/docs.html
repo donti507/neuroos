@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Docs · NeuroOS</title>
+  <link rel="stylesheet" href="styles/app.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+  <script type="module" src="js/pages.mjs"></script>
+</head>
+<body data-page="docs">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header"><div class="wrap header-inner flex items-center justify-between gap-4">
+    <a class="brand" href="index.html">Neuro<span>OS</span></a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+    <nav id="primary-nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="explore.html">Explore 3D</a><a href="experiments.html">Experiments</a><a href="findings.html">Findings</a><a href="statistics.html">Statistics</a><a href="gallery.html">Gallery</a><a href="docs.html" aria-current="page">Docs</a><a href="data.html">Data</a></nav>
+    <a class="header-github" href="https://github.com/donti507/neuroos">GitHub</a>
+  </div></header>
+  <main id="main">
+
+<div class="wrap docs-grid"><aside class="card"><h2>Documentation</h2><nav aria-label="Documentation"><a href="#quickstart">Quickstart</a><a href="#limitations">Limitations</a><a href="#cite">Citation</a></nav></aside>
+<div class="stack"><header id="quickstart"><h1>Quickstart</h1><p>Generate a robustness report with the command-line interface.</p></header>
+<section class="card"><h2>Install and run</h2><pre><code>pip install neuroos
+neuroos fetch-data
+neuroos report --source "mcns|neuron|0|0.0" --target fafb --out out_first</code></pre><p>Open <code>out_first/report.html</code> to read the report.</p><a href="https://github.com/donti507/neuroos/blob/main/docs/REPRODUCE.md">Reproduction guide</a></section>
+<section id="limitations"><h2>What NeuroOS cannot tell you</h2><div class="grid two"><article class="card"><h3>Biophysical kinetics</h3><p>The core reports describe the behavior of a connectome-constrained rate model.</p></article><article class="card"><h3>Unmapped connectivity</h3><p>Report coverage depends on the traced neurons and the supplied reconstruction.</p></article></div></section>
+<section id="cite" class="card"><h2>How to cite</h2><p><a href="https://doi.org/10.5281/zenodo.24989279">NeuroOS software DOI</a> · <a href="https://arxiv.org/abs/2610.29205">Research article</a></p></section></div></div>
+  </main>
+  <footer class="site-footer"><div class="wrap footer-inner">
+    <a class="brand" href="index.html">Neuro<span>OS</span></a>
+    <nav aria-label="Footer"><a href="compare.html">Compare</a><a href="about.html">About</a><a href="docs.html" aria-current="page">Docs</a><a href="data.html">Data</a><a href="https://arxiv.org/abs/2610.29205">Paper</a><a href="https://github.com/donti507/neuroos">GitHub</a></nav>
+    <a href="https://doi.org/10.5281/zenodo.24989279">Software DOI</a>
+  </div></footer>
+</body>
+</html>
