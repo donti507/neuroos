@@ -1,0 +1,271 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NeuroOS — Mobile Home</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0A0F1E',
+        'on-surface': '#EEF0FF',
+        'on-surface-muted': '#A6AABF',
+        'surface-container': '#161B2B',
+        'on-surface-container': '#EEF0FF',
+        'surface-container-high': '#2B3040',
+        'on-surface-container-high': '#EEF0FF',
+        'outline': '#414658',
+        'outline-subtle': '#2B3040',
+        'primary': '#494BD6',
+        'on-primary': '#FFFFFF',
+        'accent-indigo': '#6366F1',
+        'on-accent-indigo': '#03002E',
+        'neural-cyan': '#22D3EE',
+        'on-neural-cyan': '#001F25',
+        'active-gold': '#F5C542',
+        'on-active-gold': '#251A00',
+        'verified-green': '#22C55E',
+        'on-verified-green': '#002109',
+        'experimental-amber': '#F59E0B',
+        'on-experimental-amber': '#2A1700',
+        'negative-red': '#EF4444',
+        'on-negative-red': '#410004',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style>
+    .glass-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .brain-glow {
+      filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.55));
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-[884px] flex flex-col font-body antialiased" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Mobile Global Top Navigation -->
+  <header class="sticky top-0 z-40 border-b border-outline-subtle bg-surface/90 backdrop-blur-md">
+    <div class="px-gutter-md h-14 flex items-center justify-between gap-gutter-sm">
+      <a href="../home-mobile/HomeMobile.html" class="flex items-center gap-gutter-sm">
+        <svg class="w-5 h-5 text-neural-cyan brain-glow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path d="M9.5 4.5a3.5 3.5 0 0 0-3.4 2.7A3 3 0 0 0 4 10a3 3 0 0 0 1 2.2A3.5 3.5 0 0 0 7.5 18H9v1.5a1.5 1.5 0 0 0 3 0V4.5h-2.5Z"></path>
+          <path d="M14.5 4.5a3.5 3.5 0 0 1 3.4 2.7A3 3 0 0 1 20 10a3 3 0 0 1-1 2.2A3.5 3.5 0 0 1 16.5 18H15v1.5a1.5 1.5 0 0 1-3 0V4.5h2.5Z"></path>
+          <circle cx="9" cy="10" r="1" fill="#F5C542" stroke="none"></circle>
+          <circle cx="15" cy="13" r="1" fill="#22D3EE" stroke="none"></circle>
+        </svg>
+        <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">NeuroOS</span>
+      </a>
+
+      <div class="flex items-center gap-gutter-sm">
+        <span data-component-id="badge-version" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center bg-surface-container text-on-surface-muted border border-outline-subtle px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm tabular-nums">
+          <span data-design-text-token="mono-sm">v0.1.0</span>
+        </span>
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Search connectome" class="inline-flex items-center justify-center w-9 h-9 bg-surface-container text-on-surface-container border border-outline-subtle rounded">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+        </button>
+        <button type="button" aria-label="Open navigation menu" onclick="document.getElementById(&#39;mobile-nav-drawer&#39;).classList.toggle(&#39;hidden&#39;)" class="inline-flex items-center justify-center w-9 h-9 bg-surface-container text-on-surface-container border border-outline-subtle rounded">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu</span>
+        </button>
+      </div>
+    </div>
+
+    <nav id="mobile-nav-drawer" aria-label="Mobile navigation" class="hidden border-t border-outline-subtle bg-surface-container px-gutter-md py-gutter-md flex flex-col gap-gutter-xs">
+      <a href="../home-mobile/HomeMobile.html" aria-current="page" class="px-gutter-sm py-gutter-sm rounded bg-surface text-on-surface font-label text-label-lg" data-design-text-token="label-lg">Home</a>
+      <a href="../explore-3d-mobile/Explore3DMobile.html" class="px-gutter-sm py-gutter-sm rounded text-on-surface-muted font-label text-label-lg" data-design-text-token="label-lg">Explore 3D</a>
+      <a href="../experiments-mobile/ExperimentsMobile.html" class="px-gutter-sm py-gutter-sm rounded text-on-surface-muted font-label text-label-lg" data-design-text-token="label-lg">Experiments</a>
+      <a href="../findings-mobile/FindingsMobile.html" class="px-gutter-sm py-gutter-sm rounded text-on-surface-muted font-label text-label-lg" data-design-text-token="label-lg">Findings</a>
+      <a href="#statistics" class="px-gutter-sm py-gutter-sm rounded text-on-surface-muted font-label text-label-lg" data-design-text-token="label-lg">Statistics</a>
+      <a href="#gallery" class="px-gutter-sm py-gutter-sm rounded text-on-surface-muted font-label text-label-lg" data-design-text-token="label-lg">Gallery</a>
+      <a href="#docs" class="px-gutter-sm py-gutter-sm rounded text-on-surface-muted font-label text-label-lg" data-design-text-token="label-lg">Docs</a>
+      <a href="#data" class="px-gutter-sm py-gutter-sm rounded text-on-surface-muted font-label text-label-lg" data-design-text-token="label-lg">Data</a>
+      <a href="https://github.com/neuro-os/neuroos" class="mt-gutter-xs inline-flex items-center justify-center gap-gutter-xs bg-surface text-on-surface border border-outline px-gutter-md py-gutter-sm rounded font-label text-label-lg" data-design-text-token="label-lg">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="flex-1 flex flex-col">
+
+    <!-- Mobile Full-Screen Compass Circuit Hero -->
+    <section class="relative w-full min-h-[460px] flex items-end border-b border-outline-subtle overflow-hidden">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrBGbLY4s1obpZCTY6p-muMrASVxh7ASH3GXoi1nwkLXgbYQqiiWwPfcL8MUlg6IS5qXcEGVyq10G8p6I6_klnuMMMqU_C2TCZwCNJQtjU6IB_ZZCDRnLFaSmCn12Ux1xRTrtKhnHcSCiFgG524doJDUMXmew_DH2uyqcT5zwktnNl7hCvRbQ58ZnAmM6z8oHj6V4xt1WzLE_88T0H-wL3_7GVmnYcxIQO0Z5jSxR_SuwNlkBRYYJl9EcsSi-T0g" alt="Glowing 3D fruit-fly compass circuit" class="absolute inset-0 w-full h-full object-cover">
+      <div class="absolute inset-0 bg-gradient-to-b from-surface/65 via-surface/70 to-surface" aria-hidden="true"></div>
+
+      <div class="relative z-10 px-gutter-md py-gutter-xl flex flex-col gap-gutter-md">
+        <span class="self-start inline-flex items-center gap-gutter-xs glass-card px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm text-neural-cyan">
+          <span class="w-2 h-2 rounded-full bg-active-gold" aria-hidden="true"></span>
+          <span data-design-text-token="mono-sm">Compass Circuit</span>
+        </span>
+
+        <h1 data-component-id="typography-display" data-component-type="typography" data-component-variant="display" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-on-surface text-balance">Change the connectome. Does the prediction survive?</h1>
+
+        <p data-component-id="typography-body" data-component-type="typography" data-component-variant="body" data-design-text-token="body-md" class="font-body text-body-md text-on-surface text-pretty">Robustness reports for connectome-constrained circuit models.</p>
+
+        <div class="flex flex-col gap-gutter-sm">
+          <a href="../experiments-mobile/ExperimentsMobile.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-sm bg-primary text-on-primary px-gutter-md py-gutter-sm rounded font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+            <span data-design-text-token="label-lg">Watch the experiment</span>
+          </a>
+          <button type="button" onclick="try{navigator.clipboard.writeText(&#39;pip install neuroos&#39;)}catch(e){}" class="inline-flex items-center justify-center gap-gutter-sm glass-card text-on-surface px-gutter-md py-gutter-sm rounded font-mono text-mono-md">
+            <span class="text-neural-cyan" aria-hidden="true">$</span>
+            <span data-design-text-token="mono-md">pip install neuroos</span>
+            <span class="material-symbols-outlined text-label-lg text-on-surface-muted" aria-hidden="true">content_copy</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <div class="px-gutter-md py-gutter-lg flex flex-col gap-gutter-xl">
+
+      <!-- 4 Stat Tiles -->
+      <section class="grid grid-cols-2 gap-gutter-sm">
+        <article class="glass-card rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+          <span class="font-mono text-mono-lg text-active-gold tabular-nums" data-design-text-token="mono-lg">434</span>
+          <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">real neurons</span>
+        </article>
+        <article class="glass-card rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+          <span class="font-mono text-mono-lg text-neural-cyan tabular-nums" data-design-text-token="mono-lg">3</span>
+          <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">connectomes</span>
+        </article>
+        <article class="glass-card rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+          <span class="font-mono text-mono-lg text-verified-green tabular-nums" data-design-text-token="mono-lg">46-case</span>
+          <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">parity</span>
+        </article>
+        <article class="glass-card rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+          <span class="font-mono text-mono-sm text-on-surface tabular-nums" data-design-text-token="mono-sm">10.5281/zenodo</span>
+          <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">DOI</span>
+        </article>
+      </section>
+
+      <!-- How It Works (Compact 5-Step Flow) -->
+      <section class="flex flex-col gap-gutter-sm">
+        <h2 class="font-headline text-title-lg text-on-surface" data-design-text-token="title-lg">How it works</h2>
+        <div class="glass-card rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md text-neural-cyan" aria-hidden="true">hub</span>
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">1. Connectome A</span>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md text-on-surface" aria-hidden="true">psychology</span>
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">2. Model</span>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md text-active-gold" aria-hidden="true">swap_horiz</span>
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">3. Swap wiring</span>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md text-neural-cyan" aria-hidden="true">replay</span>
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">4. Re-run</span>
+          </div>
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md text-verified-green" aria-hidden="true">verified</span>
+            <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">5. Trust-labelled report</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3 Feature Cards -->
+      <section class="flex flex-col gap-gutter-sm">
+        <a href="../explore-3d-mobile/Explore3DMobile.html" class="glass-card rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+          <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">3D Explorer</h3>
+          <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">Inspect 434 compass neurons across 3 connectomes.</p>
+        </a>
+        <a href="../experiments-mobile/ExperimentsMobile.html" class="glass-card rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+          <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Robustness Report</h3>
+          <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">46-case parity and survival curves under wiring noise.</p>
+        </a>
+        <a href="../findings-mobile/FindingsMobile.html" class="glass-card rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <h3 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Trust Labels</h3>
+            <span class="inline-flex items-center bg-verified-green text-on-verified-green px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm" data-design-text-token="mono-sm">VERIFIED</span>
+          </div>
+          <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">VERIFIED, EXPERIMENTAL, and NEGATIVE badges.</p>
+        </a>
+      </section>
+
+      <!-- Used For Strip -->
+      <section class="glass-card rounded-lg p-gutter-md flex flex-col gap-gutter-xs">
+        <span class="font-mono text-mono-sm text-on-surface-muted uppercase" data-design-text-token="mono-sm">Used for</span>
+        <p class="font-body text-body-md text-on-surface" data-design-text-token="body-md">Central complex heading models · Connectome audits · Peer-review reproducibility</p>
+      </section>
+
+    </div>
+
+  </main>
+
+  <!-- Mobile Footer -->
+  <footer class="border-t border-outline-subtle bg-surface px-gutter-md py-gutter-lg flex flex-col gap-gutter-xs text-on-surface-muted">
+    <span class="font-mono text-mono-sm text-neural-cyan tabular-nums" data-design-text-token="mono-sm">DOI: 10.5281/zenodo.1094821</span>
+    <span class="font-body text-label-sm" data-design-text-token="label-sm">Dorkenwald et al. (2024) FlyWire v783 · MIT License</span>
+    <a href="https://github.com/neuro-os/neuroos" class="font-mono text-mono-sm text-on-surface" data-design-text-token="mono-sm">github.com/neuro-os/neuroos</a>
+  </footer>
+
+
+
+</body></html>

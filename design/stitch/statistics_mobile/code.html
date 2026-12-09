@@ -1,0 +1,300 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Statistics — NeuroOS Mobile</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'surface': '#0A0F1E',
+        'on-surface': '#EEF0FF',
+        'on-surface-muted': '#A6AABF',
+        'surface-container': '#161B2B',
+        'on-surface-container': '#EEF0FF',
+        'surface-container-high': '#2B3040',
+        'on-surface-container-high': '#EEF0FF',
+        'outline': '#414658',
+        'outline-subtle': '#2B3040',
+        'primary': '#494BD6',
+        'on-primary': '#FFFFFF',
+        'accent-indigo': '#6366F1',
+        'on-accent-indigo': '#03002E',
+        'neural-cyan': '#22D3EE',
+        'on-neural-cyan': '#001F25',
+        'active-gold': '#F5C542',
+        'on-active-gold': '#251A00',
+        'verified-green': '#22C55E',
+        'on-verified-green': '#002109',
+        'experimental-amber': '#F59E0B',
+        'on-experimental-amber': '#2A1700',
+        'negative-red': '#EF4444',
+        'on-negative-red': '#410004',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"JetBrains Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['20px', { lineHeight: '28px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '250ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+  <style>
+    .glass-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .brain-glow {
+      filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.55));
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-[884px] flex flex-col font-body antialiased" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Mobile Global Top Navigation -->
+  <header class="sticky top-0 z-40 border-b border-outline-subtle bg-surface/90 backdrop-blur-md">
+    <div class="px-gutter-md h-14 flex items-center justify-between gap-gutter-sm">
+      <a href="../home-mobile/HomeMobile.html" class="flex items-center gap-gutter-sm">
+        <svg class="w-5 h-5 text-neural-cyan brain-glow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true">
+          <path d="M9.5 4.5a3.5 3.5 0 0 0-3.4 2.7A3 3 0 0 0 4 10a3 3 0 0 0 1 2.2A3.5 3.5 0 0 0 7.5 18H9v1.5a1.5 1.5 0 0 0 3 0V4.5h-2.5Z"></path>
+          <path d="M14.5 4.5a3.5 3.5 0 0 1 3.4 2.7A3 3 0 0 1 20 10a3 3 0 0 1-1 2.2A3.5 3.5 0 0 1 16.5 18H15v1.5a1.5 1.5 0 0 1-3 0V4.5h2.5Z"></path>
+          <circle cx="9" cy="10" r="1" fill="#F5C542" stroke="none"></circle>
+          <circle cx="15" cy="13" r="1" fill="#22D3EE" stroke="none"></circle>
+        </svg>
+        <span class="font-title text-title-md text-on-surface" data-design-text-token="title-md">NeuroOS</span>
+      </a>
+
+      <div class="flex items-center gap-gutter-sm">
+        <span class="inline-flex items-center bg-surface-container text-on-surface-muted border border-outline-subtle px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm tabular-nums" data-design-text-token="mono-sm">v0.1.0</span>
+        <button type="button" aria-label="Search connectome" class="inline-flex items-center justify-center w-9 h-9 bg-surface-container text-on-surface-container border border-outline-subtle rounded">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+        </button>
+        <button type="button" aria-label="Open navigation menu" onclick="document.getElementById(&#39;mobile-nav-drawer&#39;).classList.toggle(&#39;hidden&#39;)" class="inline-flex items-center justify-center w-9 h-9 bg-surface-container text-on-surface-container border border-outline-subtle rounded">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu</span>
+        </button>
+      </div>
+    </div>
+
+    <nav id="mobile-nav-drawer" aria-label="Mobile navigation" class="hidden border-t border-outline-subtle bg-surface-container px-gutter-md py-gutter-md flex flex-col gap-gutter-xs">
+      <a href="../home-mobile/HomeMobile.html" class="px-gutter-sm py-gutter-sm rounded text-on-surface-muted font-label text-label-lg" data-design-text-token="label-lg">Home</a>
+      <a href="../explore-3d-mobile/Explore3DMobile.html" class="px-gutter-sm py-gutter-sm rounded text-on-surface-muted font-label text-label-lg" data-design-text-token="label-lg">Explore 3D</a>
+      <a href="../experiments-mobile/ExperimentsMobile.html" class="px-gutter-sm py-gutter-sm rounded text-on-surface-muted font-label text-label-lg" data-design-text-token="label-lg">Experiments</a>
+      <a href="../findings-mobile/FindingsMobile.html" class="px-gutter-sm py-gutter-sm rounded text-on-surface-muted font-label text-label-lg" data-design-text-token="label-lg">Findings</a>
+      <a href="../statistics-mobile/StatisticsMobile.html" aria-current="page" class="px-gutter-sm py-gutter-sm rounded bg-surface text-on-surface font-label text-label-lg" data-design-text-token="label-lg">Statistics</a>
+      <a href="https://github.com/neuro-os/neuroos" class="mt-gutter-xs inline-flex items-center justify-center gap-gutter-xs bg-surface text-on-surface border border-outline px-gutter-md py-gutter-sm rounded font-label text-label-lg" data-design-text-token="label-lg">GitHub</a>
+    </nav>
+  </header>
+
+  <main class="flex-1 px-gutter-md py-gutter-lg flex flex-col gap-gutter-md">
+
+    <!-- Filter Bar -->
+    <section class="glass-card rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+      <h1 class="font-headline text-display-lg-mobile text-on-surface" data-design-text-token="display-lg-mobile">Statistics</h1>
+      <div class="grid grid-cols-3 gap-gutter-xs font-mono text-mono-sm">
+        <select aria-label="Filter by case" class="bg-surface-container border border-outline-subtle rounded px-gutter-xs py-gutter-xs text-on-surface font-mono text-mono-sm">
+          <option>All cases</option>
+          <option>Case A</option>
+          <option>Case B</option>
+          <option>Case C</option>
+        </select>
+        <select aria-label="Filter by connectome pair" class="bg-surface-container border border-outline-subtle rounded px-gutter-xs py-gutter-xs text-on-surface font-mono text-mono-sm">
+          <option>CNS ↔ FW</option>
+          <option>CNS ↔ HB1</option>
+        </select>
+        <select aria-label="Filter by noise level" class="bg-surface-container border border-outline-subtle rounded px-gutter-xs py-gutter-xs text-on-surface font-mono text-mono-sm">
+          <option>±15% noise</option>
+          <option>0% clean</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- Chart 1: Scatter -->
+    <article class="glass-card rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+      <div class="flex items-start justify-between gap-gutter-sm">
+        <div>
+          <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Wiring difference vs drift</h2>
+          <span class="font-mono text-mono-sm text-neural-cyan tabular-nums" data-design-text-token="mono-sm">r = 0.842</span>
+        </div>
+        <button type="button" aria-label="Download chart data" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container border border-outline-subtle text-on-surface-muted">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+        </button>
+      </div>
+      <div class="rounded bg-surface-container/60 border border-outline-subtle p-gutter-sm">
+        <svg class="w-full h-24" viewBox="0 0 300 96" fill="none" aria-hidden="true">
+          <line x1="20" y1="80" x2="286" y2="80" stroke="#414658" stroke-width="1"></line>
+          <line x1="24" y1="76" x2="278" y2="14" stroke="#22C55E" stroke-width="2" stroke-linecap="round"></line>
+          <circle cx="42" cy="70" r="2.5" fill="#22D3EE"></circle><circle cx="84" cy="60" r="2.5" fill="#22D3EE"></circle>
+          <circle cx="132" cy="48" r="2.5" fill="#22D3EE"></circle><circle cx="178" cy="40" r="2.5" fill="#F5C542"></circle>
+          <circle cx="226" cy="28" r="2.5" fill="#F5C542"></circle><circle cx="268" cy="18" r="2.5" fill="#EF4444"></circle>
+        </svg>
+      </div>
+      <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">source: report.json</span>
+    </article>
+
+    <!-- Chart 2: Stacked bar -->
+    <article class="glass-card rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+      <div class="flex items-start justify-between gap-gutter-sm">
+        <div>
+          <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Failure types by case</h2>
+          <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">A / B / C (64 trials)</span>
+        </div>
+        <button type="button" aria-label="Download chart data" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container border border-outline-subtle text-on-surface-muted">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+        </button>
+      </div>
+      <div class="rounded bg-surface-container/60 border border-outline-subtle p-gutter-sm">
+        <svg class="w-full h-24" viewBox="0 0 300 96" fill="none" aria-hidden="true">
+          <line x1="20" y1="82" x2="280" y2="82" stroke="#414658" stroke-width="1"></line>
+          <rect x="44" y="14" width="42" height="60" rx="2" fill="#22C55E"></rect><rect x="44" y="74" width="42" height="8" fill="#F59E0B"></rect>
+          <rect x="128" y="14" width="42" height="44" rx="2" fill="#22C55E"></rect><rect x="128" y="58" width="42" height="16" fill="#F59E0B"></rect><rect x="128" y="74" width="42" height="8" fill="#EF4444"></rect>
+          <rect x="212" y="14" width="42" height="30" rx="2" fill="#22C55E"></rect><rect x="212" y="44" width="42" height="18" fill="#F59E0B"></rect><rect x="212" y="62" width="42" height="12" fill="#EF4444"></rect><rect x="212" y="74" width="42" height="8" fill="#6366F1"></rect>
+        </svg>
+      </div>
+      <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">source: report.json</span>
+    </article>
+
+    <!-- Chart 3: ROC Curve -->
+    <article class="glass-card rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+      <div class="flex items-start justify-between gap-gutter-sm">
+        <div>
+          <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Early warning</h2>
+          <span class="font-mono text-mono-sm text-neural-cyan tabular-nums" data-design-text-token="mono-sm">AUC = 0.765</span>
+        </div>
+        <button type="button" aria-label="Download chart data" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container border border-outline-subtle text-on-surface-muted">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+        </button>
+      </div>
+      <div class="rounded bg-surface-container/60 border border-outline-subtle p-gutter-sm">
+        <svg class="w-full h-24" viewBox="0 0 300 96" fill="none" aria-hidden="true">
+          <line x1="24" y1="82" x2="276" y2="12" stroke="#414658" stroke-width="1" stroke-dasharray="3 3"></line>
+          <path d="M24 82 C 56 34, 128 18, 276 12" stroke="#22D3EE" stroke-width="2" fill="none"></path>
+          <circle cx="94" cy="28" r="3" fill="#F5C542"></circle>
+        </svg>
+      </div>
+      <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">source: report.json</span>
+    </article>
+
+    <!-- Chart 4: Histogram -->
+    <article class="glass-card rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+      <div class="flex items-start justify-between gap-gutter-sm">
+        <div>
+          <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Drift across 64 headings</h2>
+          <span class="font-mono text-mono-sm text-experimental-amber tabular-nums" data-design-text-token="mono-sm">Median 24°</span>
+        </div>
+        <button type="button" aria-label="Download chart data" class="inline-flex items-center justify-center w-8 h-8 rounded bg-surface-container border border-outline-subtle text-on-surface-muted">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">download</span>
+        </button>
+      </div>
+      <div class="rounded bg-surface-container/60 border border-outline-subtle p-gutter-sm">
+        <svg class="w-full h-24" viewBox="0 0 300 96" fill="none" aria-hidden="true">
+          <line x1="16" y1="82" x2="284" y2="82" stroke="#414658" stroke-width="1"></line>
+          <rect x="24" y="18" width="24" height="64" rx="2" fill="#22C55E"></rect>
+          <rect x="56" y="34" width="24" height="48" rx="2" fill="#22C55E"></rect>
+          <rect x="88" y="48" width="24" height="34" rx="2" fill="#F59E0B"></rect>
+          <rect x="120" y="54" width="24" height="28" rx="2" fill="#F59E0B"></rect>
+          <rect x="152" y="40" width="24" height="42" rx="2" fill="#EF4444"></rect>
+          <rect x="184" y="64" width="24" height="18" rx="2" fill="#EF4444"></rect>
+          <rect x="216" y="70" width="24" height="12" rx="2" fill="#6366F1"></rect>
+        </svg>
+      </div>
+      <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">source: report.json</span>
+    </article>
+
+    <!-- 4 Report Sections Table -->
+    <section class="glass-card rounded-lg p-gutter-md flex flex-col gap-gutter-sm">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <h2 class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Report sections</h2>
+        <span class="font-mono text-mono-sm text-on-surface-muted" data-design-text-token="mono-sm">source: report.json</span>
+      </div>
+      <div class="divide-y divide-outline-subtle">
+        <div class="py-gutter-xs flex items-center justify-between gap-gutter-sm">
+          <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">1. Wiring vs drift</span>
+          <span class="inline-flex items-center bg-verified-green text-on-verified-green px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm shrink-0" data-design-text-token="mono-sm">VERIFIED</span>
+        </div>
+        <div class="py-gutter-xs flex items-center justify-between gap-gutter-sm">
+          <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">2. Early warning</span>
+          <span class="inline-flex items-center bg-verified-green text-on-verified-green px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm shrink-0" data-design-text-token="mono-sm">VERIFIED</span>
+        </div>
+        <div class="py-gutter-xs flex items-center justify-between gap-gutter-sm">
+          <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">3. Hemibrain HB1</span>
+          <span class="inline-flex items-center bg-negative-red text-on-negative-red px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm shrink-0" data-design-text-token="mono-sm">NEGATIVE</span>
+        </div>
+        <div class="py-gutter-xs flex items-center justify-between gap-gutter-sm">
+          <span class="font-body text-body-md text-on-surface" data-design-text-token="body-md">4. Fix A depth match</span>
+          <span class="inline-flex items-center bg-experimental-amber text-on-experimental-amber px-gutter-sm py-gutter-xs rounded-full font-mono text-mono-sm shrink-0" data-design-text-token="mono-sm">EXPERIMENTAL</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Footer -->
+  <footer class="border-t border-outline-subtle bg-surface px-gutter-md py-gutter-lg flex flex-col gap-gutter-xs text-on-surface-muted">
+    <span class="font-mono text-mono-sm text-neural-cyan tabular-nums" data-design-text-token="mono-sm">DOI: 10.5281/zenodo.1094821</span>
+    <span class="font-body text-label-sm" data-design-text-token="label-sm">Dorkenwald et al. (2024) FlyWire v783 · MIT License</span>
+    <a href="https://github.com/neuro-os/neuroos" class="font-mono text-mono-sm text-on-surface" data-design-text-token="mono-sm">github.com/neuro-os/neuroos</a>
+  </footer>
+
+
+
+</body></html>
