@@ -197,3 +197,41 @@ jobs:
 
       - name: Run full pytest suite under python -O
         run: python -O -m pytest -v
+
+  action-synthetic-demo:
+    name: Reusable GitHub Action (SYNTHETIC_DEMO)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Create SYNTHETIC_DEMO circuit fixture
+        run: |
+          mkdir -p /tmp/synth_demo
+          cat <<'EOF' > /tmp/synth_demo/edges_a.csv
+          pre,post,weight
+          n1,n2,3.0
+          n2,n3,4.0
+          EOF
+          cat <<'EOF' > /tmp/synth_demo/edges_b.csv
+          pre,post,weight
+          n1,n2,3.0
+          n3,n1,5.0
+          EOF
+
+      - name: Run NeuroOS reusable action
+        uses: ./
+        with:
+          edges-a: /tmp/synth_demo/edges_a.csv
+          edges-b: /tmp/synth_demo/edges_b.csv
+          out-dir: /tmp/synth_out
+          artifact-name: synthetic-demo-report
+
+      - name: Verify action outputs
+        run: |
+          test -s /tmp/synth_out/report.html
+          test -s /tmp/synth_out/report.pdf
+          test -s /tmp/synth_out/report.json
+          head -c 8 /tmp/synth_out/report.pdf | grep -q "%PDF-1.4"
+

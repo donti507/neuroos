@@ -1,0 +1,130 @@
+name: "NeuroOS Connectome Robustness Check"
+description: "Compare a circuit across two connectomes or run a NeuroOS robustness report, uploading HTML + citable PDF artifacts."
+
+inputs:
+  edges-a:
+    description: "Path to connectome A edges CSV/Parquet (for compare mode)"
+    required: false
+    default: ""
+  edges-b:
+    description: "Path to connectome B edges CSV/Parquet (for compare mode)"
+    required: false
+    default: ""
+  neurons-a:
+    description: "Optional path to connectome A neurons CSV/Parquet"
+    required: false
+    default: ""
+  neurons-b:
+    description: "Optional path to connectome B neurons CSV/Parquet"
+    required: false
+    default: ""
+  map:
+    description: "Optional path to neuron map.csv"
+    required: false
+    default: ""
+  model-command:
+    description: "Optional command to run (e.g. 'neuroos report --source \"mcns|neuron|0|0.5\" --target fafb --pdf --out neuroos-report'). If omitted, runs neuroos compare."
+    required: false
+    default: ""
+  out-dir:
+    description: "Output directory for report.json, report.html, and report.pdf"
+    required: false
+    default: "neuroos-report"
+  artifact-name:
+    description: "Name of the uploaded GitHub Actions artifact"
+    required: false
+    default: "neuroos-report"
+
+outputs:
+  out-dir:
+    description: "Directory containing generated report files"
+    value: ${{ inputs.out-dir }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python 3.12
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+
+    - name: Install NeuroOS
+      shell: bash
+      run: |
+        python -m pip install --upgrade pip
+        pip install "${{ github.action_path }}"
+
+    - name: Run NeuroOS report or compare
+      shell: bash
+      env:
+        INPUT_EDGES_A: ${{ inputs.edges-a }}
+        INPUT_EDGES_B: ${{ inputs.edges-b }}
+        INPUT_NEURONS_A: ${{ inputs.neurons-a }}
+        INPUT_NEURONS_B: ${{ inputs.neurons-b }}
+        INPUT_MAP: ${{ inputs.map }}
+        INPUT_MODEL_CMD: ${{ inputs.model-command }}
+        INPUT_OUT_DIR: ${{ inputs.out-dir }}
+      run: |
+        mkdir -p "$INPUT_OUT_DIR"
+        if [ -n "$INPUT_MODEL_CMD" ]; then
+          eval "$INPUT_MODEL_CMD"
+        else
+          ARGS=(--a "$INPUT_EDGES_A" --b "$INPUT_EDGES_B" --out "$INPUT_OUT_DIR" --pdf)
+          if [ -n "$INPUT_NEURONS_A" ]; then
+            ARGS+=(--neurons-a "$INPUT_NEURONS_A")
+          fi
+          if [ -n "$INPUT_NEURONS_B" ]; then
+            ARGS+=(--neurons-b "$INPUT_NEURONS_B")
+          fi
+          if [ -n "$INPUT_MAP" ]; then
+            ARGS+=(--map "$INPUT_MAP")
+          fi
+          neuroos compare "${ARGS[@]}"
+        fi
+
+    - name: Post summary to GitHub Step Summary
+      shell: bash
+      env:
+        INPUT_OUT_DIR: ${{ inputs.out-dir }}
+      run: |
+        python - <<'PY'
+        import json
+        import os
+        from pathlib import Path
+
+        out_dir = Path(os.environ["INPUT_OUT_DIR"])
+        rep_path = out_dir / "report.json"
+        summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
+        if not rep_path.exists() or not summary_file:
+            raise SystemExit(0)
+
+        rep = json.loads(rep_path.read_text(encoding="utf-8"))
+        lines = ["## NeuroOS Report Summary", ""]
+        if "sections" in rep:
+            lines.append(f"- **Source -> Target:** `{rep['source_network']}` -> `{rep['target_version']}` (scale `{rep['scale']}`)")
+            lines.append(f"- **Disclaimer:** {rep.get('disclaimer', '')}")
+            lines.append("")
+            lines.append("| Section | Status |")
+            lines.append("| --- | --- |")
+            for sec_name, sec in rep["sections"].items():
+                lines.append(f"| `{sec_name}` | `{sec.get('label', 'UNKNOWN')}` |")
+        elif "wiring_difference" in rep:
+            wd = rep["wiring_difference"]
+            lines.append(f"- **Comparison:** `{rep['circuit_a']}` vs `{rep['circuit_b']}`")
+            lines.append(f"- **Status:** `{rep['status']}` -- {rep.get('status_reason', '')}")
+            lines.append(f"- **Matched / Unmatched (A/B):** {wd['matched_count']} / ({wd['unmatched_a_count']}, {wd['unmatched_b_count']})")
+            lines.append(f"- **Edge Jaccard:** {wd['edge_jaccard']:.4g} | **Norm. Frobenius diff:** {wd['normalized_frobenius_diff']:.4g}")
+            lines.append(f"- **Disclaimer:** {rep.get('disclaimer', '')}")
+
+        with open(summary_file, "a", encoding="utf-8") as fh:
+            fh.write("\n".join(lines) + "\n")
+        PY
+
+    - name: Upload report artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: |
+          ${{ inputs.out-dir }}/report.html
+          ${{ inputs.out-dir }}/report.pdf
+          ${{ inputs.out-dir }}/report.json
