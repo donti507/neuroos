@@ -273,6 +273,7 @@ def robustness_report(
     hold_trained_compass_rate: bool = True,
     depth_matched_reps: int = 5,
     drift_threshold_rad: float = float(np.deg2rad(15.0)),
+    pdf: bool = False,
 ) -> dict[str, Any]:
     """Generate the 4-section NeuroOS robustness report using parity-tested NeuroOS functions."""
     ref_dir = _resolve_references_dir(references_dir)
@@ -451,5 +452,18 @@ def robustness_report(
         out_path.mkdir(parents=True, exist_ok=True)
         (out_path / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
         (out_path / "report.html").write_text(render_report_html(report), encoding="utf-8")
+        if pdf:
+            from neuroos.report.pdf import render_report_pdf, sha256_file
+
+            x2b_path = ref_dir / "chessfly" / "new_study" / "results_v3" / "x2b_frozen_model.json"
+            input_sha256s = {
+                f"source ({source_version})": g_src.checksum or "unavailable",
+                f"target ({target_version})": g_tgt.checksum or "unavailable",
+            }
+            if x2b_path.exists():
+                input_sha256s["x2b_frozen_model.json"] = sha256_file(x2b_path)
+            (out_path / "report.pdf").write_bytes(
+                render_report_pdf(report, input_sha256s=input_sha256s)
+            )
 
     return report
