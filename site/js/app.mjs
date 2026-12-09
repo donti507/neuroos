@@ -54,12 +54,22 @@ async function main() {
   let latestStep = 0;
   let latestEdges = null;
 
+  function sharedFrameMax(stepIdx) {
+    if (!currentCase) return 0.5;
+    const o = currentCase.activity.original[stepIdx];
+    const s = currentCase.activity.swapped[stepIdx];
+    let m = 0.01;
+    for (let i = 0; i < o.length; i++) if (o[i] > m) m = o[i];
+    for (let i = 0; i < s.length; i++) if (s[i] > m) m = s[i];
+    return m;
+  }
+
   // 2. Side-by-side Original vs Swapped views (lazy-init when scrolled into view)
   const getOrigView = makeLazyView(document.getElementById('orig-canvas'), { onHover: handleHover }, (v) => {
-    if (currentCase) v.setActivity(currentCase.activity.original[latestStep], currentCase.activity.neuron_ids);
+    if (currentCase) v.setActivity(currentCase.activity.original[latestStep], currentCase.activity.neuron_ids, sharedFrameMax(latestStep));
   });
   const getSwapView = makeLazyView(document.getElementById('swap-canvas'), { onHover: handleHover }, (v) => {
-    if (currentCase) v.setActivity(currentCase.activity.swapped[latestStep], currentCase.activity.neuron_ids);
+    if (currentCase) v.setActivity(currentCase.activity.swapped[latestStep], currentCase.activity.neuron_ids, sharedFrameMax(latestStep));
   });
 
   // 5. Wiring diff 3D view (lazy-init when scrolled into view)
@@ -68,6 +78,7 @@ async function main() {
   });
 
   const caseSelect = document.getElementById('case-select');
+  const rawCaseText = document.getElementById('raw-case-id');
   const playBtn = document.getElementById('play-btn');
   const slider = document.getElementById('step-slider');
   const stepLabel = document.getElementById('step-label');
@@ -89,8 +100,9 @@ async function main() {
     slider.value = String(currentStep);
     stepLabel.textContent = `Step ${currentStep + 1} / ${currentCase.activity.original.length}`;
 
-    getOrigView()?.setActivity(currentCase.activity.original[currentStep], currentCase.activity.neuron_ids);
-    getSwapView()?.setActivity(currentCase.activity.swapped[currentStep], currentCase.activity.neuron_ids);
+    const frameMax = sharedFrameMax(currentStep);
+    getOrigView()?.setActivity(currentCase.activity.original[currentStep], currentCase.activity.neuron_ids, frameMax);
+    getSwapView()?.setActivity(currentCase.activity.swapped[currentStep], currentCase.activity.neuron_ids, frameMax);
 
     const aOrig = currentCase.outcomes.bump_angle_original_rad[currentStep];
     const aSwap = currentCase.outcomes.bump_angle_swapped_rad[currentStep];
@@ -103,6 +115,9 @@ async function main() {
   async function selectCase(caseId) {
     currentCase = await loadDemoCase(caseId, './data/demo');
     slider.max = String(currentCase.activity.original.length - 1);
+    if (rawCaseText) {
+      rawCaseText.textContent = `${currentCase.activity.source_network} → ${currentCase.activity.target_version} (scale=${currentCase.activity.scale})`;
+    }
 
     const endIdx = currentCase.outcomes.bump_angle_original_rad.length - 1;
     const endOrig = currentCase.outcomes.bump_angle_original_rad[endIdx];
