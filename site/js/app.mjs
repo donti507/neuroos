@@ -235,7 +235,9 @@ async function main() {
         idx += 1;
       };
       cycle();
-      storyTimer = setInterval(cycle, 1100);
+      if (!v._slowRenderer) {
+        storyTimer = setInterval(cycle, 1100);
+      }
     } else if (stepKey === 'b') {
       storyPill.textContent = 'Step b · Top-down EB heading bump';
       v.setCameraPreset([0, 2.55, 0.35], [0, 0, 0]);
