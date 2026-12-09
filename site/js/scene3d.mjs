@@ -30,8 +30,7 @@ export class MergedSkeletonView {
     container.appendChild(this.renderer.domElement);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
-    this.controls.enableDamping = true;
-    this.controls.dampingFactor = 0.08;
+    this.controls.enableDamping = false;
 
     const ambient = new THREE.AmbientLight(0xffffff, 0.7);
     const dir = new THREE.DirectionalLight(0xffffff, 0.8);
@@ -43,6 +42,9 @@ export class MergedSkeletonView {
     this._buildSomaPicker(bundle);
 
     this.diffGroup = null;
+    this._renderPending = false;
+
+    this.controls.addEventListener('change', () => this.requestRender());
 
     this._resizeObserver = new ResizeObserver(() => this._resize());
     this._resizeObserver.observe(container);
@@ -55,13 +57,17 @@ export class MergedSkeletonView {
       this.renderer.domElement.addEventListener('pointermove', this._onPointerMove);
     }
 
-    this._animate = () => {
+    this.requestRender();
+  }
+
+  requestRender() {
+    if (this.disposed || this._renderPending) return;
+    this._renderPending = true;
+    requestAnimationFrame(() => {
+      this._renderPending = false;
       if (this.disposed) return;
-      requestAnimationFrame(this._animate);
-      this.controls.update();
       this.renderer.render(this.scene, this.camera);
-    };
-    this._animate();
+    });
   }
 
   _buildRegions(regions) {
@@ -195,6 +201,7 @@ export class MergedSkeletonView {
       }
     }
     this.colorAttr.needsUpdate = true;
+    this.requestRender();
   }
 
   setActivity(firingRow, neuronIds) {
@@ -223,6 +230,7 @@ export class MergedSkeletonView {
       }
     }
     this.colorAttr.needsUpdate = true;
+    this.requestRender();
   }
 
   setWiringDiffEdges(edges) {
@@ -257,6 +265,7 @@ export class MergedSkeletonView {
     const mat = new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 });
     this.diffGroup = new THREE.LineSegments(geom, mat);
     this.scene.add(this.diffGroup);
+    this.requestRender();
   }
 
   _resize() {
@@ -266,6 +275,7 @@ export class MergedSkeletonView {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
+    this.requestRender();
   }
 
   dispose() {

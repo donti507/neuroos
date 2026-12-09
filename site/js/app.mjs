@@ -54,7 +54,7 @@ async function main() {
 
   let currentCase = null;
   let currentStep = 0;
-  let playing = true;
+  let playing = false;
   let lastTick = 0;
 
   function applyStep(step) {
@@ -100,9 +100,22 @@ async function main() {
     applyStep(0);
   }
 
+  function tick(ts) {
+    if (!playing) return;
+    if (currentCase && ts - lastTick > 100) {
+      lastTick = ts;
+      applyStep((currentStep + 1) % currentCase.activity.original.length);
+    }
+    requestAnimationFrame(tick);
+  }
+
   playBtn.addEventListener('click', () => {
     playing = !playing;
     playBtn.textContent = playing ? 'Pause' : 'Play';
+    if (playing) {
+      lastTick = performance.now();
+      requestAnimationFrame(tick);
+    }
   });
 
   slider.addEventListener('input', () => {
@@ -130,15 +143,6 @@ async function main() {
   });
 
   await selectCase(caseSelect.value);
-
-  function tick(ts) {
-    if (playing && currentCase && ts - lastTick > 70) {
-      lastTick = ts;
-      applyStep((currentStep + 1) % currentCase.activity.original.length);
-    }
-    requestAnimationFrame(tick);
-  }
-  requestAnimationFrame(tick);
 }
 
 main().catch((err) => {
