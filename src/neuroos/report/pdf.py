@@ -171,9 +171,10 @@ def render_report_pdf(
         [
             ("F1", 10, ""),
             ("F2", 12, f"1. Wiring Difference [{s1['label']}]"),
-            ("F3", 9, f"distance = {_fmt_exact(s1['distance'])}"),
-            ("F3", 9, f"noise_floor = {_fmt_exact(s1['noise_floor'])}"),
-            ("F3", 9, f"matched_neurons = {_fmt_exact(s1['matched_neurons'])}"),
+            ("F3", 9, f"raw_thinned_mean = {_fmt_exact(s1['raw_thinned_mean'])}"),
+            ("F3", 9, f"noise_floor_mean = {_fmt_exact(s1['noise_floor_mean'])}"),
+            ("F3", 9, f"excess_mean = {_fmt_exact(s1['excess_mean'])}"),
+            ("F3", 9, f"depth = {_fmt_exact(s1['depth'])} | threshold = {_fmt_exact(s1['threshold'])} | reps = {_fmt_exact(s1['reps'])}"),
             ("F1", 10, ""),
             ("F2", 12, f"2. Drift Prediction [{s2['label']}]"),
             ("F3", 9, f"median_abs_change_rad = {_fmt_exact(s2['median_abs_change_rad'])}"),
