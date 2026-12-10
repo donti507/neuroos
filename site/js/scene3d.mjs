@@ -4,6 +4,30 @@ import { OrbitControls } from '../vendor/OrbitControls.js';
 import { familyOf } from './anatomy.mjs';
 import { FAMILY_COLORS } from './data.mjs';
 
+const hdScenes = new Map();
+
+async function familyScene(base, entry, loader) {
+  const url = base + '/' + entry.file;
+  const key = url + '#' + entry.sha256;
+  if (!hdScenes.has(key)) {
+    const load = async () => {
+      const response = await fetch(url);
+      if (!response.ok) throw Error('HD download failed');
+      const bytes = await response.arrayBuffer();
+      if (bytes.byteLength !== entry.bytes) throw Error('HD size mismatch');
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+      if (Array.from(digest, b => b.toString(16).padStart(2, '0')).join('') !== entry.sha256) {
+        throw Error('HD checksum mismatch');
+      }
+      const { scene } = await loader.parseAsync(bytes, base + '/');
+      return scene;
+    };
+    hdScenes.set(key, load().catch(error => { hdScenes.delete(key); throw error; }));
+  }
+  // Share decoded geometry across experiment panels, but never their materials or visibility.
+  return (await hdScenes.get(key)).clone(true);
+}
+
 const geometryCache = new WeakMap();
 const front = [0, 0, 3.4];
 const top = [0, 3.4, 0.001];
@@ -75,6 +99,9 @@ export class AnatomyView {
     canvas.setAttribute('aria-label', 'Interactive compass anatomy');
 
     this.controls = new OrbitControls(this.camera, canvas);
+    this.controls.zoomToCursor = true;
+    this.earlyRequests = new Set();
+    this.loadDetail = family => this.earlyRequests.add(family);
     this.controls.addEventListener('change', () => this.requestRender());
     this.hemisphere = new THREE.HemisphereLight();
     this.key = new THREE.DirectionalLight();
@@ -313,7 +340,7 @@ export class AnatomyView {
       let found = false;
       node.traverse(child => {
         if (!child.isMesh) return;
-        child.geometry.computeVertexNormals();
+        if (!child.geometry.attributes.normal) child.geometry.computeVertexNormals();
         child.material = material;
         if (region) {
           const geometry = child.geometry;
@@ -399,49 +426,72 @@ export class AnatomyView {
       group.visible = !group.visible;
       refresh();
     });
-    // hd maps a family name to a relative GLB path or { file, sha256 }.
-    if (manifest.hd) {
-      const loaded = new Set();
-      this.loadDetail = async family => {
-        const entry = manifest.hd[family];
-        const file = typeof entry === 'string' ? entry : entry?.file;
-        if (!file || !/^(?:[\w-]+\/)*[\w.-]+\.glb$/i.test(file) || loaded.has(family)) return;
-        loaded.add(family);
+    const files = manifest.hd?.files;
+    if (files) {
+      const badge = document.createElement('span');
+      badge.className = 'scene-label';
+      badge.style.left = '.6rem';
+      badge.style.right = 'auto';
+      badge.setAttribute('role', 'status');
+      badge.hidden = true;
+      this.container.append(badge);
+      const pending = new Set();
+      const installed = new Set();
+      const isVisible = record => this.paint?.selected
+        ? this.paint.selected.has(record.id) : this.paint?.families.has(record.family);
+      const fileForType = new Map();
+      for (const [family, entry] of Object.entries(files)) {
+        for (const id of entry.ids) fileForType.set(recordMap.get(id)?.family, family);
+      }
+      this.loadDetail = async type => {
+        const family = fileForType.get(type);
+        const entry = files[family];
+        if (!entry || pending.has(family) || installed.has(family)) return;
+        if (!this.records.some(record => record.family === type && isVisible(record))) return;
+        pending.add(family);
+        badge.textContent = 'HD loading…';
+        badge.hidden = false;
         try {
-          const response = await fetch(base + '/' + file);
-          if (!response.ok) throw Error('HD download failed');
-          const bytes = await response.arrayBuffer();
-          if (entry.sha256) {
-            const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-            if (Array.from(digest, b => b.toString(16).padStart(2, '0')).join('') !== entry.sha256) throw Error('HD checksum mismatch');
-          }
-          const { scene } = await loader.parseAsync(bytes, base + '/');
+          const scene = await familyScene(base, entry, loader);
+          const expected = new Set(entry.ids);
           const matched = new Set();
           scene.traverse(child => {
             if (!child.isMesh) return;
             let parent = child;
-            while (parent && !recordMap.has(parent.name)) parent = parent.parent;
-            if (recordMap.get(parent?.name)?.family !== family || !materialsById.has(parent.name)) {
-              child.visible = false;
-              return;
-            }
-            child.geometry.computeVertexNormals();
+            while (parent && !expected.has(parent.name)) parent = parent.parent;
+            if (!parent || !coarse.has(parent.name)) throw Error('Unexpected HD mesh');
+            if (!child.geometry.attributes.normal) child.geometry.computeVertexNormals();
             child.material = materialsById.get(parent.name)[0];
             matched.add(parent.name);
           });
-          if (!matched.size) throw Error('No matching HD neurons');
+          if (matched.size !== expected.size) throw Error('Incomplete HD family');
           group.add(scene);
           for (const id of matched) coarse.get(id).visible = false;
+          installed.add(family);
           this.requestRender();
-        } catch { loaded.delete(family); }
+        } catch {
+          // Leave overview surfaces in place. A later selection can retry.
+        } finally {
+          pending.delete(family);
+          badge.hidden = pending.size === 0;
+        }
       };
-      this.controls.addEventListener('end', () => {
+      const detailAtTarget = () => {
         if (this.camera.position.distanceTo(this.controls.target) >= front[2] * 0.7) return;
-        const nearest = this.records.filter(record => this.paint?.families.has(record.family))
-          .sort((a,b) => a.center.distanceToSquared(this.controls.target) - b.center.distanceToSquared(this.controls.target))[0];
+        let nearest;
+        let distance = Infinity;
+        for (const record of this.records) {
+          if (!isVisible(record)) continue;
+          const d = record.center.distanceToSquared(this.controls.target);
+          if (d < distance) { nearest = record; distance = d; }
+        }
         if (nearest) this.loadDetail(nearest.family);
-      });
+      };
+      this.controls.addEventListener('end', detailAtTarget);
+      for (const family of this.earlyRequests) this.loadDetail(family);
+      detailAtTarget();
     }
+    this.earlyRequests.clear();
     this.container.append(toggle);
     refresh();
   }
