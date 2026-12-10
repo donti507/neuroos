@@ -31,6 +31,7 @@ torch = ["torch>=2.1"]
 topology = ["ripser>=0.6"]
 nwb = ["pynwb>=2.6", "dandi>=0.60"]
 connectome = ["neuprint-python>=0.4"]
+lif = ["brian2>=2.5"]
 dev = ["pytest>=8.0", "ruff>=0.4", "build>=1.0"]
 
 [project.scripts]
