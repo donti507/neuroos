@@ -5,7 +5,7 @@ import { aggregateChanges, cellKey, epgWedges } from './connectivity.mjs';
 import { anatomy, anatomyFile, caseFile, cases, element, json, link, missing, number, reportCards } from './pages.mjs';
 
 const anatomyCache = new Map();
-const defaultFamilies = () => new Set(Object.keys(FAMILY_COLORS).filter(family => family !== 'ER'));
+const defaultFamilies = () => new Set(['EPG']);
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 let colors = palette();
 const heatMargin = 72;
@@ -94,7 +94,7 @@ function drawHeatmap(canvas, { types, cells, peak }, selected) {
 function activityColor(value, peak, wiring) {
   if (!Number.isFinite(value)) return colors.plot;
   const light = Math.max(0, Math.min(1, value / peak));
-  const hue = wiring === 'original' ? 193 : 43;
+  const hue = wiring === 'original' ? 237 : 39;
   const shade = colors.light ? 92 - 58 * Math.sqrt(light) : 13 + 61 * Math.sqrt(light);
   return `hsl(${hue} 76% ${shade}%)`;
 }
@@ -128,6 +128,51 @@ function plotRing(canvas, wedges, frames, step, peak, wiring) {
   ctx.textAlign = 'center';
   ctx.font = '20px system-ui';
   ctx.fillText('EB', center, center + 7);
+}
+
+function overlayRing(canvas, wedges, activity, step, peak) {
+  const ctx = canvas.getContext('2d');
+  const center = canvas.width / 2;
+  const tau = 2 * Math.PI;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.translate(center, center);
+  ctx.strokeStyle = '#283244';
+  for (let tick = 0; tick < 48; tick++) {
+    ctx.beginPath();
+    ctx.moveTo(0, -center * .84);
+    ctx.lineTo(0, -center * (tick % 4 ? .858 : .89));
+    ctx.stroke();
+    ctx.rotate(tau / 48);
+  }
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = '22px system-ui';
+  ctx.fillStyle = '#a8b7c8';
+  ctx.fillText(wedges.length ? 'EB' : missing, 0, 0);
+  for (const [wiring, radius, hue] of [['original', .73, '#7C83FF'], ['swapped', .60, '#FFB547']]) {
+    const row = activity?.[wiring]?.[step];
+    ctx.lineWidth = center * .065;
+    ctx.strokeStyle = '#27303d';
+    ctx.beginPath(); ctx.arc(0,0,center*radius,0,tau); ctx.stroke();
+    if (!row) continue;
+    ctx.strokeStyle = ctx.shadowColor = hue;
+    for (const [i,wedge] of wedges.entries()) {
+      const prev = i ? wedges[i-1].angle : wedges.at(-1).angle-tau;
+      const next = i+1 < wedges.length ? wedges[i+1].angle : wedges[0].angle+tau;
+      const value = row[wedge.index];
+      if (!Number.isFinite(value)) continue;
+      const firing = Math.min(1,Math.sqrt(Math.max(0,value/peak)));
+      ctx.shadowBlur = firing * 15;
+      ctx.globalAlpha = firing;
+      ctx.beginPath();
+      ctx.arc(0,0,center*radius,(prev+wedge.angle-Math.PI)/2,(wedge.angle+next-Math.PI)/2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+  }
+  ctx.restore();
 }
 
 function kymograph(canvas, wedges, frames, peak, wiring) {
@@ -181,14 +226,18 @@ export async function mountWorkbench() {
 
   const meta = await Promise.all(cases.map(id => caseFile(id, 'report')));
   for (const [i, id] of cases.entries()) {
-    const option = element('option', `Case ${id} · ${meta[i]?.target_version ?? missing}`);
+    const report = meta[i];
+    const [source,,,noise] = (report?.source_network ?? missing).split('|');
+    const networks = { mcns: 'Male CNS', mcns_neuprint: 'Male CNS (neuPrint)', fafb: 'FlyWire' };
+    const name = `${id}: ${networks[source] ?? source ?? missing} → ${networks[report?.target_version] ?? missing}${noise ? (Number(noise) === 0 ? ' (clean)' : ' (noisy)') : ''}`;
+    const option = element('option', name);
     option.value = id;
     selector.append(option);
     if (!explore) {
       const button = element('button', null, 'card');
       button.type = 'button';
       button.value = id;
-      button.append(element('h3', `Case ${id}`), element('p', `${meta[i]?.source_network ?? missing} → ${meta[i]?.target_version ?? missing}`));
+      button.append(element('h3', name), element('small', `${meta[i]?.source_network ?? missing} → ${meta[i]?.target_version ?? missing}`));
       button.addEventListener('click', () => showCase(id));
       find('cases').append(button);
     }
@@ -230,7 +279,7 @@ export async function mountWorkbench() {
   }
 
   for (const container of root.querySelectorAll('[data-scene]')) {
-    lazyView(container, 'mcns', explore ? inspect : null, view => {
+    lazyView(container, 'mcns', inspect, view => {
       views.set(container.dataset.scene, view);
       paint();
       for (const family of requestedFamilies) view.loadDetail(family);
@@ -300,7 +349,12 @@ export async function mountWorkbench() {
     const target = find('neuron-detail');
     const neuron = neurons.get(id);
     selectedNeuron = neuron ? id : undefined;
-    if (!target) return;
+    if (!target) {
+      highlighted = neuron ? new Set([id]) : undefined;
+      paint();
+      if (neuron) views.forEach(view => view.loadDetail(familyOf(neuron)));
+      return;
+    }
     if (!neuron) {
       target.textContent = missing;
       return;
@@ -345,6 +399,7 @@ export async function mountWorkbench() {
     const step = Number(time.value);
     const length = activity?.original?.length;
     find('step').textContent = length ? `${step + 1} / ${length}` : missing;
+    if (!explore) overlayRing(find('overlay-ring'), wedges, activity, step, firingPeak);
     for (const wiring of ['original', 'swapped']) {
       const frames = activity?.[wiring];
       const row = frames?.[step];
@@ -358,7 +413,7 @@ export async function mountWorkbench() {
         view.color(families, highlighted, values, difference);
       }
       const ring = root.querySelector(`[data-ring="${wiring}"]`);
-      plotRing(ring, wedges, frames, step, firingPeak, wiring);
+      if (ring) plotRing(ring, wedges, frames, step, firingPeak, wiring);
       const plot = root.querySelector(`[data-kymo="${wiring}"]`);
       const ctx = plot.getContext('2d');
       const layer = activityLayers.get(wiring);
@@ -368,7 +423,7 @@ export async function mountWorkbench() {
         ctx.fillRect((step + 0.5) * plot.width / length, 0, 1, plot.height);
       }
     }
-    if (selectedNeuron) {
+    if (selectedNeuron && explore) {
       const index = activity?.neuron_ids?.map(String).indexOf(selectedNeuron) ?? -1;
       const neuron = neurons.get(selectedNeuron);
       find('neuron-detail').replaceChildren(
