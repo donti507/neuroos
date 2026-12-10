@@ -1,8 +1,8 @@
-import { palette } from './theme-palette.mjs';
+import { lightStage, glassRegion, activityHalo } from './stage.mjs';
 import * as THREE from '../vendor/three.module.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { familyOf } from './anatomy.mjs';
-import { FAMILY_COLORS } from './data.mjs';
+
 
 const hdScenes = new Map();
 
@@ -46,7 +46,9 @@ function buildGeometry(bundle) {
   const records = [];
   let segment = 0;
   const { center, scale } = bundle.norm;
-  for (const [id, skeleton] of bundle.skeletons) {
+  const ordered = [...bundle.skeletons].sort(([a],[b]) =>
+    familyOf(bundle.neuronsById.get(a)).localeCompare(familyOf(bundle.neuronsById.get(b))));
+  for (const [id, skeleton] of ordered) {
     for (let i = 0; i < skeleton.edges.length; i += 2, segment++) {
       const first = segment * 4;
       const offset = first * stride;
@@ -65,13 +67,7 @@ function buildGeometry(bundle) {
     }
     const neuron = bundle.neuronsById.get(id);
     const family = familyOf(neuron);
-    const base = FAMILY_COLORS[family] ?? FAMILY_COLORS.OTHER;
-    const typeColor = new THREE.Color(...base);
-    if (neuron?.type && neuron.type !== family) {
-      const hash = Array.from(neuron.type).reduce((n, c) => (31 * n + c.charCodeAt(0)) >>> 0, 0);
-      typeColor.offsetHSL(((hash % 17) - 8) / 180, 0, 0);
-    }
-    records.push({ id, family, color: typeColor.toArray(),
+    records.push({ id, family,
       center: new THREE.Vector3().fromArray(bundle.norm.transform(skeleton.vertices)) });
   }
   const geometry = new THREE.BufferGeometry();
@@ -90,9 +86,11 @@ export class AnatomyView {
     this.container = container;
     this.bundle = bundle;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color();
+    this.activeNodes = new Map();
+    this.somata = new Map();
+    this.drawHalo = activityHalo();
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.05, 32);
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+    this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     container.replaceChildren(this.renderer.domElement);
     const canvas = this.renderer.domElement;
@@ -125,16 +123,22 @@ export class AnatomyView {
       this.requestRender();
     });
     container.append(gridButton);
+    const full = document.createElement('button');
+    full.type = 'button';
+    full.className = 'stage-fullscreen';
+    full.textContent = 'Fullscreen';
+    full.hidden = !document.fullscreenEnabled;
+    full.onclick = () => document.fullscreenElement === container
+      ? document.exitFullscreen() : container.requestFullscreen();
+    document.addEventListener('fullscreenchange', () => {
+      full.textContent = document.fullscreenElement === container ? 'Exit fullscreen' : 'Fullscreen';
+    });
+    container.append(full);
+    lightStage(this);
+    this.glass = new THREE.Group();
+    this.scene.add(this.glass);
 
-    for (const { name, positions } of bundle.regions) {
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-      geometry.computeVertexNormals();
-      const colors = { EB: '#8198f1', PB: '#5d80c4', FB: '#63769d', NO: '#a47bce' };
-      this.scene.add(new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
-        color: colors[name], transparent: true, opacity: 0.10, depthWrite: false, side: THREE.DoubleSide,
-      })));
-    }
+    for (const { positions } of bundle.regions) this.glass.add(glassRegion(positions));
 
     const { geometry, records } = buildGeometry(bundle);
     this.records = records;
@@ -156,6 +160,7 @@ export class AnatomyView {
         void main() {
           neuronColor = texture2D(palette, vec2((slot + 0.5) / paletteSize, 0.5));
           vec4 a = modelViewMatrix * vec4(position / 16384.0, 1.);
+          neuronColor.a *= mix(1.,.52,smoothstep(1.,5.,-a.z));
           vec4 b = modelViewMatrix * vec4(edgeEnd / 16384.0, 1.);
           float nearZ = projectionMatrix[3][2] / (1.0 - projectionMatrix[2][2]);
           if (a.z > nearZ && b.z > nearZ) { gl_Position = vec4(2.,2.,2.,1.); return; }
@@ -170,8 +175,8 @@ export class AnatomyView {
           float side = (corner % 2 == 0) ? -1. : 1.;
           gl_Position.xy += side * normal * lineWidth / viewport * gl_Position.w;
         }`,
-      fragmentShader: `varying vec4 neuronColor; void main() { gl_FragColor = neuronColor; }`,
-      transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true,
+      fragmentShader: `varying vec4 neuronColor; void main() { if (neuronColor.a < .001) discard; gl_FragColor = neuronColor; }`,
+      transparent: true, depthWrite: true, side: THREE.DoubleSide, forceSinglePass: true,
     });
     this.lines = new THREE.Mesh(geometry, material);
     this.lines.frustumCulled = false;
@@ -195,7 +200,7 @@ export class AnatomyView {
     this.resizer = new ResizeObserver(() => this.resize());
     this.resizer.observe(container);
 
-    if (onSelect) {
+    {
       let start;
       canvas.addEventListener('pointerdown', event => { start = [event.clientX, event.clientY]; });
       canvas.addEventListener('pointerup', event => {
@@ -214,44 +219,49 @@ export class AnatomyView {
             distance = candidate;
           }
         }
-        if (best) onSelect(best);
+        if (!best) return;
+        if (onSelect) onSelect(best);
+        else {
+          const record = this.records.find(item => item.id === best);
+          this.color(new Set([record.family]), new Set([best]), this.paint?.intensities, this.paint?.difference);
+          this.loadDetail(record.family);
+        }
       });
     }
-    this.applyTheme();
-    window.addEventListener('neuroos-theme', () => this.applyTheme());
-    this.preset('front');
+    this.hemisphere.color.set(0xe4e9ff);
+    this.hemisphere.groundColor.set(0x677483);
+    this.hemisphere.intensity = 1.15;
+    this.key.intensity = 1.45;
+    this.grid.material.color.set(0x394252);
+    this.motion = matchMedia('(prefers-reduced-motion: reduce)');
+    this.turntable = container.closest('.hero') !== null;
+    this.controls.autoRotateSpeed = 0.35;
+    this.controls.addEventListener('start', () => { this.turntable = false; });
+    this.motion.addEventListener('change', () => this.requestRender());
     this.resize();
-  }
-
-  applyTheme() {
-    const colors = palette();
-    this.lightTheme = colors.light;
-    this.scene.background.set(colors.scene);
-    this.grid.material.color.set(colors.grid);
-    this.hemisphere.color.set(colors.light ? '#ffffff' : '#e4e9ff');
-    this.hemisphere.groundColor.set(colors.light ? '#aab4c2' : '#b0bacb');
-    this.hemisphere.intensity = colors.light ? 2.4 : 2.2;
-    this.key.color.set(colors.light ? '#ffffff' : '#fff5e3');
-    this.key.intensity = colors.light ? 0.95 : 1.0;
-    if (this.paint) this.color(this.paint.families, this.paint.selected, this.paint.intensities, this.paint.difference);
-    else this.requestRender();
+    this.preset('front');
   }
 
   resize() {
     const width = Math.max(1, this.container.clientWidth);
     const height = Math.max(1, this.container.clientHeight);
     if (width === this.width && height === this.height) return;
+    const previousFit = this.fitDistance;
     this.width = width;
     this.height = height;
     this.renderer.setSize(this.width, this.height);
     this.lines.material.uniforms.viewport.value.set(width, height);
     this.camera.aspect = this.width / this.height;
     this.camera.updateProjectionMatrix();
+    const [x,y,z] = this.bundle.norm.size;
+    this.fitDistance = Math.max(x / this.camera.aspect, y) * 0.58 / Math.tan(this.camera.fov * Math.PI / 360) + z/2;
+    if (previousFit) this.camera.position.sub(this.controls.target).multiplyScalar(this.fitDistance/previousFit).add(this.controls.target);
+    this.ao?.setSize(width,height);
     this.requestRender();
   }
 
   preset(name) {
-    this.camera.position.fromArray(name === 'top' ? top : front);
+    this.camera.position.fromArray(name === 'top' ? top : front).normalize().multiplyScalar(this.fitDistance);
     this.controls.target.set(0, 0, 0);
     this.controls.update();
     this.requestRender();
@@ -259,28 +269,44 @@ export class AnatomyView {
 
   color(families, selected, intensities, difference = false) {
     this.paint = { families, selected, intensities, difference };
+    this.hasHalo = false;
     for (const [slot, record] of this.records.entries()) {
       const visible = selected ? selected.has(record.id) : families.has(record.family);
-      let color = record.color;
       const activity = intensities?.get(record.id);
-      if (difference && Number.isFinite(activity)) {
-        const target = activity >= 0 ? [1, 0.27, 0.18] : [0.2, 0.55, 1];
-        const weight = Math.sqrt(Math.min(1, Math.abs(activity)));
-        color = target.map(channel => 0.5 + (channel - 0.5) * weight);
+      const firing = Number.isFinite(activity) ? Math.min(1, Math.abs(activity)) : 0;
+      const tint = new THREE.Color(visible ? 0x7c83ff : 0x8aa0b8);
+      if (difference) {
+        tint.set(0x8aa0b8);
+        if (firing) tint.lerp(new THREE.Color(activity > 0 ? 0xf36b70 : 0x739eff), Math.sqrt(firing));
       }
-      const intensity = Number.isFinite(activity) ? 0.78 + Math.abs(activity) * 0.22 : 1;
-      const gain = intensity * (this.lightTheme ? 0.69 : 1);
-      this.palette.set(color.map(channel => Math.round(channel * gain * 255)), slot * 4);
-      const opacity = visible ? 1 : record.family === 'ER' && !selected ? 0.08 : 0.05;
-      this.palette[slot * 4 + 3] = this.meshGroup?.visible && this.meshes.has(record.id) ? 0 : Math.round(opacity * 255);
+      else if (visible && firing && !difference) {
+        const warm = new THREE.Color(0xffb547).lerp(new THREE.Color(0xfff3c4), firing);
+        tint.lerp(warm, Math.sqrt(firing));
+      }
+      const surface = visible && this.meshGroup?.visible && this.activeNodes.has(record.id);
+      const node = this.activeNodes.get(record.id);
+      if (node) {
+        node.visible = visible;
+        const glow = surface && firing > 0.05 && !difference;
+        this.hasHalo ||= glow;
+        node.traverse(child => {
+          if (glow) child.layers.enable(1);
+          else child.layers.disable(1);
+        });
+      }
+      const soma = this.somata.get(record.id);
+      if (soma) {
+        soma.visible = visible;
+        soma.material.color.copy(tint);
+      }
       for (const material of this.meshes.get(record.id) ?? []) {
-        material.color.setRGB(...color.map(channel => channel * gain));
-        material.emissive.copy(material.color);
-        const firing = visible && Number.isFinite(activity) ? Math.min(1, Math.abs(activity)) : 0;
-        material.emissiveIntensity = 0.10 + 0.90 * firing;
-        material.opacity = opacity;
-        material.depthWrite = visible;
+        material.color.copy(tint);
+        material.emissive.copy(tint);
+        material.emissiveIntensity = 0.12 + (visible ? firing * 0.65 : 0);
       }
+      const alpha = surface ? 0 : visible ? 1 : record.family === 'ER' ? 0.04 : 0.15;
+      const rgb = tint.convertLinearToSRGB();
+      this.palette.set([rgb.r*255, rgb.g*255, rgb.b*255, Math.round(alpha*255)], slot*4);
     }
     this.texture.needsUpdate = true;
     this.requestRender();
@@ -288,10 +314,21 @@ export class AnatomyView {
 
   requestRender() {
     if (!this.visible || this.pending) return;
-    this.pending = requestAnimationFrame(() => {
+    this.pending = requestAnimationFrame(now => {
       this.pending = 0;
       if (!this.visible) return;
+      const rotate = this.turntable && !this.motion?.matches && !document.hidden;
+      this.controls.autoRotate = rotate;
+      if (rotate) this.controls.update(Math.min((now - (this.lastFrame ?? now))/1000, 0.1));
+      this.lastFrame = now;
       this.renderer.render(this.scene, this.camera);
+      if (this.ao && this.meshGroup?.visible) {
+        this.lines.visible = this.glass.visible = false;
+        this.ao.render(this.renderer);
+        this.lines.visible = this.glass.visible = true;
+      }
+      if (this.hasHalo) this.drawHalo(this);
+      if (rotate) this.requestRender();
       const distance = this.camera.position.distanceTo(this.controls.target);
       const viewHeight = 2 * distance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
       this.scaleLine.style.width = `${scaleMicrometers * this.bundle.norm.scale * this.height / viewHeight}px`;
@@ -324,8 +361,9 @@ export class AnatomyView {
       : null;
     const regions = somaData?.sha256 === manifest.sha256 ? somaData?.regions : null;
     const recordMap = new Map(this.records.map(record => [record.id, record]));
+    const sphere = new THREE.SphereGeometry(1, 24, 16);
     const attach = (id, node) => {
-      const material = new THREE.MeshStandardMaterial({ roughness: 0.5, metalness: 0, side: THREE.DoubleSide, transparent: true });
+      const material = new THREE.MeshPhysicalMaterial({ roughness: 0.45, metalness: 0, clearcoat: 0.18, clearcoatRoughness: 0.55, side: THREE.DoubleSide });
       // Subpixel triangles can produce undefined lighting derivatives on some GPUs.
       // Keep the neuron hue when the standard lighting calculation breaks down.
       material.onBeforeCompile = shader => {
@@ -343,37 +381,19 @@ export class AnatomyView {
         if (!child.geometry.attributes.normal) child.geometry.computeVertexNormals();
         child.material = material;
         if (region) {
-          const geometry = child.geometry;
-          const source = geometry.index;
-          const center = new THREE.Vector3().fromArray(region.center);
-          const point = new THREE.Vector3();
-          const positions = geometry.attributes.position;
-          const inside = new Uint8Array(positions.count);
-          for (let i = 0; i < inside.length; i++) {
-            point.fromBufferAttribute(positions, i).applyMatrix4(child.matrixWorld);
-            inside[i] = point.distanceToSquared(center) <= (region.radius * 1.7) ** 2;
-          }
-          const indices = [];
-          for (let i = 0; i < source.count; i += 3) {
-            const a = source.getX(i), b = source.getX(i+1), c = source.getX(i+2);
-            if (inside[a] || inside[b] || inside[c]) indices.push(a,b,c);
-          }
-          if (indices.length) {
-            const patch = new THREE.BufferGeometry();
-            patch.setAttribute('position', positions);
-            patch.setAttribute('normal', geometry.attributes.normal);
-            patch.setIndex(indices);
-            const soma = new THREE.Mesh(patch, material);
-            soma.applyMatrix4(child.matrixWorld);
-            somaGroup.add(soma);
-            recordMap.get(id).center.fromArray(this.bundle.norm.transform(region.center));
-          }
+          const soma = new THREE.Mesh(sphere, new THREE.MeshStandardMaterial({roughness: 0.93}));
+          soma.position.fromArray(region.center);
+          soma.scale.setScalar(region.radius);
+          somaGroup.add(soma);
+          this.somata.set(id,soma);
+          recordMap.get(id).center.fromArray(this.bundle.norm.transform(region.center));
         }
         found = true;
       });
       if (found) {
         materialsById.set(id, [material]);
         coarse.set(id, node);
+        this.activeNodes.set(id,node);
       }
     };
     try {
@@ -407,7 +427,7 @@ export class AnatomyView {
     if (!materialsById.size) return;
     this.meshes = materialsById;
     this.meshGroup = group;
-    group.visible = false;
+    group.visible = true;
     this.scene.add(group, somaGroup);
     const toggle = document.createElement('button');
     toggle.type = 'button';
@@ -416,8 +436,7 @@ export class AnatomyView {
     toggle.textContent = 'Surface';
     toggle.setAttribute('aria-pressed', 'false');
     const refresh = () => {
-      somaGroup.visible = !group.visible;
-      this.lines.visible = !group.visible || this.meshes.size !== records.size;
+      this.lines.visible = true;
       toggle.setAttribute('aria-pressed', String(group.visible));
       if (this.paint) this.color(this.paint.families, this.paint.selected, this.paint.intensities, this.paint.difference);
       this.requestRender();
@@ -443,18 +462,18 @@ export class AnatomyView {
       for (const [family, entry] of Object.entries(files)) {
         for (const id of entry.ids) fileForType.set(recordMap.get(id)?.family, family);
       }
-      this.loadDetail = async type => {
+      this.loadDetail = async (type, fromZoom = false) => {
         const family = fileForType.get(type);
         const entry = files[family];
         if (!entry || pending.has(family) || installed.has(family)) return;
-        if (!this.records.some(record => record.family === type && isVisible(record))) return;
+        if ((!fromZoom || family === 'ER') && !this.records.some(record => record.family === type && isVisible(record))) return;
         pending.add(family);
         badge.textContent = 'HD loading…';
         badge.hidden = false;
         try {
           const scene = await familyScene(base, entry, loader);
           const expected = new Set(entry.ids);
-          const matched = new Set();
+          const matched = new Map();
           scene.traverse(child => {
             if (!child.isMesh) return;
             let parent = child;
@@ -462,12 +481,18 @@ export class AnatomyView {
             if (!parent || !coarse.has(parent.name)) throw Error('Unexpected HD mesh');
             if (!child.geometry.attributes.normal) child.geometry.computeVertexNormals();
             child.material = materialsById.get(parent.name)[0];
-            matched.add(parent.name);
+            matched.set(parent.name,parent);
           });
           if (matched.size !== expected.size) throw Error('Incomplete HD family');
           group.add(scene);
-          for (const id of matched) coarse.get(id).visible = false;
+          for (const [id,node] of matched) {
+            coarse.get(id).visible = false;
+            this.activeNodes.set(id,node);
+            node.visible = isVisible(recordMap.get(id));
+          }
           installed.add(family);
+          this.container.dataset.hdFamilies = [...installed].join(',');
+          if (this.paint) this.color(this.paint.families, this.paint.selected, this.paint.intensities, this.paint.difference);
           this.requestRender();
         } catch {
           // Leave overview surfaces in place. A later selection can retry.
@@ -477,18 +502,19 @@ export class AnatomyView {
         }
       };
       const detailAtTarget = () => {
-        if (this.camera.position.distanceTo(this.controls.target) >= front[2] * 0.7) return;
+        if (this.camera.position.distanceTo(this.controls.target) >= this.fitDistance * 0.7) return;
         let nearest;
         let distance = Infinity;
         for (const record of this.records) {
-          if (!isVisible(record)) continue;
+          if ((record.family === 'ER' || this.paint?.selected) && !isVisible(record)) continue;
           const d = record.center.distanceToSquared(this.controls.target);
           if (d < distance) { nearest = record; distance = d; }
         }
-        if (nearest) this.loadDetail(nearest.family);
+        if (nearest) this.loadDetail(nearest.family, true);
       };
       this.controls.addEventListener('end', detailAtTarget);
       for (const family of this.earlyRequests) this.loadDetail(family);
+      this.loadDetail('EPG');
       detailAtTarget();
     }
     this.earlyRequests.clear();
