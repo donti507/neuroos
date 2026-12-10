@@ -145,6 +145,31 @@ def build_parser() -> argparse.ArgumentParser:
     pt.add_argument("--map", dest="map_path", type=Path, default=None, help="Optional mapping CSV (version_swap, cross_fly_swap)")
     pt.add_argument("--weight", type=float, default=1.0, help="Added edge weight (false_edges, default: 1.0)")
     pt.add_argument("--out", required=True, type=Path, help="Output directory for perturbed circuit and report")
+
+    fs = subparsers.add_parser(
+        "fetch-shiu",
+        help="Clone pinned philshiu/Drosophila_brain_model into ~/.neuroos/references/shiu",
+    )
+    fs.add_argument("--dest", type=Path, default=None, help="Destination directory (default: ~/.neuroos/references/shiu)")
+    fs.add_argument("--commit", default=None, help="Optional commit override")
+
+    lc = subparsers.add_parser(
+        "lif-compare",
+        help="Compare Shiu et al. (2024) whole-brain LIF simulations across two connectomes",
+    )
+    lc.add_argument("--a-comp", required=True, type=Path, help="Completeness CSV for connectome A")
+    lc.add_argument("--a-conn", required=True, type=Path, help="Connectivity parquet for connectome A")
+    lc.add_argument("--b-comp", required=True, type=Path, help="Completeness CSV for connectome B")
+    lc.add_argument("--b-conn", required=True, type=Path, help="Connectivity parquet for connectome B")
+    lc.add_argument("--stim", required=True, type=Path, help="Text file of stimulated neuron IDs")
+    lc.add_argument("--r-poi", type=float, default=150.0, help="Poisson stimulation rate in Hz (default: 150)")
+    lc.add_argument("--trials", type=int, default=30, help="Number of trials (default: 30)")
+    lc.add_argument("--t-run", type=float, default=1000.0, help="Trial duration in ms (default: 1000)")
+    lc.add_argument("--n-proc", type=int, default=1, help="Brian2 processes per trial (default: 1)")
+    lc.add_argument("--map", dest="map_path", type=Path, default=None, help="Optional neuron ID map.csv")
+    lc.add_argument("--key", action="append", default=[], help="Key neuron label=id (repeatable, e.g. MN9=720575940660219265)")
+    lc.add_argument("--shiu-dir", type=Path, default=None, help="Optional path to cloned Shiu repo")
+    lc.add_argument("--out", required=True, type=Path, help="Output directory for report.json, report.html, report.pdf")
     return parser
 
 
@@ -212,6 +237,68 @@ def main(argv: Sequence[str] | None = None) -> int:
             weight=args.weight,
         )
         print(f"Perturbed circuit and report written to {args.out}")
+        return 0
+    if args.command == "fetch-shiu":
+        from neuroos.adapters.lif_shiu import SHIU_PINNED_COMMIT, fetch_shiu
+
+        dest = fetch_shiu(args.dest, commit=args.commit or SHIU_PINNED_COMMIT)
+        print(f"Shiu model fetched to {dest}")
+        return 0
+    if args.command == "lif-compare":
+        from neuroos.adapters.lif_shiu import (
+            ShiuCircuitSpec,
+            load_stimulus_ids,
+            simulate_shiu_lif,
+        )
+        from neuroos.models.api import check
+        from neuroos.report.generator import _git_commit_hash
+        from neuroos.report.pdf import sha256_file
+
+        stim_ids = load_stimulus_ids(args.stim)
+        key_neurons: dict[str, str] = {}
+        for item in args.key:
+            if "=" not in item:
+                raise ValueError(f"Expected --key LABEL=ID, got {item!r}")
+            lbl, nid = item.split("=", 1)
+            key_neurons[lbl.strip()] = nid.strip()
+
+        spec_a = ShiuCircuitSpec(args.a_comp, args.a_conn, name="connectome_a")
+        spec_b = ShiuCircuitSpec(args.b_comp, args.b_conn, name="connectome_b")
+
+        def _sim(circuit: ShiuCircuitSpec, seed: int) -> dict[str, float]:
+            return simulate_shiu_lif(
+                circuit,
+                seed,
+                stim_ids=stim_ids,
+                r_poi=args.r_poi,
+                t_run=args.t_run,
+                n_run=1,
+                n_proc=args.n_proc,
+                shiu_dir=args.shiu_dir,
+            )
+
+        input_shas = {
+            "a_comp": sha256_file(args.a_comp),
+            "a_conn": sha256_file(args.a_conn),
+            "b_comp": sha256_file(args.b_comp),
+            "b_conn": sha256_file(args.b_conn),
+            "stim": sha256_file(args.stim),
+        }
+        commit_hash = _git_commit_hash(Path(__file__).resolve().parents[2])
+        check(
+            _sim,
+            spec_a,
+            spec_b,
+            mapping=args.map_path,
+            n_trials=args.trials,
+            key_neurons=key_neurons,
+            status="EXPERIMENTAL",
+            out_dir=args.out,
+            pdf=True,
+            commit_hash=commit_hash,
+            input_sha256s=input_shas,
+        )
+        print(f"LIF comparison report written to {args.out}")
         return 0
     return 1
 
