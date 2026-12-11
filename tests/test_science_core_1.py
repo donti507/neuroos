@@ -302,21 +302,98 @@ def test_empirical_survival_curve_mcns_vs_fafb_and_dropout() -> None:
     curve = empirical_survival_curve(mcns_circuit, fafb_circuit, mapping=mapping)
     assert curve["status"] == "EXPERIMENTAL"
     assert curve["n_edges_a"] > 0
+    assert curve["type_n_pairs_a"] > 0
     assert 0.0 <= curve["overall_survival"] <= 1.0
+    assert 0.0 <= curve["type_overall_survival"] <= 1.0
+    # Sanity test: transferred labels cannot lose matches under type aggregation
+    assert curve["type_overall_survival"] >= curve["overall_survival"]
+    assert curve["type_label_stats"]["mode"] == "transferred_via_mapping"
+    assert "unmatched_b_bucket" in curve
+    assert curve["threshold_a"] >= 5.0
+    assert curve["threshold_b"] >= 5.0
+    assert "male vs female" in curve["interpretation"]
 
-    print("\nEmpirical survival curve (mcns -> fafb, compass circuit):")
-    print("bin | n_edges_a | n_present_b | survival | ci95_low | ci95_high")
+    print(f"\nInterpretation [{curve['status']}]: {curve['interpretation']}")
+    print(f"Thresholds: A>={curve['threshold_a']}, B>={curve['threshold_b']} (effective={curve['effective_threshold']})")
+    print(f"Type label stats: {curve['type_label_stats']} | Unmatched B bucket: {curve['unmatched_b_bucket']}")
+
+    print("\nNeuron-level survival curve (mcns -> fafb, compass circuit):")
+    print("bin | n_edges_a | n_present_b | survival | ci95_low | ci95_high | threshold_affected")
     for b in curve["bins"]:
+        if b["n_edges_a"] > 0:
+            assert 0.0 <= b["ci95_low"] <= b["survival_fraction"] <= b["ci95_high"] <= 1.0
+            assert b["survival_any_weight"] == b["survival_fraction"]
+            print(
+                f"{b['bin_label']} | {b['n_edges_a']} | {b['n_present_b']} | "
+                f"{b['survival_fraction']:.4f} | {b['ci95_low']:.4f} | {b['ci95_high']:.4f} | {b['threshold_affected']}"
+            )
+        else:
+            print(f"{b['bin_label']} | 0 | 0 | n/a | n/a | n/a | {b['threshold_affected']}")
+
+    print("\nCell-type-pair-level survival curve (mcns -> fafb, compass circuit):")
+    print("bin | n_pairs_a | n_present_b | survival | ci95_low | ci95_high | threshold_affected")
+    for b in curve["type_bins"]:
         if b["n_edges_a"] > 0:
             assert 0.0 <= b["ci95_low"] <= b["survival_fraction"] <= b["ci95_high"] <= 1.0
             print(
                 f"{b['bin_label']} | {b['n_edges_a']} | {b['n_present_b']} | "
-                f"{b['survival_fraction']:.4f} | {b['ci95_low']:.4f} | {b['ci95_high']:.4f}"
+                f"{b['survival_fraction']:.4f} | {b['ci95_low']:.4f} | {b['ci95_high']:.4f} | {b['threshold_affected']}"
             )
         else:
-            print(f"{b['bin_label']} | 0 | 0 | n/a | n/a | n/a")
+            print(f"{b['bin_label']} | 0 | 0 | n/a | n/a | n/a | {b['threshold_affected']}")
 
     pert, prov = weight_dependent_dropout(mcns_circuit, seed=0, preset="empirical", curve=curve)
     assert prov.parameters["preset"] == "empirical"
     assert 0 < pert.n_edges <= mcns_circuit.n_edges
+
+
+def test_empirical_survival_curve_harmonized_type_map(tmp_path: Path) -> None:
+    ca = CircuitData(
+        edges=pd.DataFrame(
+            {"pre": ["a1", "a2", "a3"], "post": ["a2", "a3", "a1"], "weight": [12.0, 15.0, 8.0]}
+        ),
+        neurons=pd.DataFrame(
+            {
+                "id": ["a1", "a2", "a3"],
+                "type": ["ER1_a", "ER1_b", "EPG"],
+                "instance": ["1", "2", "3"],
+            }
+        ),
+        name="synth_a",
+    )
+    cb = CircuitData(
+        edges=pd.DataFrame(
+            {
+                "pre": ["b1", "b1", "b3", "b_extra"],
+                "post": ["b2", "b3", "b1", "b1"],
+                "weight": [10.0, 9.0, 7.0, 6.0],
+            }
+        ),
+        neurons=pd.DataFrame(
+            {
+                "id": ["b1", "b2", "b3", "b_extra"],
+                "type": ["ER1", "ER1", "EPG", "EXTRA_TYPE"],
+                "instance": ["1", "2", "3", "4"],
+            }
+        ),
+        name="synth_b",
+    )
+    tmap_csv = tmp_path / "type_map.csv"
+    pd.DataFrame(
+        {"a_type": ["ER1_a", "ER1_b", "EPG"], "b_type": ["ER1", "ER1", "EPG"]}
+    ).to_csv(tmap_csv, index=False)
+
+    res = empirical_survival_curve(
+        ca, cb, mapping={"a1": "b1", "a2": "b2", "a3": "b3"}, type_map=tmap_csv
+    )
+    assert res["type_label_stats"]["mode"] == "harmonized_type_map"
+    assert res["type_label_stats"]["matched_type_labels"] == 3
+    assert res["type_label_stats"]["merged_type_labels"] == 1
+    assert res["type_label_stats"]["unmatched_type_labels_a"] == []
+    assert res["type_label_stats"]["unmatched_type_labels_b"] == ["EXTRA_TYPE"]
+    assert res["unmatched_b_bucket"]["neurons_count"] == 1
+    assert res["unmatched_b_bucket"]["edges_count"] == 1
+    assert res["type_overall_survival"] == pytest.approx(1.0)
+    assert res["type_overall_survival"] >= res["overall_survival"]
+
 
