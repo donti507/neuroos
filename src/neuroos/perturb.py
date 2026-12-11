@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+import json
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -12,6 +13,15 @@ import pandas as pd
 from neuroos.core.circuit import CircuitData, NeuronMatchResult, match_neurons
 
 DISCLAIMER = "In-silico result; not biological evidence."
+PARAMS_PATH = Path(__file__).resolve().parent / "perturb_params.json"
+
+
+def load_perturb_params(path: str | Path | None = None) -> dict[str, Any]:
+    """Load cited perturbation parameter table from perturb_params.json."""
+    p = Path(path) if path is not None else PARAMS_PATH
+    if not p.exists():
+        raise FileNotFoundError(f"Perturbation parameter table not found: {p}")
+    return json.loads(p.read_text(encoding="utf-8"))
 
 
 @dataclass(frozen=True)
@@ -22,6 +32,7 @@ class PerturbationProvenance:
     parameters: dict[str, Any]
     seed: int | None
     status: str = "EXPERIMENTAL"
+    citation: str | None = None
     disclaimer: str = DISCLAIMER
 
     def to_dict(self) -> dict[str, Any]:
@@ -417,6 +428,16 @@ def run_perturb(
         target = _load_circuit_dir(Path(target_dir))
         fn = version_swap if model == "version_swap" else cross_fly_swap
         perturbed, prov = fn(circuit, target, mapping=map_path)
+    elif model == "weight_dependent_dropout":
+        perturbed, prov = weight_dependent_dropout(circuit, seed=seed)
+    elif model == "transmitter_sign_flip":
+        perturbed, prov = transmitter_sign_flip(circuit, seed=seed)
+    elif model == "asymmetric_input_loss":
+        perturbed, prov = asymmetric_input_loss(circuit, seed=seed)
+    elif model == "degree_preserving_shuffle":
+        perturbed, prov = degree_preserving_shuffle(circuit, seed=seed)
+    elif model == "cell_type_block_shuffle":
+        perturbed, prov = cell_type_block_shuffle(circuit, seed=seed)
     else:
         raise ValueError(f"Unknown perturbation model: {model!r}")
 
@@ -437,4 +458,280 @@ def run_perturb(
     )
     (odir / "report.html").write_text(base_html.replace("</body>", extra_block), encoding="utf-8")
     return report
+
+
+def edge_survival_probability(weights: np.ndarray, *, preset: str = "cross_individual") -> np.ndarray:
+    """Compute Schlegel et al. (2024) weight-dependent edge survival probability."""
+    table = load_perturb_params()["weight_dependent_dropout"]
+    presets = table["presets"]
+    if preset not in presets:
+        raise ValueError(f"Unknown preset {preset!r}; expected one of {sorted(presets)}")
+    cfg = presets[preset]
+    p_min = float(cfg["p_min"])
+    p_max = float(cfg["p_max"])
+    w50 = float(cfg["w50"])
+    hill_k = float(cfg["hill_k"])
+    w = np.maximum(np.asarray(weights, dtype=np.float64), 0.0)
+    wk = np.power(w, hill_k)
+    denom = wk + (w50 ** hill_k)
+    return p_min + (p_max - p_min) * np.where(denom > 0.0, wk / denom, 0.0)
+
+
+def weight_dependent_dropout(
+    circuit: CircuitData,
+    seed: int,
+    *,
+    preset: str = "cross_individual",
+    apply_weight_noise: bool | None = None,
+) -> tuple[CircuitData, PerturbationProvenance]:
+    """Drop edges by synapse-count survival curve (Schlegel et al. 2024, Nature 634, 139-152)."""
+    table = load_perturb_params()["weight_dependent_dropout"]
+    presets = table["presets"]
+    if preset not in presets:
+        raise ValueError(f"Unknown preset {preset!r}; expected one of {sorted(presets)}")
+    cfg = presets[preset]
+    citation = str(table["citation"])
+
+    rng = np.random.default_rng(seed)
+    probs = edge_survival_probability(circuit.edges["weight"].to_numpy(dtype=np.float64), preset=preset)
+    keep = rng.random(circuit.n_edges) < probs
+    kept = circuit.edges.loc[keep].reset_index(drop=True)
+
+    sigma = float(cfg["weight_sigma"])
+    do_noise = (preset == "technical") if apply_weight_noise is None else bool(apply_weight_noise)
+    if do_noise and sigma > 0.0 and not kept.empty:
+        kept["weight"] = kept["weight"].to_numpy(dtype=np.float64) * np.exp(
+            rng.normal(0.0, sigma, size=len(kept))
+        )
+
+    new_circuit = CircuitData(
+        edges=kept,
+        neurons=circuit.neurons.copy(),
+        name=f"{circuit.name}_wdrop_{preset}",
+    )
+    prov = PerturbationProvenance(
+        name="weight_dependent_dropout",
+        parameters={
+            "preset": preset,
+            "p_min": float(cfg["p_min"]),
+            "p_max": float(cfg["p_max"]),
+            "w50": float(cfg["w50"]),
+            "hill_k": float(cfg["hill_k"]),
+            "weight_sigma": sigma if do_noise else 0.0,
+            "edges_before": circuit.n_edges,
+            "edges_after": new_circuit.n_edges,
+        },
+        seed=int(seed),
+        citation=citation,
+    )
+    return new_circuit, prov
+
+
+def transmitter_sign_flip(
+    circuit: CircuitData,
+    seed: int,
+) -> tuple[CircuitData, PerturbationProvenance]:
+    """Flip edge signs using Eckstein et al. (2024) FAFB neurotransmitter error rates."""
+    table = load_perturb_params()["transmitter_sign_flip"]
+    citation = str(table["citation"])
+    default_p = float(table["default_flip_prob"])
+    nt_probs: dict[str, float] = {str(k).upper(): float(v) for k, v in table["nt_flip_probs"].items()}
+    confusion: dict[str, str] = {str(k).upper(): str(v).upper() for k, v in table["confusion_pairs"].items()}
+
+    rng = np.random.default_rng(seed)
+    new_edges = circuit.edges.copy()
+    if "sign" not in new_edges.columns:
+        new_edges["sign"] = 1.0
+    else:
+        new_edges["sign"] = new_edges["sign"].to_numpy(dtype=np.float64)
+
+    has_nt = "neurotransmitter" in new_edges.columns
+    if has_nt:
+        nts = new_edges["neurotransmitter"].fillna("").astype(str).str.strip().str.upper().tolist()
+        flip_probs = np.array([nt_probs.get(nt, default_p) for nt in nts], dtype=np.float64)
+    else:
+        nts = [""] * len(new_edges)
+        flip_probs = np.full(len(new_edges), default_p, dtype=np.float64)
+
+    flips = rng.random(len(new_edges)) < flip_probs
+    signs = new_edges["sign"].to_numpy(dtype=np.float64).copy()
+    signs[flips] *= -1.0
+    new_edges["sign"] = signs
+
+    if has_nt:
+        updated_nts = [
+            confusion.get(nt, nt) if flipped else nt
+            for nt, flipped in zip(nts, flips)
+        ]
+        new_edges["neurotransmitter"] = updated_nts
+
+    new_circuit = CircuitData(
+        edges=new_edges,
+        neurons=circuit.neurons.copy(),
+        name=f"{circuit.name}_tx_sign_flip",
+    )
+    prov = PerturbationProvenance(
+        name="transmitter_sign_flip",
+        parameters={
+            "per_neuron_accuracy": float(table["per_neuron_accuracy"]),
+            "default_flip_prob": default_p,
+            "edges_total": len(new_edges),
+            "edges_flipped": int(np.sum(flips)),
+        },
+        seed=int(seed),
+        citation=citation,
+    )
+    return new_circuit, prov
+
+
+def asymmetric_input_loss(
+    circuit: CircuitData,
+    seed: int,
+    *,
+    severity: float = 1.0,
+) -> tuple[CircuitData, PerturbationProvenance]:
+    """Drop postsynaptic inputs more than outputs (Dorkenwald et al. 2024, Nature 634, 124-138)."""
+    if not np.isfinite(severity) or severity < 0.0:
+        raise ValueError(f"severity must be finite and >= 0, got {severity!r}")
+    table = load_perturb_params()["asymmetric_input_loss"]
+    citation = str(table["citation"])
+    p_pre_loss = min(1.0, float(severity) * (1.0 - float(table["presynapse_attached_rate"])))
+    p_post_loss = min(1.0, float(severity) * (1.0 - float(table["postsynapse_attached_rate"])))
+
+    rng = np.random.default_rng(seed)
+    ids = circuit.neurons["id"].tolist()
+    post_lost = {nid for nid, u in zip(ids, rng.random(len(ids))) if u < p_post_loss}
+    pre_lost = {nid for nid, u in zip(ids, rng.random(len(ids))) if u < p_pre_loss}
+
+    keep = ~(circuit.edges["post"].isin(post_lost) | circuit.edges["pre"].isin(pre_lost))
+    new_edges = circuit.edges.loc[keep].reset_index(drop=True)
+    new_circuit = CircuitData(
+        edges=new_edges,
+        neurons=circuit.neurons.copy(),
+        name=f"{circuit.name}_asym_loss",
+    )
+    prov = PerturbationProvenance(
+        name="asymmetric_input_loss",
+        parameters={
+            "severity": float(severity),
+            "presynapse_attached_rate": float(table["presynapse_attached_rate"]),
+            "postsynapse_attached_rate": float(table["postsynapse_attached_rate"]),
+            "p_pre_loss": p_pre_loss,
+            "p_post_loss": p_post_loss,
+            "pre_affected_count": len(pre_lost),
+            "post_affected_count": len(post_lost),
+            "edges_before": circuit.n_edges,
+            "edges_after": new_circuit.n_edges,
+        },
+        seed=int(seed),
+        citation=citation,
+    )
+    return new_circuit, prov
+
+
+def degree_preserving_shuffle(
+    circuit: CircuitData,
+    seed: int,
+    *,
+    n_swaps: int | None = None,
+) -> tuple[CircuitData, PerturbationProvenance]:
+    """Null baseline: directed Maslov-Sneppen edge swap preserving in- and out-degrees."""
+    rng = np.random.default_rng(seed)
+    new_edges = circuit.edges.copy().reset_index(drop=True)
+    m = len(new_edges)
+    if m < 2:
+        return (
+            CircuitData(edges=new_edges, neurons=circuit.neurons.copy(), name=f"{circuit.name}_deg_null"),
+            PerturbationProvenance(
+                name="degree_preserving_shuffle",
+                parameters={"n_swaps_requested": 0, "n_swaps_accepted": 0},
+                seed=int(seed),
+                citation="Maslov & Sneppen (2002), Science 296, 910-913.",
+            ),
+        )
+
+    pre = new_edges["pre"].tolist()
+    post = new_edges["post"].tolist()
+    edge_set = set(zip(pre, post))
+    target_swaps = int(n_swaps) if n_swaps is not None else 4 * m
+    accepted = 0
+
+    for _ in range(target_swaps):
+        i = int(rng.integers(0, m))
+        j = int(rng.integers(0, m))
+        if i == j:
+            continue
+        u1, v1 = pre[i], post[i]
+        u2, v2 = pre[j], post[j]
+        if u1 == u2 or v1 == v2 or u1 == v2 or u2 == v1:
+            continue
+        if (u1, v2) in edge_set or (u2, v1) in edge_set:
+            continue
+        edge_set.remove((u1, v1))
+        edge_set.remove((u2, v2))
+        edge_set.add((u1, v2))
+        edge_set.add((u2, v1))
+        post[i], post[j] = v2, v1
+        accepted += 1
+
+    new_edges["post"] = post
+    new_circuit = CircuitData(
+        edges=new_edges,
+        neurons=circuit.neurons.copy(),
+        name=f"{circuit.name}_deg_null",
+    )
+    prov = PerturbationProvenance(
+        name="degree_preserving_shuffle",
+        parameters={"n_swaps_requested": target_swaps, "n_swaps_accepted": accepted},
+        seed=int(seed),
+        citation="Maslov & Sneppen (2002), Science 296, 910-913.",
+    )
+    return new_circuit, prov
+
+
+def cell_type_block_shuffle(
+    circuit: CircuitData,
+    seed: int,
+) -> tuple[CircuitData, PerturbationProvenance]:
+    """Null baseline: permute target assignments within each (pre_type, post_type) block."""
+    rng = np.random.default_rng(seed)
+    type_map = dict(zip(circuit.neurons["id"], circuit.neurons["type"]))
+    new_edges = circuit.edges.copy().reset_index(drop=True)
+    if new_edges.empty:
+        return (
+            CircuitData(edges=new_edges, neurons=circuit.neurons.copy(), name=f"{circuit.name}_block_null"),
+            PerturbationProvenance(
+                name="cell_type_block_shuffle",
+                parameters={"n_blocks": 0, "edges": 0},
+                seed=int(seed),
+                citation="Stochastic block model null preserving (pre_type, post_type) block totals.",
+            ),
+        )
+
+    pre_types = [type_map.get(u, "") for u in new_edges["pre"]]
+    post_types = [type_map.get(v, "") for v in new_edges["post"]]
+    blocks: dict[tuple[str, str], list[int]] = {}
+    for idx, key in enumerate(zip(pre_types, post_types)):
+        blocks.setdefault(key, []).append(idx)
+
+    post_vals = new_edges["post"].to_numpy().copy()
+    for idxs in blocks.values():
+        if len(idxs) > 1:
+            perm = rng.permutation(post_vals[idxs])
+            post_vals[idxs] = perm
+    new_edges["post"] = post_vals
+
+    new_circuit = CircuitData(
+        edges=new_edges,
+        neurons=circuit.neurons.copy(),
+        name=f"{circuit.name}_block_null",
+    )
+    prov = PerturbationProvenance(
+        name="cell_type_block_shuffle",
+        parameters={"n_blocks": len(blocks), "edges": len(new_edges)},
+        seed=int(seed),
+        citation="Stochastic block model null preserving (pre_type, post_type) block totals.",
+    )
+    return new_circuit, prov
+
 

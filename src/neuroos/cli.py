@@ -132,6 +132,11 @@ def build_parser() -> argparse.ArgumentParser:
             "weight_noise",
             "missing_neurons",
             "cross_fly_swap",
+            "weight_dependent_dropout",
+            "transmitter_sign_flip",
+            "asymmetric_input_loss",
+            "degree_preserving_shuffle",
+            "cell_type_block_shuffle",
         ],
         help="Perturbation model name",
     )

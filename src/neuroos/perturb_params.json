@@ -1,0 +1,62 @@
+{
+  "schema_version": "1.0",
+  "weight_dependent_dropout": {
+    "citation": "Schlegel et al. (2024), Nature 634, 139-152: 53% of hemibrain edges found in FlyWire; >90% at >10 synapses; ~99% at >40 synapses.",
+    "presets": {
+      "technical": {
+        "description": "Technical measurement variability (+/-30% multiplicative weight noise, no structural dropout).",
+        "p_min": 1.0,
+        "p_max": 1.0,
+        "w50": 1.0,
+        "hill_k": 1.0,
+        "weight_sigma": 0.26236426446749106,
+        "tost_margin": 0.30
+      },
+      "left_right": {
+        "description": "Same-brain bilateral homolog variability (Schlegel et al. 2024).",
+        "p_min": 0.55,
+        "p_max": 0.995,
+        "w50": 2.0,
+        "hill_k": 1.8,
+        "weight_sigma": 0.20,
+        "tost_margin": 0.35
+      },
+      "cross_individual": {
+        "description": "Cross-individual hemibrain-to-FlyWire edge survival curve (Schlegel et al. 2024).",
+        "p_min": 0.40,
+        "p_max": 0.995,
+        "w50": 2.5,
+        "hill_k": 1.8,
+        "weight_sigma": 0.30,
+        "tost_margin": 0.50
+      }
+    }
+  },
+  "transmitter_sign_flip": {
+    "citation": "Eckstein et al. (2024), Cell 187, 2574-2594: 94% per-neuron neurotransmitter accuracy in FAFB; glutamate <-> GABA confusion most common.",
+    "per_neuron_accuracy": 0.94,
+    "default_flip_prob": 0.06,
+    "nt_flip_probs": {
+      "GLUT": 0.08,
+      "GABA": 0.08,
+      "ACH": 0.03,
+      "SER": 0.03,
+      "DA": 0.03,
+      "OCT": 0.03
+    },
+    "confusion_pairs": {
+      "GLUT": "GABA",
+      "GABA": "GLUT"
+    }
+  },
+  "asymmetric_input_loss": {
+    "citation": "Dorkenwald et al. (2024), Nature 634, 124-138: FlyWire 93.7% of presynapses vs 44.7% of postsynapses attached to proofread neurons.",
+    "presynapse_attached_rate": 0.937,
+    "postsynapse_attached_rate": 0.447
+  },
+  "verdict": {
+    "citation": "Lakens (2017), Soc. Psychol. Personal. Sci. 8(4), 355-362 (TOST equivalence); Benjamini & Hochberg (1995), JRSS-B 57(1), 289-300 (FDR).",
+    "default_alpha": 0.05,
+    "default_margin": 0.30
+  }
+}
