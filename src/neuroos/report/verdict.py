@@ -101,10 +101,10 @@ def tost_equivalence_test(
         p2 = float(student_t.cdf(t2, df))
         p_tost = max(p1, p2)
 
-        # One-sided minimal-effect test for H0_met: |mu| <= delta vs H1_met: |mu| > delta
+        # Minimal-effect test for H0_met: |mu| <= delta vs H1_met: |mu| > delta (two-sided correction)
         p_upper = float(student_t.sf((mean_diff - delta) / se, df))
         p_lower = float(student_t.cdf((mean_diff + delta) / se, df))
-        p_met = min(p_upper, p_lower)
+        p_met = min(1.0, 2.0 * min(p_upper, p_lower))
 
         # Two-sided difference test vs 0 (informational)
         t_diff = abs(mean_diff) / se

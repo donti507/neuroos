@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 import json
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Iterable, Sequence
 
 import numpy as np
 import pandas as pd
@@ -477,23 +477,67 @@ def edge_survival_probability(weights: np.ndarray, *, preset: str = "cross_indiv
     return p_min + (p_max - p_min) * np.where(denom > 0.0, wk / denom, 0.0)
 
 
+def _survival_probs_from_curve(weights: np.ndarray, curve: dict[str, Any]) -> np.ndarray:
+    bins = curve.get("bins")
+    if not bins:
+        raise ValueError("Empirical curve must contain a non-empty 'bins' list")
+    w = np.asarray(weights, dtype=np.float64)
+    probs = np.full(len(w), float(curve.get("overall_survival", 0.5)), dtype=np.float64)
+    for b in bins:
+        w_min = float(b["w_min"])
+        w_max = float(b["w_max"]) if b["w_max"] is not None else float("inf")
+        surv = b.get("survival_fraction")
+        if surv is None:
+            continue
+        mask = (w >= w_min) & (w <= w_max)
+        probs[mask] = float(surv)
+    return np.clip(probs, 0.0, 1.0)
+
+
 def weight_dependent_dropout(
     circuit: CircuitData,
     seed: int,
     *,
     preset: str = "cross_individual",
+    curve: dict[str, Any] | None = None,
     apply_weight_noise: bool | None = None,
 ) -> tuple[CircuitData, PerturbationProvenance]:
-    """Drop edges by synapse-count survival curve (Schlegel et al. 2024, Nature 634, 139-152)."""
+    """Drop edges by synapse-count survival curve (Schlegel et al. 2024, Nature 634, 139-152) or empirical curve."""
     table = load_perturb_params()["weight_dependent_dropout"]
     presets = table["presets"]
+    rng = np.random.default_rng(seed)
+    weights_arr = circuit.edges["weight"].to_numpy(dtype=np.float64)
+
+    if preset == "empirical":
+        if curve is None:
+            raise ValueError("curve must be provided when preset='empirical'")
+        probs = _survival_probs_from_curve(weights_arr, curve)
+        keep = rng.random(circuit.n_edges) < probs
+        kept = circuit.edges.loc[keep].reset_index(drop=True)
+        new_circuit = CircuitData(
+            edges=kept,
+            neurons=circuit.neurons.copy(),
+            name=f"{circuit.name}_wdrop_empirical",
+        )
+        prov = PerturbationProvenance(
+            name="weight_dependent_dropout",
+            parameters={
+                "preset": "empirical",
+                "curve_source": f"{curve.get('circuit_a', 'A')} -> {curve.get('circuit_b', 'B')}",
+                "edges_before": circuit.n_edges,
+                "edges_after": new_circuit.n_edges,
+            },
+            seed=int(seed),
+            citation=str(curve.get("citation", "Empirical connectome survival curve")),
+        )
+        return new_circuit, prov
+
     if preset not in presets:
-        raise ValueError(f"Unknown preset {preset!r}; expected one of {sorted(presets)}")
+        raise ValueError(f"Unknown preset {preset!r}; expected one of {sorted(list(presets) + ['empirical'])}")
     cfg = presets[preset]
     citation = str(table["citation"])
 
-    rng = np.random.default_rng(seed)
-    probs = edge_survival_probability(circuit.edges["weight"].to_numpy(dtype=np.float64), preset=preset)
+    probs = edge_survival_probability(weights_arr, preset=preset)
     keep = rng.random(circuit.n_edges) < probs
     kept = circuit.edges.loc[keep].reset_index(drop=True)
 
@@ -742,10 +786,16 @@ def calibration_check_cross_individual(
     circuit: CircuitData,
     *,
     seed: int = 0,
+    thresholded: bool | None = None,
 ) -> dict[str, Any]:
     """Apply cross_individual preset to a circuit and report surviving fraction vs published 53%."""
     table = load_perturb_params()["weight_dependent_dropout"]
     published = float(table["published_overall_survival"])
+    weights = circuit.edges["weight"].to_numpy(dtype=np.float64)
+    min_w = float(np.min(weights)) if len(weights) else 0.0
+    med_w = float(np.median(weights)) if len(weights) else 0.0
+    is_thresh = bool(min_w >= 5.0) if thresholded is None else bool(thresholded)
+
     perturbed, prov = weight_dependent_dropout(circuit, seed=seed, preset="cross_individual")
     before = circuit.n_edges
     after = perturbed.n_edges
@@ -755,9 +805,16 @@ def calibration_check_cross_individual(
         "preset": "cross_individual",
         "edges_before": before,
         "edges_after": after,
+        "min_weight": min_w,
+        "median_weight": med_w,
+        "thresholded": is_thresh,
         "surviving_fraction": surviving,
         "published_fraction": published,
         "diff_from_published": surviving - published,
+        "note": (
+            "0.53 is a whole-brain figure dominated by weak edges; "
+            "pre-thresholded subcircuits (e.g. >= 5 synapses) have higher edge survival."
+        ),
         "fit_method": str(table["fit_method"]),
         "citation": str(table["citation"]),
         "seed": int(seed),
@@ -765,6 +822,90 @@ def calibration_check_cross_individual(
         "disclaimer": DISCLAIMER,
         "provenance": prov.to_dict(),
     }
+
+
+DEFAULT_SURVIVAL_BINS: tuple[tuple[float, float | None, str], ...] = (
+    (1.0, 2.0, "1-2"),
+    (3.0, 5.0, "3-5"),
+    (6.0, 10.0, "6-10"),
+    (11.0, 20.0, "11-20"),
+    (21.0, 40.0, "21-40"),
+    (41.0, None, ">40"),
+)
+
+
+def empirical_survival_curve(
+    circuit_a: CircuitData,
+    circuit_b: CircuitData,
+    mapping: NeuronMatchResult | dict[str, str] | str | Path | None = None,
+    *,
+    bins: Sequence[tuple[float, float | None, str]] = DEFAULT_SURVIVAL_BINS,
+) -> dict[str, Any]:
+    """Compute per-synapse-weight-bin fraction of A-edges present in B with Wilson 95% CIs."""
+    from scipy.stats import binomtest
+
+    a_to_b, match_meta = _resolve_swap_mapping(circuit_a, circuit_b, mapping, default_by="auto")
+    matched_a = set(a_to_b.keys())
+
+    # Aggregate edges between matched neurons in A and B
+    sub_a = circuit_a.edges[
+        circuit_a.edges["pre"].isin(matched_a) & circuit_a.edges["post"].isin(matched_a)
+    ]
+    edges_a: dict[tuple[str, str], float] = {}
+    for row in sub_a.itertuples(index=False):
+        key = (str(row.pre), str(row.post))
+        edges_a[key] = edges_a.get(key, 0.0) + float(row.weight)
+
+    matched_b = set(a_to_b.values())
+    sub_b = circuit_b.edges[
+        circuit_b.edges["pre"].isin(matched_b) & circuit_b.edges["post"].isin(matched_b)
+    ]
+    present_b = {(str(row.pre), str(row.post)) for row in sub_b.itertuples(index=False) if float(row.weight) > 0.0}
+
+    a_pairs = list(edges_a.keys())
+    a_weights = np.array([edges_a[k] for k in a_pairs], dtype=np.float64)
+    a_survives = np.array([(a_to_b[u], a_to_b[v]) in present_b for u, v in a_pairs], dtype=bool)
+
+    bin_rows: list[dict[str, Any]] = []
+    for w_min, w_max, label in bins:
+        hi = float("inf") if w_max is None else float(w_max)
+        mask = (a_weights >= float(w_min)) & (a_weights <= hi)
+        n_total = int(np.sum(mask))
+        n_kept = int(np.sum(a_survives[mask])) if n_total > 0 else 0
+        if n_total > 0:
+            ci = binomtest(n_kept, n_total).proportion_ci(confidence_level=0.95, method="wilson")
+            surv = float(n_kept / n_total)
+            ci_lo, ci_hi = float(ci.low), float(ci.high)
+        else:
+            surv, ci_lo, ci_hi = None, None, None
+        bin_rows.append(
+            {
+                "bin_label": label,
+                "w_min": float(w_min),
+                "w_max": float(w_max) if w_max is not None else None,
+                "n_edges_a": n_total,
+                "n_present_b": n_kept,
+                "survival_fraction": surv,
+                "ci95_low": ci_lo,
+                "ci95_high": ci_hi,
+            }
+        )
+
+    n_all = len(a_pairs)
+    n_all_kept = int(np.sum(a_survives)) if n_all > 0 else 0
+    return {
+        "circuit_a": circuit_a.name,
+        "circuit_b": circuit_b.name,
+        "matching": match_meta,
+        "n_edges_a": n_all,
+        "n_present_b": n_all_kept,
+        "overall_survival": float(n_all_kept / n_all) if n_all > 0 else 0.0,
+        "bins": bin_rows,
+        "citation": f"Empirical edge survival curve: {circuit_a.name} -> {circuit_b.name}",
+        "status": "EXPERIMENTAL",
+        "disclaimer": DISCLAIMER,
+    }
+
 
 
 
