@@ -872,11 +872,29 @@ def _bin_survival_rows(
     return rows
 
 
+def _load_type_map(type_map: dict[str, str] | str | Path) -> dict[str, str]:
+    if isinstance(type_map, dict):
+        return {str(k).strip(): str(v).strip() for k, v in type_map.items()}
+    p = Path(type_map)
+    if not p.exists():
+        raise FileNotFoundError(f"Type map file not found: {p}")
+    df = pd.read_csv(p, dtype=str) if p.suffix.lower() == ".csv" else pd.read_parquet(p)
+    for ca, cb in (("a_type", "b_type"), ("type_a", "type_b"), ("source_type", "target_type")):
+        if {ca, cb}.issubset(df.columns):
+            if df[ca].isna().any() or df[cb].isna().any():
+                raise ValueError(f"Type map {p} contains null type labels")
+            return dict(zip(df[ca].astype(str).str.strip(), df[cb].astype(str).str.strip()))
+    raise KeyError(
+        f"Type map {p} must have columns ('a_type','b_type'), ('type_a','type_b'), or ('source_type','target_type')"
+    )
+
+
 def empirical_survival_curve(
     circuit_a: CircuitData,
     circuit_b: CircuitData,
     mapping: NeuronMatchResult | dict[str, str] | str | Path | None = None,
     *,
+    type_map: dict[str, str] | str | Path | None = None,
     bins: Sequence[tuple[float, float | None, str]] = DEFAULT_SURVIVAL_BINS,
     threshold_a: float | None = None,
     threshold_b: float | None = None,
@@ -895,7 +913,9 @@ def empirical_survival_curve(
     eff_thresh = max(thresh_a, thresh_b)
 
     a_to_b, match_meta = _resolve_swap_mapping(circuit_a, circuit_b, mapping, default_by="auto")
+    b_to_a = {v: k for k, v in a_to_b.items()}
     matched_a = set(a_to_b.keys())
+    matched_b = set(a_to_b.values())
 
     # 1. Neuron-level edges between matched neurons
     sub_a = circuit_a.edges[
@@ -906,7 +926,6 @@ def empirical_survival_curve(
         key = (str(row.pre), str(row.post))
         edges_a[key] = edges_a.get(key, 0.0) + float(row.weight)
 
-    matched_b = set(a_to_b.values())
     sub_b = circuit_b.edges[
         circuit_b.edges["pre"].isin(matched_b) & circuit_b.edges["post"].isin(matched_b)
     ]
@@ -921,23 +940,72 @@ def empirical_survival_curve(
     a_survives = np.array([(a_to_b[u], a_to_b[v]) in present_b for u, v in a_pairs], dtype=bool)
     bin_rows = _bin_survival_rows(a_weights, a_survives, bins, effective_threshold=eff_thresh)
 
-    # 2. Cell-type-pair level: sum weights per (pre_type, post_type) in A and B
-    type_a_map = {
+    # 2. Cell-type-pair level
+    raw_type_a = {
         str(r.id): (str(r.type).strip() or "UNSPECIFIED")
         for r in circuit_a.neurons.itertuples(index=False)
     }
-    type_b_map = {
+    raw_type_b = {
         str(r.id): (str(r.type).strip() or "UNSPECIFIED")
         for r in circuit_b.neurons.itertuples(index=False)
     }
+
+    unmatched_b_ids = sorted(set(raw_type_b.keys()) - matched_b)
+    unmatched_b_set = set(unmatched_b_ids)
+    unmatched_b_edges_count = int(
+        (circuit_b.edges["pre"].isin(unmatched_b_set) | circuit_b.edges["post"].isin(unmatched_b_set)).sum()
+    )
+
+    if type_map is not None:
+        tmap = _load_type_map(type_map)
+        all_a_types = sorted(set(raw_type_a.values()))
+        all_b_types = sorted(set(raw_type_b.values()))
+        matched_a_types = [t for t in all_a_types if t in tmap]
+        mapped_targets = {tmap[t] for t in matched_a_types}
+        unmatched_a_types = [t for t in all_a_types if t not in tmap]
+        unmatched_b_types = [t for t in all_b_types if t not in mapped_targets]
+
+        type_a_map = {nid: tmap.get(t, "unmatched") for nid, t in raw_type_a.items()}
+        type_b_map = {nid: (t if t in mapped_targets else "unmatched") for nid, t in raw_type_b.items()}
+        type_label_stats: dict[str, Any] = {
+            "mode": "harmonized_type_map",
+            "matched_type_labels": len(matched_a_types),
+            "merged_type_labels": len(matched_a_types) - len(mapped_targets),
+            "unmatched_type_labels_a": unmatched_a_types,
+            "unmatched_type_labels_b": unmatched_b_types,
+        }
+    else:
+        # Transfer A's cell-type labels onto B through the neuron mapping; unmatched B -> "unmatched"
+        type_a_map = raw_type_a
+        type_b_map = {
+            nid: (raw_type_a[b_to_a[nid]] if nid in b_to_a else "unmatched")
+            for nid in raw_type_b
+        }
+        transferred_types = sorted({type_a_map[aid] for aid in matched_a if aid in type_a_map})
+        type_label_stats = {
+            "mode": "transferred_via_mapping",
+            "matched_type_labels": len(transferred_types),
+            "merged_type_labels": 0,
+            "unmatched_type_labels_a": [],
+            "unmatched_type_labels_b": ["unmatched"] if unmatched_b_ids else [],
+        }
+
     type_edges_a: dict[tuple[str, str], float] = {}
-    for row in circuit_a.edges.itertuples(index=False):
-        tkey = (type_a_map.get(str(row.pre), "UNSPECIFIED"), type_a_map.get(str(row.post), "UNSPECIFIED"))
+    for row in sub_a.itertuples(index=False):
+        ta = type_a_map.get(str(row.pre), "unmatched")
+        tb = type_a_map.get(str(row.post), "unmatched")
+        if ta == "unmatched" or tb == "unmatched":
+            continue
+        tkey = (ta, tb)
         type_edges_a[tkey] = type_edges_a.get(tkey, 0.0) + float(row.weight)
 
     type_edges_b: dict[tuple[str, str], float] = {}
-    for row in circuit_b.edges.itertuples(index=False):
-        tkey = (type_b_map.get(str(row.pre), "UNSPECIFIED"), type_b_map.get(str(row.post), "UNSPECIFIED"))
+    for row in sub_b.itertuples(index=False):
+        ta = type_b_map.get(str(row.pre), "unmatched")
+        tb = type_b_map.get(str(row.post), "unmatched")
+        if ta == "unmatched" or tb == "unmatched":
+            continue
+        tkey = (ta, tb)
         type_edges_b[tkey] = type_edges_b.get(tkey, 0.0) + float(row.weight)
 
     ta_pairs = list(type_edges_a.keys())
@@ -953,9 +1021,15 @@ def empirical_survival_curve(
     tn_all_kept = int(np.sum(ta_survives)) if tn_all > 0 else 0
     type_overall = float(tn_all_kept / tn_all) if tn_all > 0 else 0.0
 
+    if type_map is None and type_overall + 1e-12 < neuron_overall:
+        raise RuntimeError(
+            f"Type-level survival ({type_overall:.4f}) cannot be lower than neuron-level survival "
+            f"({neuron_overall:.4f}) when labels are transferred through the neuron mapping."
+        )
+
     interpretation = (
         f"Neuron-level survival is {neuron_overall:.1%} vs {type_overall:.1%} at the cell-type-pair level "
-        f"(thresholds A>={thresh_a:g}, B>={thresh_b:g}); "
+        f"({type_label_stats['mode']}, thresholds A>={thresh_a:g}, B>={thresh_b:g}); "
         f"note: {circuit_a.name} vs {circuit_b.name} also includes male vs female differences when comparing mcns and fafb."
     )
 
@@ -975,6 +1049,12 @@ def empirical_survival_curve(
         "type_n_present_b": tn_all_kept,
         "type_overall_survival": type_overall,
         "type_bins": type_bin_rows,
+        "type_label_stats": type_label_stats,
+        "unmatched_b_bucket": {
+            "label": "unmatched",
+            "neurons_count": len(unmatched_b_ids),
+            "edges_count": unmatched_b_edges_count,
+        },
         "interpretation": interpretation,
         "citation": f"Empirical edge survival curve: {circuit_a.name} -> {circuit_b.name}",
         "status": "EXPERIMENTAL",
