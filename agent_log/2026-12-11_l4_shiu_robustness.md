@@ -9,3 +9,11 @@ Test whether the Shiu et al. (2024) sugar→MN9 LIF prediction on FlyWire v783 s
 3. Records MN9 rate and top-50 responder rates per seed in `report.json` and `report.html`.
 4. `docs/CALIBRATION.md` lists all 30 strong (`>40`) type pairs missing in `fafb`, flagging those touching the 17 unmatched B neurons' families.
 5. `tests/test_l4_shiu_robustness.py` passes `--dry-run` under `python -O` with zero `assert` in `src/`.
+
+## Files Changed
+- `scripts/l4_shiu_robustness.py`
+- `tests/test_l4_shiu_robustness.py`
+- `docs/CALIBRATION.md`
+
+## Verification Commands & Outcomes
+- `.venv/bin/python -O -m pytest tests/test_l4_shiu_robustness.py`: `1 passed`.
