@@ -15,6 +15,7 @@ from neuroos.report.generator import (
 )
 from neuroos.report.verdict import (
     benjamini_hochberg,
+    estimate_technical_margin,
     robustness_verdict,
     tost_equivalence_test,
 )
@@ -26,6 +27,7 @@ __all__ = [
     "benjamini_hochberg",
     "compare_circuits",
     "compute_wiring_difference",
+    "estimate_technical_margin",
     "export_demo",
     "render_compare_html",
     "render_report_html",
