@@ -513,6 +513,7 @@ def weight_dependent_dropout(
         name="weight_dependent_dropout",
         parameters={
             "preset": preset,
+            "fit_method": str(table["fit_method"]),
             "p_min": float(cfg["p_min"]),
             "p_max": float(cfg["p_max"]),
             "w50": float(cfg["w50"]),
@@ -575,6 +576,8 @@ def transmitter_sign_flip(
         parameters={
             "per_neuron_accuracy": float(table["per_neuron_accuracy"]),
             "default_flip_prob": default_p,
+            "assumption": bool(table["assumption"]),
+            "high_uncertainty_types": table["high_uncertainty_types"],
             "edges_total": len(new_edges),
             "edges_flipped": int(np.sum(flips)),
         },
@@ -733,5 +736,35 @@ def cell_type_block_shuffle(
         citation="Stochastic block model null preserving (pre_type, post_type) block totals.",
     )
     return new_circuit, prov
+
+
+def calibration_check_cross_individual(
+    circuit: CircuitData,
+    *,
+    seed: int = 0,
+) -> dict[str, Any]:
+    """Apply cross_individual preset to a circuit and report surviving fraction vs published 53%."""
+    table = load_perturb_params()["weight_dependent_dropout"]
+    published = float(table["published_overall_survival"])
+    perturbed, prov = weight_dependent_dropout(circuit, seed=seed, preset="cross_individual")
+    before = circuit.n_edges
+    after = perturbed.n_edges
+    surviving = float(after / before) if before > 0 else 0.0
+    return {
+        "circuit": circuit.name,
+        "preset": "cross_individual",
+        "edges_before": before,
+        "edges_after": after,
+        "surviving_fraction": surviving,
+        "published_fraction": published,
+        "diff_from_published": surviving - published,
+        "fit_method": str(table["fit_method"]),
+        "citation": str(table["citation"]),
+        "seed": int(seed),
+        "status": "EXPERIMENTAL",
+        "disclaimer": DISCLAIMER,
+        "provenance": prov.to_dict(),
+    }
+
 
 

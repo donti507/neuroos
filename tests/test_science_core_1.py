@@ -1,8 +1,9 @@
-"""Tests for evidence-based perturbations, null baselines, TOST + BH verdicts."""
+"""Tests for evidence-based perturbations, null baselines, TOST/MET + BH verdicts, and calibration."""
 
 from __future__ import annotations
 
 import math
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -10,9 +11,11 @@ import pytest
 from scipy.stats import binom
 from scipy.stats import t as student_t
 
+from neuroos.core.adapters import ChessFlyZipAdapter
 from neuroos.core.circuit import CircuitData
 from neuroos.perturb import (
     asymmetric_input_loss,
+    calibration_check_cross_individual,
     cell_type_block_shuffle,
     degree_preserving_shuffle,
     edge_survival_probability,
@@ -22,6 +25,7 @@ from neuroos.perturb import (
 )
 from neuroos.report.verdict import (
     benjamini_hochberg,
+    estimate_technical_margin,
     robustness_verdict,
     tost_equivalence_test,
 )
@@ -41,8 +45,12 @@ def _ring_circuit(n: int = 40, weight: float = 5.0) -> CircuitData:
     )
 
 
-def test_weight_dependent_dropout_schlegel_2024() -> None:
+def test_weight_dependent_dropout_schlegel_2024_and_honesty() -> None:
     params = load_perturb_params()["weight_dependent_dropout"]
+    assert "hand-set to match 3 anchor points" in params["fit_method"]
+    assert "not a statistical fit" in params["fit_method"]
+    assert "tost_margin" not in params["presets"]["technical"]
+
     probs = edge_survival_probability(np.array([1.0, 15.0, 50.0]), preset="cross_individual")
     assert 0.40 <= probs[0] <= 0.60
     assert probs[1] > 0.90
@@ -61,6 +69,7 @@ def test_weight_dependent_dropout_schlegel_2024() -> None:
     pert, prov = weight_dependent_dropout(c, seed=123, preset="cross_individual")
     assert prov.status == "EXPERIMENTAL"
     assert "Schlegel et al. (2024)" in (prov.citation or "")
+    assert "not a statistical fit" in prov.parameters["fit_method"]
     lo, hi = binom.interval(0.999, n_edges, probs[1])
     assert lo <= pert.n_edges <= hi
 
@@ -71,34 +80,43 @@ def test_weight_dependent_dropout_schlegel_2024() -> None:
     assert not np.allclose(tech.edges["weight"], c.edges["weight"])
 
 
-def test_transmitter_sign_flip_eckstein_2024() -> None:
+def test_transmitter_sign_flip_eckstein_2024_and_ser_uncertainty() -> None:
+    tx_params = load_perturb_params()["transmitter_sign_flip"]
+    assert tx_params["assumption"] is True
+    assert tx_params["nt_flip_probs"]["SER"] == pytest.approx(0.65)
+    assert tx_params["high_uncertainty_types"]["SER"]["high_uncertainty"] is True
+
     n_per = 400
-    ids = [f"n{i}" for i in range(2 * n_per + 1)]
+    ids = [f"n{i}" for i in range(3 * n_per + 1)]
     edges = pd.DataFrame(
         {
             "pre": ids[:-1],
             "post": ids[1:],
-            "weight": [5.0] * (2 * n_per),
-            "sign": [-1.0] * n_per + [1.0] * n_per,
-            "neurotransmitter": ["GLUT"] * n_per + ["ACH"] * n_per,
+            "weight": [5.0] * (3 * n_per),
+            "sign": [-1.0] * n_per + [1.0] * n_per + [1.0] * n_per,
+            "neurotransmitter": ["GLUT"] * n_per + ["ACH"] * n_per + ["SER"] * n_per,
         }
     )
-    neurons = pd.DataFrame({"id": ids, "type": ["T"] * (2 * n_per + 1), "instance": ids})
+    neurons = pd.DataFrame({"id": ids, "type": ["T"] * (3 * n_per + 1), "instance": ids})
     c = CircuitData(edges=edges, neurons=neurons, name="nt_test")
 
     pert, prov = transmitter_sign_flip(c, seed=7)
     assert prov.status == "EXPERIMENTAL"
     assert "Eckstein et al. (2024)" in (prov.citation or "")
+    assert prov.parameters["assumption"] is True
+    assert prov.parameters["high_uncertainty_types"]["SER"]["high_uncertainty"] is True
 
     glut_flipped = int((pert.edges.iloc[:n_per]["sign"] != c.edges.iloc[:n_per]["sign"]).sum())
-    ach_flipped = int((pert.edges.iloc[n_per:]["sign"] != c.edges.iloc[n_per:]["sign"]).sum())
+    ach_flipped = int((pert.edges.iloc[n_per : 2 * n_per]["sign"] != c.edges.iloc[n_per : 2 * n_per]["sign"]).sum())
+    ser_flipped = int((pert.edges.iloc[2 * n_per :]["sign"] != c.edges.iloc[2 * n_per :]["sign"]).sum())
 
     lo_g, hi_g = binom.interval(0.999, n_per, 0.08)
     lo_a, hi_a = binom.interval(0.999, n_per, 0.03)
+    lo_s, hi_s = binom.interval(0.999, n_per, 0.65)
     assert lo_g <= glut_flipped <= hi_g
     assert lo_a <= ach_flipped <= hi_a
+    assert lo_s <= ser_flipped <= hi_s
 
-    # Flipped GLUT edges become GABA
     flipped_mask = pert.edges.iloc[:n_per]["sign"] != c.edges.iloc[:n_per]["sign"]
     assert (pert.edges.iloc[:n_per].loc[flipped_mask, "neurotransmitter"] == "GABA").all()
 
@@ -123,7 +141,6 @@ def test_null_baselines_exact_invariants_and_shared_seeds() -> None:
     c = _ring_circuit(16)
     ids = c.neurons["id"].tolist()
 
-    # Degree-preserving shuffle preserves exact in-degree and out-degree
     d1, prov_d = degree_preserving_shuffle(c, seed=5)
     d1b, _ = degree_preserving_shuffle(c, seed=5)
     pd.testing.assert_frame_equal(d1.edges, d1b.edges)
@@ -136,7 +153,6 @@ def test_null_baselines_exact_invariants_and_shared_seeds() -> None:
     pd.testing.assert_series_equal(orig_out, shuf_out)
     pd.testing.assert_series_equal(orig_in, shuf_in)
 
-    # Cell-type block shuffle preserves exact (pre_type, post_type) block counts & weight sums
     b1, prov_b = cell_type_block_shuffle(c, seed=5)
     b1b, _ = cell_type_block_shuffle(c, seed=5)
     pd.testing.assert_frame_equal(b1.edges, b1b.edges)
@@ -152,43 +168,101 @@ def test_null_baselines_exact_invariants_and_shared_seeds() -> None:
     pd.testing.assert_series_equal(orig_blocks, shuf_blocks)
 
 
-def test_tost_bh_and_verdict_independent_calculation() -> None:
-    # Benjamini-Hochberg exact hand calculation:
-    # p = [0.005, 0.02, 0.04, 0.20], m = 4
-    # raw_q = [0.005*4/1=0.02, 0.02*4/2=0.04, 0.04*4/3=0.053333..., 0.20*4/4=0.20]
+def test_tost_met_bh_and_margin_units() -> None:
+    # Missing margin and technical_diffs must raise ValueError (never reuse 0.30)
+    with pytest.raises(ValueError, match="Output-unit margin is required"):
+        tost_equivalence_test([0.01, -0.01, 0.02])
+
+    # Benjamini-Hochberg exact hand calculation
     q = benjamini_hochberg([0.04, 0.005, 0.20, 0.02])
     assert q == pytest.approx([0.04 * 4.0 / 3.0, 0.02, 0.20, 0.04], abs=1e-12)
 
-    # TOST independent check
+    # TOST + MET independent check
     sample = [0.01, -0.02, 0.00, 0.01, -0.01, 0.02, 0.00, -0.01]
     res = tost_equivalence_test(sample, margin=0.30, alpha=0.05)
     arr = np.array(sample)
     se = float(arr.std(ddof=1)) / math.sqrt(len(arr))
     exp_p1 = float(student_t.sf((arr.mean() + 0.30) / se, len(arr) - 1))
     exp_p2 = float(student_t.cdf((arr.mean() - 0.30) / se, len(arr) - 1))
+    exp_p_met = min(
+        float(student_t.sf((arr.mean() - 0.30) / se, len(arr) - 1)),
+        float(student_t.cdf((arr.mean() + 0.30) / se, len(arr) - 1)),
+    )
+    assert res["margin_source"] == "user"
     assert res["p_tost"] == pytest.approx(max(exp_p1, exp_p2), abs=1e-12)
+    assert res["p_minimal_effect"] == pytest.approx(exp_p_met, abs=1e-12)
     assert res["effect_size_d"] == pytest.approx(float(arr.mean() / arr.std(ddof=1)), abs=1e-12)
 
-    # All 3 verdict labels: ROBUST, FRAGILE, INCONCLUSIVE
+    # Empirical margin from technical runs (95th percentile of |output change|)
+    tech_runs = [0.05, -0.10, 0.15, -0.20, 0.25, -0.30, 0.40, -0.05, 0.12, -0.18]
+    est_m = estimate_technical_margin(tech_runs)
+    assert est_m == pytest.approx(float(np.percentile(np.abs(tech_runs), 95)), abs=1e-12)
     v_robust = robustness_verdict(
         {"metric_a": sample},
         null_scores={"metric_a": [0.8, 0.9, 1.0]},
-        preset="technical",
+        technical_outputs={"metric_a": tech_runs},
     )
     assert v_robust["verdict"] == "ROBUST"
     assert v_robust["status"] == "EXPERIMENTAL"
+    assert v_robust["margin_sources"] == ["technical_p95"]
+    assert v_robust["outputs"]["metric_a"]["margin_source"] == "technical_p95"
+    assert v_robust["outputs"]["metric_a"]["technical_n"] == len(tech_runs)
     assert v_robust["outputs"]["metric_a"]["null_mean"] == pytest.approx(0.9)
 
+    # FRAGILE: minimal-effect test rejects |mu| <= margin (p_minimal_effect <= alpha)
     v_fragile = robustness_verdict(
         {"metric_a": [0.75, 0.80, 0.85, 0.78, 0.82]},
         margin=0.30,
     )
     assert v_fragile["verdict"] == "FRAGILE"
-    assert v_fragile["status"] == "EXPERIMENTAL"
+    assert v_fragile["outputs"]["metric_a"]["q_minimal_effect"] <= 0.05
 
-    v_inconc = robustness_verdict(
-        {"metric_a": [-0.5, 0.6, -0.4, 0.5]},
-        margin=0.30,
+    # INCONCLUSIVE case 1: significant != 0 (p_diff < 0.001) yet within margin (mean=0.28 < 0.30, CI crosses 0.30)
+    sig_within = [0.23, 0.28, 0.33, 0.26, 0.30, 0.28]
+    v_sig_within = robustness_verdict({"metric_a": sig_within}, margin=0.30)
+    assert v_sig_within["outputs"]["metric_a"]["p_diff"] < 0.001
+    assert v_sig_within["outputs"]["metric_a"]["q_minimal_effect"] > 0.05
+    assert v_sig_within["verdict"] == "INCONCLUSIVE"
+
+    # INCONCLUSIVE case 2: |mean_diff| > margin (0.45 > 0.30) but wide CI -> p_minimal_effect > 0.05
+    wide_ci = [-0.5, 1.4, -0.4, 1.3]
+    v_wide = robustness_verdict({"metric_a": wide_ci}, margin=0.30)
+    assert abs(v_wide["outputs"]["metric_a"]["mean_diff"]) > 0.30
+    assert v_wide["outputs"]["metric_a"]["q_minimal_effect"] > 0.05
+    assert v_wide["verdict"] == "INCONCLUSIVE"
+
+
+def test_calibration_check_cross_individual_real_mcns() -> None:
+    ref_dir = Path(__file__).resolve().parents[1] / "references"
+    if not (ref_dir / "chessfly").exists():
+        pytest.skip("references/chessfly not present")
+
+    graph = ChessFlyZipAdapter(ref_dir).load_graph("mcns")
+    coo = graph.adjacency.tocoo()
+    ids = graph.neurons["bodyId"].astype(str).tolist()
+    edges = pd.DataFrame(
+        {
+            "pre": [ids[i] for i in coo.row],
+            "post": [ids[j] for j in coo.col],
+            "weight": coo.data.astype(float),
+        }
     )
-    assert v_inconc["verdict"] == "INCONCLUSIVE"
-    assert v_inconc["status"] == "EXPERIMENTAL"
+    neurons = pd.DataFrame(
+        {
+            "id": ids,
+            "type": graph.neurons["type"].astype(str).tolist(),
+            "instance": graph.neurons["side"].astype(str).tolist(),
+        }
+    )
+    mcns_circuit = CircuitData(edges=edges, neurons=neurons, name="mcns")
+    cal = calibration_check_cross_individual(mcns_circuit, seed=0)
+
+    assert cal["status"] == "EXPERIMENTAL"
+    assert cal["published_fraction"] == pytest.approx(0.53)
+    assert 0.0 < cal["surviving_fraction"] < 1.0
+    assert cal["edges_before"] == mcns_circuit.n_edges
+    assert cal["edges_after"] <= cal["edges_before"]
+    print(
+        f"MCNS cross_individual calibration: surviving={cal['surviving_fraction']:.4f} "
+        f"({cal['edges_after']}/{cal['edges_before']}) vs published={cal['published_fraction']:.2f}"
+    )
