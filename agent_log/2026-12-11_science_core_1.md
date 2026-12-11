@@ -11,3 +11,15 @@ Upgrade `neuroos/perturb.py` with evidence-based connectome-error models, shared
 5. `degree_preserving_shuffle` and `cell_type_block_shuffle` provide shared-seed null baselines reported next to every robustness score.
 6. `neuroos/report/verdict.py` implements TOST equivalence testing (margin from user or `"technical"` preset), Benjamini-Hochberg FDR correction across outputs, effect sizes, and `ROBUST` / `FRAGILE` / `INCONCLUSIVE` labels (all `EXPERIMENTAL`).
 7. `tests/test_science_core_1.py` verifies every model and statistic against independent calculations under `python -O` with zero `assert` statements in `src/`.
+
+## Files Changed
+- `src/neuroos/perturb_params.json`
+- `src/neuroos/perturb.py`
+- `src/neuroos/report/verdict.py`
+- `src/neuroos/report/__init__.py`
+- `src/neuroos/cli.py`
+- `pyproject.toml`
+- `tests/test_science_core_1.py`
+
+## Verification Commands & Outcomes
+- `.venv/bin/python -O -m pytest tests/test_science_core_1.py tests/test_perturb.py`: `11 passed` in 2.53s.
