@@ -834,20 +834,70 @@ DEFAULT_SURVIVAL_BINS: tuple[tuple[float, float | None, str], ...] = (
 )
 
 
+def _bin_survival_rows(
+    weights: np.ndarray,
+    survives: np.ndarray,
+    bins: Sequence[tuple[float, float | None, str]],
+    *,
+    effective_threshold: float,
+) -> list[dict[str, Any]]:
+    from scipy.stats import binomtest
+
+    rows: list[dict[str, Any]] = []
+    for w_min, w_max, label in bins:
+        hi = float("inf") if w_max is None else float(w_max)
+        mask = (weights >= float(w_min)) & (weights <= hi)
+        n_total = int(np.sum(mask))
+        n_kept = int(np.sum(survives[mask])) if n_total > 0 else 0
+        if n_total > 0:
+            ci = binomtest(n_kept, n_total).proportion_ci(confidence_level=0.95, method="wilson")
+            surv = float(n_kept / n_total)
+            ci_lo, ci_hi = float(ci.low), float(ci.high)
+        else:
+            surv, ci_lo, ci_hi = None, None, None
+        rows.append(
+            {
+                "bin_label": label,
+                "w_min": float(w_min),
+                "w_max": float(w_max) if w_max is not None else None,
+                "n_edges_a": n_total,
+                "n_present_b": n_kept,
+                "survival_fraction": surv,
+                "survival_any_weight": surv,
+                "ci95_low": ci_lo,
+                "ci95_high": ci_hi,
+                "threshold_affected": bool(float(w_min) <= 2.0 * effective_threshold),
+            }
+        )
+    return rows
+
+
 def empirical_survival_curve(
     circuit_a: CircuitData,
     circuit_b: CircuitData,
     mapping: NeuronMatchResult | dict[str, str] | str | Path | None = None,
     *,
     bins: Sequence[tuple[float, float | None, str]] = DEFAULT_SURVIVAL_BINS,
+    threshold_a: float | None = None,
+    threshold_b: float | None = None,
 ) -> dict[str, Any]:
-    """Compute per-synapse-weight-bin fraction of A-edges present in B with Wilson 95% CIs."""
-    from scipy.stats import binomtest
+    """Compute neuron-level and cell-type-pair-level edge survival curves with Wilson 95% CIs."""
+    thresh_a = (
+        float(threshold_a)
+        if threshold_a is not None
+        else (float(circuit_a.edges["weight"].min()) if not circuit_a.edges.empty else 0.0)
+    )
+    thresh_b = (
+        float(threshold_b)
+        if threshold_b is not None
+        else (float(circuit_b.edges["weight"].min()) if not circuit_b.edges.empty else 0.0)
+    )
+    eff_thresh = max(thresh_a, thresh_b)
 
     a_to_b, match_meta = _resolve_swap_mapping(circuit_a, circuit_b, mapping, default_by="auto")
     matched_a = set(a_to_b.keys())
 
-    # Aggregate edges between matched neurons in A and B
+    # 1. Neuron-level edges between matched neurons
     sub_a = circuit_a.edges[
         circuit_a.edges["pre"].isin(matched_a) & circuit_a.edges["post"].isin(matched_a)
     ]
@@ -860,47 +910,72 @@ def empirical_survival_curve(
     sub_b = circuit_b.edges[
         circuit_b.edges["pre"].isin(matched_b) & circuit_b.edges["post"].isin(matched_b)
     ]
-    present_b = {(str(row.pre), str(row.post)) for row in sub_b.itertuples(index=False) if float(row.weight) > 0.0}
+    present_b = {
+        (str(row.pre), str(row.post))
+        for row in sub_b.itertuples(index=False)
+        if float(row.weight) > 0.0
+    }
 
     a_pairs = list(edges_a.keys())
     a_weights = np.array([edges_a[k] for k in a_pairs], dtype=np.float64)
     a_survives = np.array([(a_to_b[u], a_to_b[v]) in present_b for u, v in a_pairs], dtype=bool)
+    bin_rows = _bin_survival_rows(a_weights, a_survives, bins, effective_threshold=eff_thresh)
 
-    bin_rows: list[dict[str, Any]] = []
-    for w_min, w_max, label in bins:
-        hi = float("inf") if w_max is None else float(w_max)
-        mask = (a_weights >= float(w_min)) & (a_weights <= hi)
-        n_total = int(np.sum(mask))
-        n_kept = int(np.sum(a_survives[mask])) if n_total > 0 else 0
-        if n_total > 0:
-            ci = binomtest(n_kept, n_total).proportion_ci(confidence_level=0.95, method="wilson")
-            surv = float(n_kept / n_total)
-            ci_lo, ci_hi = float(ci.low), float(ci.high)
-        else:
-            surv, ci_lo, ci_hi = None, None, None
-        bin_rows.append(
-            {
-                "bin_label": label,
-                "w_min": float(w_min),
-                "w_max": float(w_max) if w_max is not None else None,
-                "n_edges_a": n_total,
-                "n_present_b": n_kept,
-                "survival_fraction": surv,
-                "ci95_low": ci_lo,
-                "ci95_high": ci_hi,
-            }
-        )
+    # 2. Cell-type-pair level: sum weights per (pre_type, post_type) in A and B
+    type_a_map = {
+        str(r.id): (str(r.type).strip() or "UNSPECIFIED")
+        for r in circuit_a.neurons.itertuples(index=False)
+    }
+    type_b_map = {
+        str(r.id): (str(r.type).strip() or "UNSPECIFIED")
+        for r in circuit_b.neurons.itertuples(index=False)
+    }
+    type_edges_a: dict[tuple[str, str], float] = {}
+    for row in circuit_a.edges.itertuples(index=False):
+        tkey = (type_a_map.get(str(row.pre), "UNSPECIFIED"), type_a_map.get(str(row.post), "UNSPECIFIED"))
+        type_edges_a[tkey] = type_edges_a.get(tkey, 0.0) + float(row.weight)
+
+    type_edges_b: dict[tuple[str, str], float] = {}
+    for row in circuit_b.edges.itertuples(index=False):
+        tkey = (type_b_map.get(str(row.pre), "UNSPECIFIED"), type_b_map.get(str(row.post), "UNSPECIFIED"))
+        type_edges_b[tkey] = type_edges_b.get(tkey, 0.0) + float(row.weight)
+
+    ta_pairs = list(type_edges_a.keys())
+    ta_weights = np.array([type_edges_a[k] for k in ta_pairs], dtype=np.float64)
+    ta_survives = np.array([type_edges_b.get(k, 0.0) > 0.0 for k in ta_pairs], dtype=bool)
+    type_bin_rows = _bin_survival_rows(ta_weights, ta_survives, bins, effective_threshold=eff_thresh)
 
     n_all = len(a_pairs)
     n_all_kept = int(np.sum(a_survives)) if n_all > 0 else 0
+    neuron_overall = float(n_all_kept / n_all) if n_all > 0 else 0.0
+
+    tn_all = len(ta_pairs)
+    tn_all_kept = int(np.sum(ta_survives)) if tn_all > 0 else 0
+    type_overall = float(tn_all_kept / tn_all) if tn_all > 0 else 0.0
+
+    interpretation = (
+        f"Neuron-level survival is {neuron_overall:.1%} vs {type_overall:.1%} at the cell-type-pair level "
+        f"(thresholds A>={thresh_a:g}, B>={thresh_b:g}); "
+        f"note: {circuit_a.name} vs {circuit_b.name} also includes male vs female differences when comparing mcns and fafb."
+    )
+
     return {
         "circuit_a": circuit_a.name,
         "circuit_b": circuit_b.name,
         "matching": match_meta,
+        "threshold_a": thresh_a,
+        "threshold_b": thresh_b,
+        "effective_threshold": eff_thresh,
+        "present_definition": f"present in B at any available weight (> 0; subject to B threshold >= {thresh_b:g})",
         "n_edges_a": n_all,
         "n_present_b": n_all_kept,
-        "overall_survival": float(n_all_kept / n_all) if n_all > 0 else 0.0,
+        "overall_survival": neuron_overall,
         "bins": bin_rows,
+        "type_n_pairs_a": tn_all,
+        "type_n_present_b": tn_all_kept,
+        "type_overall_survival": type_overall,
+        "type_bins": type_bin_rows,
+        "interpretation": interpretation,
         "citation": f"Empirical edge survival curve: {circuit_a.name} -> {circuit_b.name}",
         "status": "EXPERIMENTAL",
         "disclaimer": DISCLAIMER,

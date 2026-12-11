@@ -302,19 +302,40 @@ def test_empirical_survival_curve_mcns_vs_fafb_and_dropout() -> None:
     curve = empirical_survival_curve(mcns_circuit, fafb_circuit, mapping=mapping)
     assert curve["status"] == "EXPERIMENTAL"
     assert curve["n_edges_a"] > 0
+    assert curve["type_n_pairs_a"] > 0
     assert 0.0 <= curve["overall_survival"] <= 1.0
+    assert 0.0 <= curve["type_overall_survival"] <= 1.0
+    assert curve["threshold_a"] >= 5.0
+    assert curve["threshold_b"] >= 5.0
+    assert "male vs female" in curve["interpretation"]
 
-    print("\nEmpirical survival curve (mcns -> fafb, compass circuit):")
-    print("bin | n_edges_a | n_present_b | survival | ci95_low | ci95_high")
+    print(f"\nInterpretation [{curve['status']}]: {curve['interpretation']}")
+    print(f"Thresholds: A>={curve['threshold_a']}, B>={curve['threshold_b']} (effective={curve['effective_threshold']})")
+
+    print("\nNeuron-level survival curve (mcns -> fafb, compass circuit):")
+    print("bin | n_edges_a | n_present_b | survival | ci95_low | ci95_high | threshold_affected")
     for b in curve["bins"]:
+        if b["n_edges_a"] > 0:
+            assert 0.0 <= b["ci95_low"] <= b["survival_fraction"] <= b["ci95_high"] <= 1.0
+            assert b["survival_any_weight"] == b["survival_fraction"]
+            print(
+                f"{b['bin_label']} | {b['n_edges_a']} | {b['n_present_b']} | "
+                f"{b['survival_fraction']:.4f} | {b['ci95_low']:.4f} | {b['ci95_high']:.4f} | {b['threshold_affected']}"
+            )
+        else:
+            print(f"{b['bin_label']} | 0 | 0 | n/a | n/a | n/a | {b['threshold_affected']}")
+
+    print("\nCell-type-pair-level survival curve (mcns -> fafb, compass circuit):")
+    print("bin | n_pairs_a | n_present_b | survival | ci95_low | ci95_high | threshold_affected")
+    for b in curve["type_bins"]:
         if b["n_edges_a"] > 0:
             assert 0.0 <= b["ci95_low"] <= b["survival_fraction"] <= b["ci95_high"] <= 1.0
             print(
                 f"{b['bin_label']} | {b['n_edges_a']} | {b['n_present_b']} | "
-                f"{b['survival_fraction']:.4f} | {b['ci95_low']:.4f} | {b['ci95_high']:.4f}"
+                f"{b['survival_fraction']:.4f} | {b['ci95_low']:.4f} | {b['ci95_high']:.4f} | {b['threshold_affected']}"
             )
         else:
-            print(f"{b['bin_label']} | 0 | 0 | n/a | n/a | n/a")
+            print(f"{b['bin_label']} | 0 | 0 | n/a | n/a | n/a | {b['threshold_affected']}")
 
     pert, prov = weight_dependent_dropout(mcns_circuit, seed=0, preset="empirical", curve=curve)
     assert prov.parameters["preset"] == "empirical"
