@@ -19,6 +19,7 @@ from neuroos.perturb import (
     cell_type_block_shuffle,
     degree_preserving_shuffle,
     edge_survival_probability,
+    empirical_survival_curve,
     load_perturb_params,
     transmitter_sign_flip,
     weight_dependent_dropout,
@@ -185,8 +186,12 @@ def test_tost_met_bh_and_margin_units() -> None:
     exp_p1 = float(student_t.sf((arr.mean() + 0.30) / se, len(arr) - 1))
     exp_p2 = float(student_t.cdf((arr.mean() - 0.30) / se, len(arr) - 1))
     exp_p_met = min(
-        float(student_t.sf((arr.mean() - 0.30) / se, len(arr) - 1)),
-        float(student_t.cdf((arr.mean() + 0.30) / se, len(arr) - 1)),
+        1.0,
+        2.0
+        * min(
+            float(student_t.sf((arr.mean() - 0.30) / se, len(arr) - 1)),
+            float(student_t.cdf((arr.mean() + 0.30) / se, len(arr) - 1)),
+        ),
     )
     assert res["margin_source"] == "user"
     assert res["p_tost"] == pytest.approx(max(exp_p1, exp_p2), abs=1e-12)
@@ -232,12 +237,7 @@ def test_tost_met_bh_and_margin_units() -> None:
     assert v_wide["verdict"] == "INCONCLUSIVE"
 
 
-def test_calibration_check_cross_individual_real_mcns() -> None:
-    ref_dir = Path(__file__).resolve().parents[1] / "references"
-    if not (ref_dir / "chessfly").exists():
-        pytest.skip("references/chessfly not present")
-
-    graph = ChessFlyZipAdapter(ref_dir).load_graph("mcns")
+def _graph_to_circuit(graph, name: str) -> CircuitData:
     coo = graph.adjacency.tocoo()
     ids = graph.neurons["bodyId"].astype(str).tolist()
     edges = pd.DataFrame(
@@ -247,14 +247,24 @@ def test_calibration_check_cross_individual_real_mcns() -> None:
             "weight": coo.data.astype(float),
         }
     )
+    inst_col = "side" if "side" in graph.neurons.columns else "type"
     neurons = pd.DataFrame(
         {
             "id": ids,
             "type": graph.neurons["type"].astype(str).tolist(),
-            "instance": graph.neurons["side"].astype(str).tolist(),
+            "instance": graph.neurons[inst_col].astype(str).tolist(),
         }
     )
-    mcns_circuit = CircuitData(edges=edges, neurons=neurons, name="mcns")
+    return CircuitData(edges=edges, neurons=neurons, name=name)
+
+
+def test_calibration_check_cross_individual_real_mcns() -> None:
+    ref_dir = Path(__file__).resolve().parents[1] / "references"
+    if not (ref_dir / "chessfly").exists():
+        pytest.skip("references/chessfly not present")
+
+    graph = ChessFlyZipAdapter(ref_dir).load_graph("mcns")
+    mcns_circuit = _graph_to_circuit(graph, "mcns")
     cal = calibration_check_cross_individual(mcns_circuit, seed=0)
 
     assert cal["status"] == "EXPERIMENTAL"
@@ -262,7 +272,51 @@ def test_calibration_check_cross_individual_real_mcns() -> None:
     assert 0.0 < cal["surviving_fraction"] < 1.0
     assert cal["edges_before"] == mcns_circuit.n_edges
     assert cal["edges_after"] <= cal["edges_before"]
+    assert cal["min_weight"] >= 1.0
+    assert cal["median_weight"] >= cal["min_weight"]
+    assert isinstance(cal["thresholded"], bool)
+    assert "weak edges" in cal["note"]
     print(
-        f"MCNS cross_individual calibration: surviving={cal['surviving_fraction']:.4f} "
-        f"({cal['edges_after']}/{cal['edges_before']}) vs published={cal['published_fraction']:.2f}"
+        f"\nMCNS cross_individual calibration: surviving={cal['surviving_fraction']:.4f} "
+        f"({cal['edges_after']}/{cal['edges_before']}) vs published={cal['published_fraction']:.2f} "
+        f"[min_weight={cal['min_weight']}, median_weight={cal['median_weight']}, thresholded={cal['thresholded']}]"
     )
+
+
+def test_empirical_survival_curve_mcns_vs_fafb_and_dropout() -> None:
+    ref_dir = Path(__file__).resolve().parents[1] / "references"
+    if not (ref_dir / "chessfly").exists():
+        pytest.skip("references/chessfly not present")
+
+    adapter = ChessFlyZipAdapter(ref_dir)
+    g_mcns = adapter.load_graph("mcns")
+    g_fafb = adapter.load_graph("fafb")
+    mapped_idx = adapter.load_target_in_source_order("mcns", "fafb")
+
+    mcns_circuit = _graph_to_circuit(g_mcns, "mcns")
+    fafb_circuit = _graph_to_circuit(g_fafb, "fafb")
+    mcns_ids = g_mcns.neurons["bodyId"].astype(str).tolist()
+    fafb_ids = g_fafb.neurons["bodyId"].astype(str).tolist()
+    mapping = {mcns_ids[i]: fafb_ids[int(j)] for i, j in enumerate(mapped_idx)}
+
+    curve = empirical_survival_curve(mcns_circuit, fafb_circuit, mapping=mapping)
+    assert curve["status"] == "EXPERIMENTAL"
+    assert curve["n_edges_a"] > 0
+    assert 0.0 <= curve["overall_survival"] <= 1.0
+
+    print("\nEmpirical survival curve (mcns -> fafb, compass circuit):")
+    print("bin | n_edges_a | n_present_b | survival | ci95_low | ci95_high")
+    for b in curve["bins"]:
+        if b["n_edges_a"] > 0:
+            assert 0.0 <= b["ci95_low"] <= b["survival_fraction"] <= b["ci95_high"] <= 1.0
+            print(
+                f"{b['bin_label']} | {b['n_edges_a']} | {b['n_present_b']} | "
+                f"{b['survival_fraction']:.4f} | {b['ci95_low']:.4f} | {b['ci95_high']:.4f}"
+            )
+        else:
+            print(f"{b['bin_label']} | 0 | 0 | n/a | n/a | n/a")
+
+    pert, prov = weight_dependent_dropout(mcns_circuit, seed=0, preset="empirical", curve=curve)
+    assert prov.parameters["preset"] == "empirical"
+    assert 0 < pert.n_edges <= mcns_circuit.n_edges
+
