@@ -2,6 +2,8 @@
   "schema_version": "1.0",
   "weight_dependent_dropout": {
     "citation": "Schlegel et al. (2024), Nature 634, 139-152: 53% of hemibrain edges found in FlyWire; >90% at >10 synapses; ~99% at >40 synapses.",
+    "published_overall_survival": 0.53,
+    "fit_method": "hand-set to match 3 anchor points (53% overall, >90% at >10 synapses, ~99% at >40), not a statistical fit",
     "presets": {
       "technical": {
         "description": "Technical measurement variability (+/-30% multiplicative weight noise, no structural dropout).",
@@ -9,8 +11,7 @@
         "p_max": 1.0,
         "w50": 1.0,
         "hill_k": 1.0,
-        "weight_sigma": 0.26236426446749106,
-        "tost_margin": 0.30
+        "weight_sigma": 0.26236426446749106
       },
       "left_right": {
         "description": "Same-brain bilateral homolog variability (Schlegel et al. 2024).",
@@ -18,8 +19,7 @@
         "p_max": 0.995,
         "w50": 2.0,
         "hill_k": 1.8,
-        "weight_sigma": 0.20,
-        "tost_margin": 0.35
+        "weight_sigma": 0.20
       },
       "cross_individual": {
         "description": "Cross-individual hemibrain-to-FlyWire edge survival curve (Schlegel et al. 2024).",
@@ -27,22 +27,29 @@
         "p_max": 0.995,
         "w50": 2.5,
         "hill_k": 1.8,
-        "weight_sigma": 0.30,
-        "tost_margin": 0.50
+        "weight_sigma": 0.30
       }
     }
   },
   "transmitter_sign_flip": {
-    "citation": "Eckstein et al. (2024), Cell 187, 2574-2594: 94% per-neuron neurotransmitter accuracy in FAFB; glutamate <-> GABA confusion most common.",
+    "citation": "Eckstein et al. (2024), Cell 187, 2574-2594: 94% per-neuron neurotransmitter accuracy in FAFB; glutamate <-> GABA confusion most common; serotonin (SER) accuracy 33-38%.",
     "per_neuron_accuracy": 0.94,
     "default_flip_prob": 0.06,
+    "assumption": true,
+    "assumption_note": "GLUT/GABA 0.08 vs ACH/DA/OCT 0.03 split is an assumption reflecting glutamate<->GABA confusion dominance; SER 0.65 reflects Eckstein et al. 33-38% accuracy.",
     "nt_flip_probs": {
       "GLUT": 0.08,
       "GABA": 0.08,
       "ACH": 0.03,
-      "SER": 0.03,
       "DA": 0.03,
-      "OCT": 0.03
+      "OCT": 0.03,
+      "SER": 0.65
+    },
+    "high_uncertainty_types": {
+      "SER": {
+        "accuracy_range": "0.33-0.38",
+        "high_uncertainty": true
+      }
     },
     "confusion_pairs": {
       "GLUT": "GABA",
@@ -55,8 +62,8 @@
     "postsynapse_attached_rate": 0.447
   },
   "verdict": {
-    "citation": "Lakens (2017), Soc. Psychol. Personal. Sci. 8(4), 355-362 (TOST equivalence); Benjamini & Hochberg (1995), JRSS-B 57(1), 289-300 (FDR).",
+    "citation": "Lakens (2017), Soc. Psychol. Personal. Sci. 8(4), 355-362 (TOST & minimal-effect); Benjamini & Hochberg (1995), JRSS-B 57(1), 289-300 (FDR).",
     "default_alpha": 0.05,
-    "default_margin": 0.30
+    "technical_margin_percentile": 95
   }
 }
