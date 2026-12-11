@@ -4,9 +4,9 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "neuroos"
-version = "0.1.0"
-description = "NeuroOS: Integrated scientific research platform for connectome-constrained circuit modelling, uncertainty quantification, causal probing, proofreading prioritization, and reproducible neuroscience."
-readme = "AGENTS.md"
+version = "0.1.1"
+description = "Robustness reports for connectome-constrained models: does a prediction survive when the connectome changes?"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "numpy>=1.26",
