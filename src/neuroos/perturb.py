@@ -477,12 +477,13 @@ def edge_survival_probability(weights: np.ndarray, *, preset: str = "cross_indiv
     return p_min + (p_max - p_min) * np.where(denom > 0.0, wk / denom, 0.0)
 
 
-def _survival_probs_from_curve(weights: np.ndarray, curve: dict[str, Any]) -> np.ndarray:
+def _survival_probs_from_curve(weights: np.ndarray, curve: dict[str, Any]) -> tuple[np.ndarray, int]:
     bins = curve.get("bins")
     if not bins:
         raise ValueError("Empirical curve must contain a non-empty 'bins' list")
     w = np.asarray(weights, dtype=np.float64)
-    probs = np.full(len(w), float(curve.get("overall_survival", 0.5)), dtype=np.float64)
+    probs = np.ones(len(w), dtype=np.float64)
+    covered = np.zeros(len(w), dtype=bool)
     for b in bins:
         w_min = float(b["w_min"])
         w_max = float(b["w_max"]) if b["w_max"] is not None else float("inf")
@@ -491,7 +492,9 @@ def _survival_probs_from_curve(weights: np.ndarray, curve: dict[str, Any]) -> np
             continue
         mask = (w >= w_min) & (w <= w_max)
         probs[mask] = float(surv)
-    return np.clip(probs, 0.0, 1.0)
+        covered |= mask
+    outside_count = int(np.sum(~covered))
+    return np.clip(probs, 0.0, 1.0), outside_count
 
 
 def weight_dependent_dropout(
@@ -511,7 +514,7 @@ def weight_dependent_dropout(
     if preset == "empirical":
         if curve is None:
             raise ValueError("curve must be provided when preset='empirical'")
-        probs = _survival_probs_from_curve(weights_arr, curve)
+        probs, outside_count = _survival_probs_from_curve(weights_arr, curve)
         keep = rng.random(circuit.n_edges) < probs
         kept = circuit.edges.loc[keep].reset_index(drop=True)
         new_circuit = CircuitData(
@@ -525,6 +528,7 @@ def weight_dependent_dropout(
                 "preset": "empirical",
                 "curve_source": f"{curve.get('circuit_a', 'A')} -> {curve.get('circuit_b', 'B')}",
                 "edges_before": circuit.n_edges,
+                "edges_outside_curve_bins": outside_count,
                 "edges_after": new_circuit.n_edges,
             },
             seed=int(seed),

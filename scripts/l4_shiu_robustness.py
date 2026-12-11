@@ -5,13 +5,14 @@ from __future__ import annotations
 import argparse
 import html
 import json
-import sys
 import tempfile
+import time
 from pathlib import Path
-from typing import Any, Callable, Sequence
+from typing import Any, Sequence
 
 import numpy as np
 import pandas as pd
+from scipy.stats import spearmanr
 
 from neuroos.adapters.lif_shiu import SHIU_PINNED_COMMIT, ShiuCircuitSpec, simulate_shiu_lif
 from neuroos.core.circuit import CircuitData
@@ -49,10 +50,14 @@ SUGAR_GRN_IDS: tuple[int, ...] = (
 )
 DEFAULT_TECHNICAL_P95_MARGIN_HZ = 2.2
 CONDITIONS = (
-    "weight_dependent_dropout",
+    "cross_individual_dropout",
     "transmitter_sign_flip",
     "asymmetric_input_loss",
     "combined",
+)
+CURVE_MIX_NOTE = (
+    "Empirical survival curve mixes biological variability and reconstruction error "
+    "(mcns male vs fafb female, compass circuit only)."
 )
 
 
@@ -110,21 +115,21 @@ def _apply_condition(
     condition: str,
     seed: int,
     empirical_curve: dict[str, Any],
-) -> CircuitData:
-    if condition == "weight_dependent_dropout":
-        pert, _ = weight_dependent_dropout(circuit, seed=seed, preset="empirical", curve=empirical_curve)
-        return pert
+) -> tuple[CircuitData, dict[str, Any]]:
+    if condition == "cross_individual_dropout":
+        pert, prov = weight_dependent_dropout(circuit, seed=seed, preset="empirical", curve=empirical_curve)
+        return pert, {"edges_outside_curve_bins": prov.parameters["edges_outside_curve_bins"]}
     if condition == "transmitter_sign_flip":
         pert, _ = transmitter_sign_flip(circuit, seed=seed)
-        return pert
+        return pert, {}
     if condition == "asymmetric_input_loss":
         pert, _ = asymmetric_input_loss(circuit, seed=seed)
-        return pert
+        return pert, {}
     if condition == "combined":
-        c1, _ = weight_dependent_dropout(circuit, seed=seed, preset="empirical", curve=empirical_curve)
+        c1, p1 = weight_dependent_dropout(circuit, seed=seed, preset="empirical", curve=empirical_curve)
         c2, _ = transmitter_sign_flip(c1, seed=seed)
         c3, _ = asymmetric_input_loss(c2, seed=seed)
-        return c3
+        return c3, {"edges_outside_curve_bins": p1.parameters["edges_outside_curve_bins"]}
     raise ValueError(f"Unknown condition: {condition!r}")
 
 
@@ -147,7 +152,7 @@ def _make_dry_run_inputs(tmp_dir: Path) -> tuple[Path, Path, dict[str, Any]]:
     rows = []
     for i in range(1, 61):
         rows.append({"pre": ids[i], "post": MN9_ID, "weight": 8.0, "sign": 1.0, "neurotransmitter": "ACH"})
-        rows.append({"pre": ids[i], "post": ids[(i % 60) + 1], "weight": 6.0, "sign": -1.0 if i % 3 == 0 else 1.0, "neurotransmitter": "GABA" if i % 3 == 0 else "GLUT"})
+        rows.append({"pre": ids[i], "post": ids[(i % 60) + 1], "weight": 6.0 if i % 5 else 2.0, "sign": -1.0 if i % 3 == 0 else 1.0, "neurotransmitter": "GABA" if i % 3 == 0 else "GLUT"})
     comp_csv = tmp_dir / "dry_comp.csv"
     conn_pq = tmp_dir / "dry_conn.parquet"
     pd.DataFrame({"flywire_id": ids, "cell_type": ["MN9"] + ["GRN"] * 20 + ["IN"] * 40}).to_csv(comp_csv, index=False)
@@ -158,11 +163,21 @@ def _make_dry_run_inputs(tmp_dir: Path) -> tuple[Path, Path, dict[str, Any]]:
         "circuit_b": "dry_b",
         "overall_survival": 0.75,
         "bins": [
-            {"w_min": 1.0, "w_max": 10.0, "survival_fraction": 0.6},
+            {"w_min": 1.0, "w_max": 2.0, "survival_fraction": None},
+            {"w_min": 3.0, "w_max": 10.0, "survival_fraction": 0.6},
             {"w_min": 11.0, "w_max": None, "survival_fraction": 0.9},
         ],
     }
     return comp_csv, conn_pq, curve
+
+
+def _spearman_rates(base: dict[str, float], pert: dict[str, float], ids: Sequence[str]) -> float | None:
+    x = np.array([float(base.get(nid, 0.0)) for nid in ids], dtype=np.float64)
+    y = np.array([float(pert.get(nid, 0.0)) for nid in ids], dtype=np.float64)
+    if x.size < 2 or np.all(x == x[0]) or np.all(y == y[0]):
+        return None
+    rho, _ = spearmanr(x, y)
+    return float(rho) if np.isfinite(rho) else None
 
 
 def run_l4_robustness(
@@ -181,13 +196,6 @@ def run_l4_robustness(
     dry_run: bool = False,
 ) -> dict[str, Any]:
     """Run L4 sugar->MN9 robustness experiment across 4 connectome-error conditions."""
-    est_sec = 2 if dry_run else len(CONDITIONS) * len(seeds) * n_trials * 4
-    print(
-        f"Estimated runtime: ~{est_sec}s "
-        f"({'dry-run' if dry_run else f'{len(CONDITIONS)} conditions x {len(seeds)} seeds x {n_trials} trials'})",
-        flush=True,
-    )
-
     with tempfile.TemporaryDirectory(prefix="l4_shiu_") as tmp:
         tmp_path = Path(tmp)
         if dry_run:
@@ -200,8 +208,9 @@ def run_l4_robustness(
             empirical_curve = json.loads(Path(curve_json).read_text(encoding="utf-8"))
 
         base_circuit, _, pre_col, post_col, w_col = _shiu_conn_to_circuit(comp_csv, conn_parquet)
+        all_ids = base_circuit.neurons["id"].astype(str).tolist()
 
-        def eval_circuit(c: CircuitData, seed: int, tag: str) -> dict[str, float]:
+        def eval_circuit(c: CircuitData, seed: int, tag: str, trials_override: int | None = None) -> dict[str, float]:
             if dry_run:
                 return _dry_run_simulate(c, seed)
             pq_path = tmp_path / f"{tag}_s{seed}.parquet"
@@ -213,56 +222,98 @@ def run_l4_robustness(
                 stim_ids=SUGAR_GRN_IDS,
                 r_poi=r_poi,
                 t_run=t_run,
-                n_run=n_trials,
+                n_run=n_trials if trials_override is None else trials_override,
                 n_proc=n_proc,
                 shiu_dir=shiu_dir,
             )
 
-        baseline_rates = eval_circuit(base_circuit, 0, "baseline")
-        mn9_base = float(baseline_rates.get(MN9_ID, 0.0))
+        # Time 1 real trial first and extrapolate total runtime
+        t0 = time.perf_counter()
+        _ = eval_circuit(base_circuit, int(seeds[0]), "timing_probe", trials_override=1)
+        single_trial_sec = time.perf_counter() - t0
+        total_sim_runs = len(seeds) + len(CONDITIONS) * len(seeds)
+        est_total_sec = single_trial_sec * n_trials * total_sim_runs
+        print(
+            f"Single-trial time: {single_trial_sec:.2f}s | "
+            f"Estimated total runtime ({total_sim_runs} runs x {n_trials} trials): ~{est_total_sec:.1f}s",
+            flush=True,
+        )
+
+        # Paired baseline: run unperturbed circuit once per seed and cache across conditions
+        baseline_by_seed: dict[int, dict[str, float]] = {}
+        for s in seeds:
+            baseline_by_seed[int(s)] = eval_circuit(base_circuit, int(s), "baseline")
+
+        # Top-50 responders ordered by mean baseline rate across seeds
+        mean_base_rates = {
+            nid: float(np.mean([baseline_by_seed[int(s)].get(nid, 0.0) for s in seeds]))
+            for nid in all_ids
+        }
         top50_ids = [
-            nid
-            for nid, _ in sorted(baseline_rates.items(), key=lambda kv: -kv[1])[:50]
+            nid for nid, _ in sorted(mean_base_rates.items(), key=lambda kv: -kv[1])[:50]
         ]
 
         results: dict[str, Any] = {}
         for cond in CONDITIONS:
+            mn9_baseline_rates: list[float] = []
             mn9_rates: list[float] = []
             mn9_diffs: list[float] = []
             top50_seed_rates: list[dict[str, float]] = []
-            top50_mean_diffs: list[float] = []
-            last_top50_diffs: list[float] = []
+            top50_mean_abs_diff_hz: list[float] = []
+            spearman_vs_baseline: list[float | None] = []
+            outside_counts: list[int] = []
+            per_neuron_diffs: dict[str, list[float]] = {nid: [] for nid in top50_ids}
 
             for s in seeds:
-                pert_circuit = _apply_condition(base_circuit, cond, int(s), empirical_curve)
-                rates = eval_circuit(pert_circuit, int(s), cond)
-                mn9_val = float(rates.get(MN9_ID, 0.0))
-                mn9_rates.append(mn9_val)
-                mn9_diffs.append(mn9_val - mn9_base)
+                si = int(s)
+                base_s = baseline_by_seed[si]
+                pert_circuit, cond_meta = _apply_condition(base_circuit, cond, si, empirical_curve)
+                if "edges_outside_curve_bins" in cond_meta:
+                    outside_counts.append(int(cond_meta["edges_outside_curve_bins"]))
 
-                t50 = {nid: float(rates.get(nid, 0.0)) for nid in top50_ids}
+                rates_s = eval_circuit(pert_circuit, si, cond)
+                mn9_base_s = float(base_s.get(MN9_ID, 0.0))
+                mn9_pert_s = float(rates_s.get(MN9_ID, 0.0))
+                mn9_baseline_rates.append(mn9_base_s)
+                mn9_rates.append(mn9_pert_s)
+                mn9_diffs.append(mn9_pert_s - mn9_base_s)
+
+                t50 = {nid: float(rates_s.get(nid, 0.0)) for nid in top50_ids}
                 top50_seed_rates.append(t50)
-                diffs_50 = [t50[nid] - float(baseline_rates.get(nid, 0.0)) for nid in top50_ids]
-                last_top50_diffs = diffs_50
-                top50_mean_diffs.append(float(np.mean(diffs_50)))
+                abs_diffs = [abs(t50[nid] - float(base_s.get(nid, 0.0))) for nid in top50_ids]
+                top50_mean_abs_diff_hz.append(float(np.mean(abs_diffs)))
+                for nid in top50_ids:
+                    per_neuron_diffs[nid].append(t50[nid] - float(base_s.get(nid, 0.0)))
 
-            verdict_inputs: dict[str, Sequence[float]] = (
-                {"mn9_rate_diff_hz": mn9_diffs, "top50_mean_diff_hz": top50_mean_diffs}
-                if len(seeds) >= 2
-                else {"top50_neuron_diffs_hz": last_top50_diffs}
-            )
-            verdict = robustness_verdict(verdict_inputs, margin=margin_hz)
-            verdict["margin_source_note"] = "technical_p95 from v630-vs-v783 comparison (2.2 Hz)"
+                spearman_vs_baseline.append(_spearman_rates(base_s, rates_s, all_ids))
+
+            if len(seeds) >= 2:
+                mn9_verdict = robustness_verdict({"mn9_rate_diff_hz": mn9_diffs}, margin=margin_hz)
+                top50_verdict = robustness_verdict(per_neuron_diffs, margin=margin_hz)
+                top50_counts = {lbl: 0 for lbl in ("ROBUST", "FRAGILE", "INCONCLUSIVE")}
+                for info in top50_verdict["outputs"].values():
+                    top50_counts[info["verdict"]] += 1
+            else:
+                # Dry-run (1 seed): test across the 50 responder diffs
+                dry_diffs = [per_neuron_diffs[nid][0] for nid in top50_ids]
+                mn9_verdict = robustness_verdict({"top50_neuron_diffs_hz": dry_diffs}, margin=margin_hz)
+                top50_counts = {"ROBUST": 0, "FRAGILE": 0, "INCONCLUSIVE": len(top50_ids)}
+
+            mn9_verdict["margin_source_note"] = "technical_p95 from v630-vs-v783 comparison (2.2 Hz)"
 
             results[cond] = {
                 "status": "EXPERIMENTAL",
                 "seeds": list(seeds),
-                "mn9_baseline_hz": mn9_base,
+                "mn9_baseline_rates_hz": mn9_baseline_rates,
                 "mn9_rates_hz": mn9_rates,
                 "mn9_diffs_hz": mn9_diffs,
                 "top50_ids": top50_ids,
                 "top50_rates_per_seed": top50_seed_rates,
-                "verdict": verdict,
+                "top50_mean_abs_diff_hz": top50_mean_abs_diff_hz,
+                "top50_verdict_counts": top50_counts,
+                "spearman_vs_baseline": spearman_vs_baseline,
+                "edges_outside_curve_bins": outside_counts[0] if outside_counts else 0,
+                "verdict": mn9_verdict,
             }
 
     payload: dict[str, Any] = {
@@ -274,6 +325,7 @@ def run_l4_robustness(
         "n_trials_per_seed": int(n_trials),
         "margin_hz": float(margin_hz),
         "margin_note": "technical_p95 from v630-vs-v783 comparison",
+        "curve_mix_note": CURVE_MIX_NOTE,
         "status": "EXPERIMENTAL",
         "disclaimer": DISCLAIMER,
         "conditions": results,
@@ -286,8 +338,10 @@ def run_l4_robustness(
         "<tr>"
         f"<td>{html.escape(cond)}</td>"
         f"<td>{html.escape(res['verdict']['verdict'])}</td>"
-        f"<td>{res['mn9_baseline_hz']:.3f}</td>"
+        f"<td>{float(np.mean(res['mn9_baseline_rates_hz'])):.3f}</td>"
         f"<td>{float(np.mean(res['mn9_rates_hz'])):.3f}</td>"
+        f"<td>{float(np.mean(res['top50_mean_abs_diff_hz'])):.3f}</td>"
+        f"<td>{res['top50_verdict_counts']}</td>"
         f"<td>{res['verdict']['status']}</td>"
         "</tr>"
         for cond, res in results.items()
@@ -295,12 +349,14 @@ def run_l4_robustness(
     html_doc = (
         "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
         "<title>L4 Shiu Sugar->MN9 Robustness</title>"
-        "<style>body{font-family:system-ui,sans-serif;max-width:900px;margin:24px auto;padding:0 16px}"
-        "table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}</style>"
+        "<style>body{font-family:system-ui,sans-serif;max-width:1000px;margin:24px auto;padding:0 16px}"
+        "table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left;font-size:14px}</style>"
         "</head><body>"
         "<h1>L4 Shiu (2024) Sugar &rarr; MN9 Robustness Report [EXPERIMENTAL]</h1>"
         f"<p><em>{html.escape(DISCLAIMER)}</em> | Margin: {margin_hz} Hz (technical_p95 v630 vs v783)</p>"
-        "<table><tr><th>Condition</th><th>Verdict</th><th>MN9 Baseline (Hz)</th><th>MN9 Mean Perturbed (Hz)</th><th>Status</th></tr>"
+        f"<p><strong>Note:</strong> {html.escape(CURVE_MIX_NOTE)}</p>"
+        "<table><tr><th>Condition</th><th>MN9 Verdict</th><th>MN9 Baseline (Hz)</th><th>MN9 Perturbed (Hz)</th>"
+        "<th>Top-50 Mean |Diff| (Hz)</th><th>Top-50 Verdicts</th><th>Status</th></tr>"
         f"{rows_html}</table></body></html>\n"
     )
     (out_dir / "report.html").write_text(html_doc, encoding="utf-8")
