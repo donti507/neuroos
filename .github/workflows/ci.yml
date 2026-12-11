@@ -195,8 +195,15 @@ jobs:
           pip install -r requirements.lock.txt
           pip install -e . --no-deps
 
+      - name: Clone chessfly reference repository (pinned)
+        shell: bash
+        run: |
+          git clone https://github.com/donti507/chessfly.git references/chessfly && git -C references/chessfly checkout c33db9f6fe3d672c89af2d3ddad84c3dc15b976e
+
       - name: Run full pytest suite under python -O
-        run: python -O -m pytest -v
+        env:
+          NEUROOS_EXPERIMENTAL: "1"
+        run: python -O -m pytest -m "not local_data" -v
 
   action-synthetic-demo:
     name: Reusable GitHub Action (SYNTHETIC_DEMO)
