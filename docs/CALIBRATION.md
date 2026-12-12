@@ -31,3 +31,41 @@ To separate neuron-pairing ambiguity from true wiring differences despite datase
 | `11-20` | 25 | 6 | 0.2400 | `[0.1150, 0.4343]` | `False` |
 | `21-40` | 22 | 12 | 0.5455 | `[0.3466, 0.7308]` | `False` |
 | `>40` | 218 | 188 | 0.8624 | `[0.8103, 0.9019]` | `False` |
+
+## 3. Strong (`>40` Synapses) Type Pairs Missing in `fafb` (30 / 218)
+
+Of the `218` cell-type pairs with summed weight `> 40` in `mcns`, `30` are absent between matched neurons in `fafb`. Pairs flagged `touches_unmatched_B = True` have at least one edge in `fafb` between a matched neuron and one of the `17` unmatched `fafb` neurons (`EPG`, `ER1`, `ER2`, `ER3a_a`, `ER3a_b`, `ER3p_a`, `PEG`) in the same cell-type family pair.
+
+| Pre Type (`mcns`) | Post Type (`mcns`) | `mcns` Weight | Touches Unmatched B Family |
+| --- | --- | ---: | --- |
+| `ER3a_d` | `ER3m` | 1110 | `True` |
+| `ER2_b` | `ER3w_a` | 1025 | `False` |
+| `ER3w_a` | `ER2_b` | 731 | `False` |
+| `ER2_d` | `ER3w_a` | 635 | `False` |
+| `ER3d_b` | `ER3p_b` | 630 | `False` |
+| `ER3m` | `ER3a_d` | 446 | `True` |
+| `ER3a_c` | `EPG` | 424 | `False` |
+| `ER3p_b` | `ER3d_b` | 407 | `False` |
+| `ER3w_a` | `ER2_d` | 402 | `False` |
+| `ER2_b` | `ER3w_c` | 351 | `False` |
+| `ER3w_a` | `ER4m` | 245 | `False` |
+| `ER3w_a` | `ER2_a` | 207 | `False` |
+| `EPG` | `ER3w_a` | 164 | `False` |
+| `ER3a_c` | `ER3a_d` | 143 | `True` |
+| `ER5` | `ER3a_d` | 126 | `False` |
+| `ER5` | `ER3a_b` | 100 | `False` |
+| `ER3w_a` | `ER3d_a` | 96 | `False` |
+| `ER2_b` | `ER3w_b` | 94 | `False` |
+| `ER5` | `ER4d` | 88 | `False` |
+| `ER3w_c` | `ER2_b` | 79 | `False` |
+| `ER4m` | `ER4d` | 78 | `False` |
+| `ER3a_a` | `ER5` | 77 | `False` |
+| `ER3a_d` | `ER5` | 71 | `False` |
+| `PEN_b/PEN2` | `ER3w_a` | 67 | `False` |
+| `ER2_b` | `ER3d_e` | 59 | `False` |
+| `ER5` | `ER3a_a` | 56 | `False` |
+| `ER2_b` | `ER3d_a` | 52 | `False` |
+| `ER1_a` | `ER3a_c` | 49 | `False` |
+| `ER2_d` | `ER3d_a` | 47 | `False` |
+| `ER3a_c` | `ER1_a` | 42 | `False` |
+

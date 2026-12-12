@@ -1,0 +1,201 @@
+"""Fast CI tests for scripts/l4_shiu_robustness.py and empirical curve outside-bin keeping."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from neuroos.core.circuit import CircuitData
+from neuroos.perturb import weight_dependent_dropout
+
+
+def test_empirical_dropout_keeps_edges_outside_bins() -> None:
+    # 20 edges of weight=2.0 (in 1-2 bin where survival_fraction is None) + 20 edges of weight=8.0
+    ids = [f"n{i}" for i in range(21)]
+    rows = [{"pre": ids[i], "post": ids[i + 1], "weight": 2.0} for i in range(20)] + [
+        {"pre": ids[i + 1], "post": ids[i], "weight": 8.0} for i in range(20)
+    ]
+    c = CircuitData(
+        edges=pd.DataFrame(rows),
+        neurons=pd.DataFrame({"id": ids, "type": ["T"] * 21, "instance": ids}),
+        name="outside_test",
+    )
+    curve = {
+        "circuit_a": "a",
+        "circuit_b": "b",
+        "overall_survival": 0.1,
+        "bins": [
+            {"w_min": 1.0, "w_max": 2.0, "survival_fraction": None},
+            {"w_min": 3.0, "w_max": 10.0, "survival_fraction": 0.5},
+        ],
+    }
+    pert, prov = weight_dependent_dropout(c, seed=0, preset="empirical", curve=curve)
+    assert prov.parameters["edges_outside_curve_bins"] == 20
+    # All 20 edges of weight=2.0 must be kept, never dropped
+    assert int((pert.edges["weight"] == 2.0).sum()) == 20
+
+
+def test_l4_shiu_robustness_dry_run_and_paired_baselines(tmp_path: Path) -> None:
+    repo_root = Path(__file__).resolve().parents[1]
+    script = repo_root / "scripts" / "l4_shiu_robustness.py"
+    out_dir = tmp_path / "l4_out"
+
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(repo_root / "src")
+    proc = subprocess.run(
+        [sys.executable, "-O", str(script), "--dry-run", "--out", str(out_dir)],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=True,
+    )
+    assert "Single-trial time:" in proc.stdout
+    assert "Estimated total runtime" in proc.stdout
+
+    rep_json = out_dir / "report.json"
+    rep_html = out_dir / "report.html"
+    assert rep_json.exists()
+    assert rep_html.exists()
+    html_text = rep_html.read_text(encoding="utf-8")
+    assert "mixes biological variability and reconstruction error" in html_text
+
+    rep = json.loads(rep_json.read_text(encoding="utf-8"))
+    assert rep["status"] == "EXPERIMENTAL"
+    assert rep["dry_run"] is True
+    assert rep["margin_hz"] == 2.2
+    assert rep["r_poi_hz"] == 200.0
+    assert rep["stim_ids_used_count"] == 16
+    assert rep["stim_ids_dropped_count"] == 5
+    assert len(rep["stim_ids_used"]) == 16
+    assert len(rep["stim_ids_dropped"]) == 5
+    assert "v630 IDs renumbered in v783" in rep["stim_note"]
+    assert "v630 IDs renumbered in v783" in html_text
+
+    expected_conditions = {
+        "cross_individual_dropout",
+        "transmitter_sign_flip",
+        "asymmetric_input_loss",
+        "combined",
+    }
+    assert set(rep["conditions"].keys()) == expected_conditions
+    for cond in expected_conditions:
+        c = rep["conditions"][cond]
+        assert c["status"] == "EXPERIMENTAL"
+        assert len(c["mn9_rates_hz"]) == 1
+        assert len(c["mn9_baseline_rates_hz"]) == 1
+        assert c["mn9_diffs_hz"][0] == pytest.approx(
+            c["mn9_rates_hz"][0] - c["mn9_baseline_rates_hz"][0]
+        )
+        assert len(c["top50_mean_abs_diff_hz"]) == 1
+        assert len(c["spearman_vs_baseline"]) == 1
+        assert sum(c["top50_verdict_counts"].values()) == len(c["top50_ids"])
+        assert c["verdict"]["verdict"] in {"ROBUST", "FRAGILE", "INCONCLUSIVE"}
+        assert c["verdict"]["status"] == "EXPERIMENTAL"
+
+    assert rep["conditions"]["cross_individual_dropout"]["edges_outside_curve_bins"] > 0
+
+
+def test_filter_stim_ids_missing_subset_and_missing_mn9(tmp_path: Path) -> None:
+    from neuroos.adapters.lif_shiu import filter_stim_ids_for_completeness
+
+    mn9 = 720575940660219265
+    all_stim = [720575940600000000 + i for i in range(21)]
+
+    # 16 of 21 present + MN9 -> filtered to 16, 5 dropped
+    comp_16 = tmp_path / "comp_16.csv"
+    pd.DataFrame({"flywire_id": [mn9] + all_stim[:16]}).to_csv(comp_16, index=False)
+    kept, dropped = filter_stim_ids_for_completeness(
+        comp_16, all_stim, min_stim_ids=10, required_ids=(mn9,)
+    )
+    assert len(kept) == 16
+    assert len(dropped) == 5
+    assert dropped == all_stim[16:]
+
+    # Fewer than 10 stim IDs remain -> ValueError
+    comp_9 = tmp_path / "comp_9.csv"
+    pd.DataFrame({"flywire_id": [mn9] + all_stim[:9]}).to_csv(comp_9, index=False)
+    with pytest.raises(ValueError, match="Only 9 stim_ids remain"):
+        filter_stim_ids_for_completeness(comp_9, all_stim, min_stim_ids=10, required_ids=(mn9,))
+
+    # Missing MN9 -> ValueError
+    comp_no_mn9 = tmp_path / "comp_no_mn9.csv"
+    pd.DataFrame({"flywire_id": all_stim[:16]}).to_csv(comp_no_mn9, index=False)
+    with pytest.raises(ValueError, match=str(mn9)):
+        filter_stim_ids_for_completeness(
+            comp_no_mn9, all_stim, min_stim_ids=10, required_ids=(mn9,)
+        )
+
+
+def test_simulate_shiu_lif_stub_exact_signature_and_parallel(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify simulate_shiu_lif calls Shiu's exact run_exp(params=...) signature & averages trials."""
+    from neuroos.adapters.lif_shiu import ShiuCircuitSpec, simulate_shiu_lif
+
+    # Stub brian2 on PYTHONPATH (for subprocess) and sys.modules (for _ensure_brian2)
+    stub_pkg = tmp_path / "stub_site"
+    b2_dir = stub_pkg / "brian2"
+    b2_dir.mkdir(parents=True)
+    (b2_dir / "__init__.py").write_text(
+        "class _Target:\n"
+        "    target = 'numpy'\n"
+        "class _Prefs:\n"
+        "    codegen = _Target()\n"
+        "prefs = _Prefs()\n"
+        "ms = 1.0\n"
+        "Hz = 1.0\n"
+        "def seed(x): pass\n",
+        encoding="utf-8",
+    )
+
+    shiu_dir = tmp_path / "shiu_stub"
+    code_dir = shiu_dir / "code" / "paper-phil-drosophila"
+    code_dir.mkdir(parents=True)
+    (code_dir / "model.py").write_text(
+        "from pathlib import Path\n"
+        "import pandas as pd\n"
+        "default_params = {'n_run': 30, 't_run': 1000.0, 'r_poi': 150.0}\n"
+        "def run_exp(exp_name, neu_exc, path_res, path_comp, path_con,\n"
+        "            params=default_params, neu_slnc=[], neu_exc2=[],\n"
+        "            n_proc=-1, force_overwrite=False):\n"
+        "    if params['n_run'] != 1 or n_proc != 1 or force_overwrite is not True:\n"
+        "        raise AssertionError('Unexpected run_exp args')\n"
+        "    if float(params['t_run']) != 500.0 or float(params['r_poi']) != 200.0:\n"
+        "        raise AssertionError('Unexpected t_run or r_poi in params')\n"
+        "    out = Path(path_res) / f'{exp_name}.parquet'\n"
+        "    pd.DataFrame({'flywire_id': ['101', '101', '102'], 't': [0.1, 0.2, 0.3]}).to_parquet(out)\n",
+        encoding="utf-8",
+    )
+
+    comp_csv = tmp_path / "comp.csv"
+    conn_pq = tmp_path / "conn.parquet"
+    pd.DataFrame({"flywire_id": ["101", "102", "103"]}).to_csv(comp_csv, index=False)
+    pd.DataFrame({"pre": ["101"], "post": ["102"], "weight": [5.0]}).to_parquet(conn_pq, index=False)
+
+    monkeypatch.syspath_prepend(str(stub_pkg))
+    prev_pp = os.environ.get("PYTHONPATH", "")
+    monkeypatch.setenv("PYTHONPATH", f"{stub_pkg}{os.pathsep}{prev_pp}" if prev_pp else str(stub_pkg))
+
+    spec = ShiuCircuitSpec(comp_csv, conn_pq, name="stub_v783")
+    rates = simulate_shiu_lif(
+        spec,
+        seed=0,
+        stim_ids=[101],
+        r_poi=200.0,
+        t_run=500.0,
+        n_run=3,
+        n_proc=2,
+        shiu_dir=shiu_dir,
+        min_stim_ids=1,
+    )
+    # 2 spikes in 0.5s = 4.0 Hz; 1 spike in 0.5s = 2.0 Hz; 0 spikes = 0.0 Hz
+    assert rates["101"] == pytest.approx(4.0)
+    assert rates["102"] == pytest.approx(2.0)
+    assert rates["103"] == pytest.approx(0.0)
+
