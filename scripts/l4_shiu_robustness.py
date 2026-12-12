@@ -66,50 +66,106 @@ CURVE_MIX_NOTE = (
 )
 
 
-def _shiu_conn_to_circuit(comp_csv: Path, conn_parquet: Path, name: str = "v783") -> tuple[CircuitData, pd.DataFrame, str, str, str]:
+def _shiu_conn_to_circuit(
+    comp_csv: Path,
+    conn_parquet: Path,
+    name: str = "v783",
+    nt_csv: Path | None = None,
+) -> tuple[CircuitData, list[str], str]:
+    import pyarrow.parquet as pq
+
     comp_df = pd.read_csv(comp_csv)
     id_col = "flywire_id" if "flywire_id" in comp_df.columns else comp_df.columns[0]
-    ids = comp_df[id_col].astype(str).tolist()
+    comp_ids = comp_df[id_col].astype(str).tolist()
     nt_col = "nt_type" if "nt_type" in comp_df.columns else None
     type_col = "cell_type" if "cell_type" in comp_df.columns else ("type" if "type" in comp_df.columns else None)
 
     neurons = pd.DataFrame(
         {
-            "id": ids,
-            "type": comp_df[type_col].fillna("").astype(str).tolist() if type_col else [""] * len(ids),
-            "instance": ids,
+            "id": comp_ids,
+            "type": comp_df[type_col].fillna("").astype(str).tolist() if type_col else [""] * len(comp_ids),
+            "instance": comp_ids,
         }
     )
 
-    conn_df = pd.read_parquet(conn_parquet)
-    pre_col = "Presynaptic_Index" if "Presynaptic_Index" in conn_df.columns else ("pre" if "pre" in conn_df.columns else conn_df.columns[0])
-    post_col = "Postsynaptic_Index" if "Postsynaptic_Index" in conn_df.columns else ("post" if "post" in conn_df.columns else conn_df.columns[1])
-    w_col = "Excitatory x Connectivity" if "Excitatory x Connectivity" in conn_df.columns else ("weight" if "weight" in conn_df.columns else conn_df.columns[2])
+    schema_cols = pq.read_schema(conn_parquet).names
+    pre_id_col = "Presynaptic_ID" if "Presynaptic_ID" in schema_cols else ("pre" if "pre" in schema_cols else schema_cols[0])
+    post_id_col = "Postsynaptic_ID" if "Postsynaptic_ID" in schema_cols else ("post" if "post" in schema_cols else schema_cols[1])
+    w_col = "Excitatory x Connectivity" if "Excitatory x Connectivity" in schema_cols else ("weight" if "weight" in schema_cols else schema_cols[2])
 
+    conn_df = pd.read_parquet(conn_parquet, columns=[pre_id_col, post_id_col, w_col])
     raw_w = pd.to_numeric(conn_df[w_col], errors="raise").to_numpy(dtype=np.float64)
     signs = np.where(raw_w < 0.0, -1.0, 1.0)
     edges = pd.DataFrame(
         {
-            "pre": conn_df[pre_col].astype(str),
-            "post": conn_df[post_col].astype(str),
+            "pre": conn_df[pre_id_col].astype(str),
+            "post": conn_df[post_id_col].astype(str),
             "weight": np.abs(raw_w),
             "sign": signs,
         }
     )
-    if nt_col is not None:
-        nt_map = dict(zip(ids, comp_df[nt_col].fillna("").astype(str)))
+    del conn_df, raw_w
+
+    if nt_csv is not None:
+        nt_df = pd.read_csv(nt_csv)
+        if "root_id" not in nt_df.columns or "top_nt" not in nt_df.columns:
+            raise KeyError(f"NT CSV {nt_csv} must contain 'root_id' and 'top_nt' columns")
+        nt_map = pd.Series(
+            nt_df["top_nt"].fillna("").astype(str).to_numpy(),
+            index=nt_df["root_id"].astype(str),
+        )
+        nt_map = nt_map[~nt_map.index.duplicated(keep="first")]
         edges["neurotransmitter"] = edges["pre"].map(nt_map).fillna("")
-    return CircuitData(edges=edges, neurons=neurons, name=name), conn_df, pre_col, post_col, w_col
+        nt_labels_note = f"provided ({Path(nt_csv).name})"
+    elif nt_col is not None:
+        nt_map = pd.Series(
+            comp_df[nt_col].fillna("").astype(str).to_numpy(),
+            index=comp_ids,
+        )
+        nt_map = nt_map[~nt_map.index.duplicated(keep="first")]
+        edges["neurotransmitter"] = edges["pre"].map(nt_map).fillna("")
+        nt_labels_note = f"from completeness ({nt_col})"
+    else:
+        nt_labels_note = "none, uniform flip rate used"
+
+    return CircuitData(edges=edges, neurons=neurons, name=name), comp_ids, nt_labels_note
 
 
-def _circuit_to_shiu_parquet(circuit: CircuitData, out_parquet: Path, pre_col: str, post_col: str, w_col: str) -> None:
-    signs = circuit.edges["sign"].to_numpy(dtype=np.float64) if "sign" in circuit.edges.columns else np.ones(len(circuit.edges))
+def _circuit_to_shiu_parquet(
+    circuit: CircuitData,
+    out_parquet: Path,
+    comp_ids: Sequence[str],
+) -> None:
+    comp_index = pd.Index([str(x) for x in comp_ids])
+    if not comp_index.is_unique:
+        raise ValueError("Completeness CSV contains duplicate neuron IDs")
+
+    pre_idx = comp_index.get_indexer(circuit.edges["pre"].astype(str).to_numpy()).astype(np.int64, copy=False)
+    if (pre_idx < 0).any():
+        bad = circuit.edges.loc[pre_idx < 0, "pre"].iloc[0]
+        raise ValueError(f"Presynaptic ID {bad!r} not found in completeness CSV")
+
+    post_idx = comp_index.get_indexer(circuit.edges["post"].astype(str).to_numpy()).astype(np.int64, copy=False)
+    if (post_idx < 0).any():
+        bad = circuit.edges.loc[post_idx < 0, "post"].iloc[0]
+        raise ValueError(f"Postsynaptic ID {bad!r} not found in completeness CSV")
+
+    signs = (
+        circuit.edges["sign"].to_numpy(dtype=np.float64)
+        if "sign" in circuit.edges.columns
+        else np.ones(len(circuit.edges), dtype=np.float64)
+    )
     signed_w = circuit.edges["weight"].to_numpy(dtype=np.float64) * signs
+    if len(signed_w) == 0 or np.all(np.isfinite(signed_w) & (signed_w == np.trunc(signed_w))):
+        w_out: np.ndarray = signed_w.astype(np.int64)
+    else:
+        w_out = signed_w.astype(np.float64)
+
     df = pd.DataFrame(
         {
-            pre_col: circuit.edges["pre"].astype(str),
-            post_col: circuit.edges["post"].astype(str),
-            w_col: signed_w,
+            "Presynaptic_Index": pre_idx,
+            "Postsynaptic_Index": post_idx,
+            "Excitatory x Connectivity": w_out,
         }
     )
     df.to_parquet(out_parquet, index=False)
@@ -191,6 +247,7 @@ def run_l4_robustness(
     comp_csv: Path | None = None,
     conn_parquet: Path | None = None,
     curve_json: Path | None = None,
+    nt_csv: Path | None = None,
     out_dir: Path,
     seeds: Sequence[int] = tuple(range(10)),
     n_trials: int = 30,
@@ -224,14 +281,17 @@ def run_l4_robustness(
             f"so comparison is internally consistent; absolute MN9 rate not comparable to the {len(SUGAR_GRN_IDS)}-GRN paper value"
         )
 
-        base_circuit, _, pre_col, post_col, w_col = _shiu_conn_to_circuit(comp_csv, conn_parquet)
+        base_circuit, comp_ids, nt_labels_note = _shiu_conn_to_circuit(
+            comp_csv, conn_parquet, nt_csv=nt_csv
+        )
+        edges_weight_lt_5 = int((base_circuit.edges["weight"].to_numpy(dtype=np.float64) < 5.0).sum())
         all_ids = base_circuit.neurons["id"].astype(str).tolist()
 
         def eval_circuit(c: CircuitData, seed: int, tag: str, trials_override: int | None = None) -> dict[str, float]:
             if dry_run:
                 return _dry_run_simulate(c, seed)
             pq_path = tmp_path / f"{tag}_s{seed}.parquet"
-            _circuit_to_shiu_parquet(c, pq_path, pre_col, post_col, w_col)
+            _circuit_to_shiu_parquet(c, pq_path, comp_ids)
             spec = ShiuCircuitSpec(comp_csv, pq_path, name=tag)  # type: ignore[arg-type]
             return simulate_shiu_lif(
                 spec,
@@ -350,6 +410,8 @@ def run_l4_robustness(
         "stim_ids_dropped": dropped_stim_ids,
         "stim_ids_dropped_count": len(dropped_stim_ids),
         "stim_note": stim_note,
+        "nt_labels": nt_labels_note,
+        "edges_weight_lt_5": edges_weight_lt_5,
         "status": "EXPERIMENTAL",
         "disclaimer": DISCLAIMER,
         "conditions": results,
@@ -380,6 +442,8 @@ def run_l4_robustness(
         f"<p><em>{html.escape(DISCLAIMER)}</em> | Margin: {margin_hz} Hz (technical_p95 v630 vs v783)</p>"
         f"<p><strong>Stimulus IDs:</strong> used {len(kept_stim_ids)}, dropped {len(dropped_stim_ids)} "
         f"({html.escape(', '.join(str(x) for x in dropped_stim_ids))}). {html.escape(stim_note)}</p>"
+        f"<p><strong>NT labels:</strong> {html.escape(nt_labels_note)} | "
+        f"<strong>Edges with weight &lt; 5 (outside curve bins, kept):</strong> {edges_weight_lt_5}</p>"
         f"<p><strong>Note:</strong> {html.escape(CURVE_MIX_NOTE)}</p>"
         "<table><tr><th>Condition</th><th>MN9 Verdict</th><th>MN9 Baseline (Hz)</th><th>MN9 Perturbed (Hz)</th>"
         "<th>Top-50 Mean |Diff| (Hz)</th><th>Top-50 Verdicts</th><th>Status</th></tr>"
@@ -394,6 +458,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--comp", type=Path, default=None, help="v783 completeness CSV")
     parser.add_argument("--conn", type=Path, default=None, help="v783 connectivity parquet")
     parser.add_argument("--curve-json", type=Path, default=None, help="Empirical survival curve JSON")
+    parser.add_argument("--nt-csv", type=Path, default=None, help="Optional NT annotations CSV (root_id, top_nt)")
     parser.add_argument("--seeds", type=int, default=10, help="Number of seeds per condition (default: 10)")
     parser.add_argument("--trials", type=int, default=30, help="Trials per seed (default: 30)")
     parser.add_argument("--r-poi", type=float, default=200.0, help="Poisson rate in Hz (default: 200)")
@@ -409,6 +474,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         comp_csv=args.comp,
         conn_parquet=args.conn,
         curve_json=args.curve_json,
+        nt_csv=args.nt_csv,
         out_dir=args.out,
         seeds=list(range(args.seeds)),
         n_trials=args.trials,

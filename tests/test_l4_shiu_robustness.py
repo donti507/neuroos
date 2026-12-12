@@ -76,6 +76,8 @@ def test_l4_shiu_robustness_dry_run_and_paired_baselines(tmp_path: Path) -> None
     assert len(rep["stim_ids_dropped"]) == 5
     assert "v630 IDs renumbered in v783" in rep["stim_note"]
     assert "v630 IDs renumbered in v783" in html_text
+    assert rep["nt_labels"] == "none, uniform flip rate used"
+    assert rep["edges_weight_lt_5"] > 0
 
     expected_conditions = {
         "cross_individual_dropout",
@@ -198,4 +200,69 @@ def test_simulate_shiu_lif_stub_exact_signature_and_parallel(
     assert rates["101"] == pytest.approx(4.0)
     assert rates["102"] == pytest.approx(2.0)
     assert rates["103"] == pytest.approx(0.0)
+
+
+def test_shiu_schema_roundtrip_int64_and_nt_csv(tmp_path: Path) -> None:
+    import numpy as np
+
+    repo_root = Path(__file__).resolve().parents[1]
+    scripts_dir = str(repo_root / "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import l4_shiu_robustness as l4
+
+    # Stub completeness CSV (row 0, 1, 2)
+    comp_csv = tmp_path / "Completeness_783.csv"
+    ids = [720575940660219265, 720575940624963786, 720575940630233916]
+    pd.DataFrame({"flywire_id": ids}).to_csv(comp_csv, index=False)
+
+    # Stub Connectivity_783.parquet with Shiu's exact schema (all int64)
+    conn_pq = tmp_path / "Connectivity_783.parquet"
+    orig_df = pd.DataFrame(
+        {
+            "Presynaptic_ID": np.array([ids[1], ids[2], ids[0]], dtype=np.int64),
+            "Postsynaptic_ID": np.array([ids[0], ids[0], ids[1]], dtype=np.int64),
+            "Presynaptic_Index": np.array([1, 2, 0], dtype=np.int64),
+            "Postsynaptic_Index": np.array([0, 0, 1], dtype=np.int64),
+            "Connectivity": np.array([12, 4, 7], dtype=np.int64),
+            "Excitatory": np.array([1, -1, 1], dtype=np.int64),
+            "Excitatory x Connectivity": np.array([12, -4, 7], dtype=np.int64),
+        }
+    )
+    orig_df.to_parquet(conn_pq, index=False)
+
+    # 1. Without nt_csv: no neurotransmitter column, uniform flip rate note
+    circuit, comp_ids, nt_note = l4._shiu_conn_to_circuit(comp_csv, conn_pq)
+    assert nt_note == "none, uniform flip rate used"
+    assert "neurotransmitter" not in circuit.edges.columns
+    assert circuit.edges["pre"].tolist() == [str(ids[1]), str(ids[2]), str(ids[0])]
+    assert circuit.edges["post"].tolist() == [str(ids[0]), str(ids[0]), str(ids[1])]
+
+    # Roundtrip unperturbed circuit -> identical Index columns and weights, int64 dtypes
+    rt_pq = tmp_path / "roundtrip.parquet"
+    l4._circuit_to_shiu_parquet(circuit, rt_pq, comp_ids)
+    rt_df = pd.read_parquet(rt_pq)
+    assert rt_df["Presynaptic_Index"].dtype == np.int64
+    assert rt_df["Postsynaptic_Index"].dtype == np.int64
+    assert rt_df["Excitatory x Connectivity"].dtype == np.int64
+    assert rt_df["Presynaptic_Index"].tolist() == orig_df["Presynaptic_Index"].tolist()
+    assert rt_df["Postsynaptic_Index"].tolist() == orig_df["Postsynaptic_Index"].tolist()
+    assert rt_df["Excitatory x Connectivity"].tolist() == orig_df["Excitatory x Connectivity"].tolist()
+
+    # 2. Missing ID -> ValueError (assert-free)
+    bad_edges = circuit.edges.copy()
+    bad_edges.loc[0, "pre"] = "999999999999999999"
+    bad_circuit = CircuitData(edges=bad_edges, neurons=circuit.neurons, name="bad")
+    with pytest.raises(ValueError, match="not found in completeness CSV"):
+        l4._circuit_to_shiu_parquet(bad_circuit, tmp_path / "bad.parquet", comp_ids)
+
+    # 3. With --nt-csv -> neurotransmitter populated
+    nt_csv = tmp_path / "nt.csv"
+    pd.DataFrame(
+        {"root_id": [ids[1], ids[2]], "top_nt": ["ACH", "GABA"]}
+    ).to_csv(nt_csv, index=False)
+    circuit_nt, _, nt_note_2 = l4._shiu_conn_to_circuit(comp_csv, conn_pq, nt_csv=nt_csv)
+    assert "nt.csv" in nt_note_2
+    assert circuit_nt.edges["neurotransmitter"].tolist() == ["ACH", "GABA", ""]
+
 
