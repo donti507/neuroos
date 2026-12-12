@@ -2,15 +2,17 @@
 
 > **Status:** `EXPERIMENTAL` — *In-silico result; not biological evidence.*
 
-Generated from `empirical_survival_curve(mcns_circuit, fafb_circuit, mapping=...)` on the Drosophila compass circuit (`thresholds: A >= 5.0, B >= 5.0`, `effective_threshold = 5.0`). Bins with `w_min <= 2 * effective_threshold` (`<= 10` synapses) are flagged as **threshold-affected**.
+Generated from `empirical_survival_curve(mcns_circuit, fafb_circuit, mapping=...)` on the Drosophila compass circuit (`empirical_survival_curve` counts an edge as present in `B` if it has `>= 1` synapse, subject to `B`'s archive threshold). Bins with `w_min <= 2 * effective_threshold` are flagged as **threshold-affected**.
 
 To separate neuron-pairing ambiguity from true wiring differences despite dataset naming differences (`mcns` has `32` subtypes vs `fafb` `19` coarser types), cell-type labels from `mcns` are transferred onto `fafb` through the neuron mapping. The `17` unmatched `fafb` neurons (`1,053` incident edges) are placed in the separate `"unmatched"` bucket.
 
-**Interpretation (`EXPERIMENTAL`):** Neuron-level survival is `49.0%` (`13,347 / 27,246`) vs `70.2%` (`212 / 302`) at the cell-type-pair level (`transferred_via_mapping`, `thresholds A >= 5, B >= 5`); note that `mcns` vs `fafb` also includes male vs female differences in addition to reconstruction differences.
+**Interpretation (`EXPERIMENTAL`):**
+- **Thresholded (`mcns A >= 5` → `fafb B >= 5`, labeled `cross_individual_upper_bound`):** Neuron-level survival is `49.0%` (`13,347 / 27,246`) vs `70.2%` (`212 / 302`) at the cell-type-pair level. Because `fafb` drops edges with `1–4` synapses, this represents an upper bound on cross-individual edge loss.
+- **Unfiltered FlyWire compass (`mcns A >= 5` → `fafb_unfiltered B >= 3`, lowest threshold in archive):** Neuron-level survival is `62.3%` (`16,976 / 27,246`) vs `81.1%` (`245 / 302`) at the cell-type-pair level (`transferred_via_mapping`). Note that `mcns` vs `fafb` also includes male vs female differences in addition to reconstruction differences.
 
-## 1. Neuron-Level Edge Survival (`mcns` → `fafb`)
+## 1. Neuron-Level Edge Survival (`mcns` → `fafb`, `A >= 5, B >= 5` [`cross_individual_upper_bound`])
 
-"Present in B" means present in `fafb` at any available weight (`> 0`, subject to `fafb` threshold `>= 5`).
+"Present in B" means present in `fafb` at `>= 1` synapse (subject to `fafb` archive threshold `>= 5`).
 
 | Synapse Bin | `n_edges_a` | `n_present_b` | Survival | 95% Wilson CI | Threshold-Affected (`<= 2x`) |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -21,7 +23,22 @@ To separate neuron-pairing ambiguity from true wiring differences despite datase
 | `21-40` | 5426 | 3662 | 0.6749 | `[0.6623, 0.6872]` | `False` |
 | `>40` | 3094 | 2450 | 0.7919 | `[0.7772, 0.8058]` | `False` |
 
+## 1b. Neuron-Level Edge Survival (`mcns` → `fafb_unfiltered`, `A >= 5, B >= 3` [archive minimum])
+
+"Present in B" means present in `fafb_unfiltered` at `>= 1` synapse (subject to `fafb_unfiltered` archive threshold `>= 3`).
+
+| Synapse Bin | `n_edges_a` | `n_present_b` | Survival | 95% Wilson CI | Threshold-Affected (`<= 2x`) |
+| --- | ---: | ---: | ---: | --- | --- |
+| `1-2` | 0 | 0 | n/a | n/a | `True` |
+| `3-5` | 2246 | 808 | 0.3598 | `[0.3402, 0.3798]` | `True` |
+| `6-10` | 8113 | 4055 | 0.4998 | `[0.4889, 0.5107]` | `True` |
+| `11-20` | 8367 | 5473 | 0.6541 | `[0.6439, 0.6642]` | `False` |
+| `21-40` | 5426 | 4082 | 0.7523 | `[0.7406, 0.7636]` | `False` |
+| `>40` | 3094 | 2558 | 0.8268 | `[0.8130, 0.8397]` | `False` |
+
 ## 2. Cell-Type-Pair-Level Survival (`(pre_type, post_type)` via Label Transfer)
+
+### 2a. `mcns` (`A >= 5`) → `fafb` (`B >= 5`, `cross_individual_upper_bound`)
 
 | Synapse Bin | `n_pairs_a` | `n_present_b` | Survival | 95% Wilson CI | Threshold-Affected (`<= 2x`) |
 | --- | ---: | ---: | ---: | --- | --- |
@@ -31,6 +48,17 @@ To separate neuron-pairing ambiguity from true wiring differences despite datase
 | `11-20` | 25 | 6 | 0.2400 | `[0.1150, 0.4343]` | `False` |
 | `21-40` | 22 | 12 | 0.5455 | `[0.3466, 0.7308]` | `False` |
 | `>40` | 218 | 188 | 0.8624 | `[0.8103, 0.9019]` | `False` |
+
+### 2b. `mcns` (`A >= 5`) → `fafb_unfiltered` (`B >= 3`)
+
+| Synapse Bin | `n_pairs_a` | `n_present_b` | Survival | 95% Wilson CI | Threshold-Affected (`<= 2x`) |
+| --- | ---: | ---: | ---: | --- | --- |
+| `1-2` | 0 | 0 | n/a | n/a | `True` |
+| `3-5` | 19 | 5 | 0.2632 | `[0.1181, 0.4879]` | `True` |
+| `6-10` | 18 | 8 | 0.4444 | `[0.2456, 0.6628]` | `True` |
+| `11-20` | 25 | 16 | 0.6400 | `[0.4452, 0.7975]` | `False` |
+| `21-40` | 22 | 18 | 0.8182 | `[0.6148, 0.9269]` | `False` |
+| `>40` | 218 | 198 | 0.9083 | `[0.8625, 0.9398]` | `False` |
 
 ## 3. Strong (`>40` Synapses) Type Pairs Missing in `fafb` (30 / 218)
 

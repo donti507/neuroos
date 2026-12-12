@@ -78,17 +78,21 @@ def test_l4_shiu_robustness_dry_run_and_paired_baselines(tmp_path: Path) -> None
     assert "v630 IDs renumbered in v783" in html_text
     assert rep["nt_labels"] == "none, uniform flip rate used"
     assert rep["edges_weight_lt_5"] > 0
+    assert rep["spearman_and_top50_exclude_stim_ids"] is True
+    assert "<svg" in html_text
+    assert "Breaking-Point Sweep" in html_text
 
     expected_conditions = {
-        "cross_individual_dropout",
+        "cross_individual_upper_bound",
         "transmitter_sign_flip",
-        "asymmetric_input_loss",
         "combined",
     }
     assert set(rep["conditions"].keys()) == expected_conditions
+    stim_str_set = {str(x) for x in rep["stim_ids_used"]}
     for cond in expected_conditions:
         c = rep["conditions"][cond]
         assert c["status"] == "EXPERIMENTAL"
+        assert stim_str_set.isdisjoint(set(c["top50_ids"]))
         assert len(c["mn9_rates_hz"]) == 1
         assert len(c["mn9_baseline_rates_hz"]) == 1
         assert c["mn9_diffs_hz"][0] == pytest.approx(
@@ -100,7 +104,16 @@ def test_l4_shiu_robustness_dry_run_and_paired_baselines(tmp_path: Path) -> None
         assert c["verdict"]["verdict"] in {"ROBUST", "FRAGILE", "INCONCLUSIVE"}
         assert c["verdict"]["status"] == "EXPERIMENTAL"
 
-    assert rep["conditions"]["cross_individual_dropout"]["edges_outside_curve_bins"] > 0
+    assert rep["conditions"]["cross_individual_upper_bound"]["edges_outside_curve_bins"] > 0
+
+    sweep = rep["breaking_point_sweep"]
+    assert sweep["status"] == "EXPERIMENTAL"
+    assert sweep["keep_probs"] == [1.0, 0.95, 0.9, 0.8, 0.7, 0.5]
+    assert len(sweep["by_p"]) == 6
+    assert sweep["by_p"][0]["p"] == 1.0
+    assert sweep["by_p"][0]["mean_diff_hz"] == pytest.approx(0.0)
+    assert sweep["by_p"][0]["exceeds_margin"] is False
+    assert sweep["breaking_point_p"] in {0.95, 0.9, 0.8, 0.7, 0.5}
 
 
 def test_filter_stim_ids_missing_subset_and_missing_mn9(tmp_path: Path) -> None:
@@ -264,5 +277,32 @@ def test_shiu_schema_roundtrip_int64_and_nt_csv(tmp_path: Path) -> None:
     circuit_nt, _, nt_note_2 = l4._shiu_conn_to_circuit(comp_csv, conn_pq, nt_csv=nt_csv)
     assert "nt.csv" in nt_note_2
     assert circuit_nt.edges["neurotransmitter"].tolist() == ["ACH", "GABA", ""]
+
+
+def test_binomial_synapse_thinning_bounds() -> None:
+    import math
+
+    repo_root = Path(__file__).resolve().parents[1]
+    scripts_dir = str(repo_root / "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import l4_shiu_robustness as l4
+
+    ids = [f"n{i}" for i in range(51)]
+    c = CircuitData(
+        edges=pd.DataFrame(
+            [{"pre": ids[i], "post": ids[i + 1], "weight": 100.0, "sign": 1.0} for i in range(50)]
+        ),
+        neurons=pd.DataFrame({"id": ids, "type": ["T"] * 51, "instance": ids}),
+        name="thin_test",
+    )
+    assert l4._binomial_synapse_thinning(c, 1.0, seed=0).edges["weight"].sum() == 5000.0
+    assert len(l4._binomial_synapse_thinning(c, 0.0, seed=0).edges) == 0
+
+    thinned = l4._binomial_synapse_thinning(c, 0.7, seed=42)
+    total = float(thinned.edges["weight"].sum())
+    # 99.9% binomial interval around 5000 * 0.7 = 3500
+    sd = math.sqrt(5000.0 * 0.7 * 0.3)
+    assert abs(total - 3500.0) <= 3.3 * sd
 
 

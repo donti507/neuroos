@@ -936,7 +936,7 @@ def empirical_survival_curve(
     present_b = {
         (str(row.pre), str(row.post))
         for row in sub_b.itertuples(index=False)
-        if float(row.weight) > 0.0
+        if float(row.weight) >= 1.0
     }
 
     a_pairs = list(edges_a.keys())
@@ -1044,7 +1044,7 @@ def empirical_survival_curve(
         "threshold_a": thresh_a,
         "threshold_b": thresh_b,
         "effective_threshold": eff_thresh,
-        "present_definition": f"present in B at any available weight (> 0; subject to B threshold >= {thresh_b:g})",
+        "present_definition": f"present in B at >= 1 synapse (subject to B threshold >= {thresh_b:g})",
         "n_edges_a": n_all,
         "n_present_b": n_all_kept,
         "overall_survival": neuron_overall,
