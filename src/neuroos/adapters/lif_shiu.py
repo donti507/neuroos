@@ -103,11 +103,17 @@ for candidate in (shiu_dir / "code" / "paper-phil-drosophila", shiu_dir / "code"
         sys.path.insert(0, str(candidate))
 
 import brian2 as b2
+from brian2 import Hz, ms
 b2.prefs.codegen.target = "numpy"
 np.random.seed(int(cfg["seed"]))
 b2.seed(int(cfg["seed"]))
 
-from model import run_exp  # type: ignore[import-not-found]
+from model import default_params, run_exp  # type: ignore[import-not-found]
+
+params = dict(default_params)
+params["n_run"] = 1
+params["t_run"] = float(cfg["t_run"]) * ms
+params["r_poi"] = float(cfg["r_poi"]) * Hz
 
 out_dir = Path(cfg["trial_out_dir"])
 out_dir.mkdir(parents=True, exist_ok=True)
@@ -117,10 +123,9 @@ run_exp(
     path_res=str(out_dir) + "/",
     path_comp=str(cfg["completeness_csv"]),
     path_con=str(cfg["connectivity_parquet"]),
-    n_run=1,
-    t_run=float(cfg["t_run"]),
-    r_poi=float(cfg["r_poi"]),
-    n_proc=int(cfg["n_proc"]),
+    params=params,
+    n_proc=1,
+    force_overwrite=True,
 )
 
 parquet_files = sorted(out_dir.glob("*.parquet"))
@@ -128,8 +133,12 @@ if not parquet_files:
     raise FileNotFoundError(f"No parquet output produced by Shiu run_exp in {out_dir}")
 
 df = pd.read_parquet(parquet_files[0])
-comp_df = pd.read_csv(cfg["completeness_csv"], index_col=0)
-all_ids = [str(idx) for idx in comp_df.index.tolist()]
+comp_raw = pd.read_csv(cfg["completeness_csv"])
+if "flywire_id" in comp_raw.columns:
+    all_ids = comp_raw["flywire_id"].astype(str).tolist()
+else:
+    comp_idx = pd.read_csv(cfg["completeness_csv"], index_col=0)
+    all_ids = [str(idx) for idx in comp_idx.index.tolist()]
 rates = {nid: 0.0 for nid in all_ids}
 
 t_sec = float(cfg["t_run"]) / 1000.0
@@ -143,6 +152,14 @@ Path(cfg["result_json"]).write_text(json.dumps(rates), encoding="utf-8")
 """
 
 
+def _run_trial_subprocess(cfg_path: Path, res_path: Path) -> dict[str, float]:
+    subprocess.run(
+        [sys.executable, "-c", _SUBPROCESS_TRIAL_SCRIPT, str(cfg_path)],
+        check=True,
+    )
+    return json.loads(res_path.read_text(encoding="utf-8"))
+
+
 def simulate_shiu_lif(
     circuit: ShiuCircuitSpec,
     seed: int,
@@ -154,7 +171,9 @@ def simulate_shiu_lif(
     n_proc: int = 1,
     shiu_dir: str | Path | None = None,
 ) -> dict[str, float]:
-    """Run Shiu et al. (2024) Brian2 LIF trials in fresh subprocesses (avoids memory growth)."""
+    """Run Shiu et al. (2024) Brian2 LIF trials in parallel fresh subprocesses (avoids memory growth)."""
+    from concurrent.futures import ThreadPoolExecutor
+
     comp_path = Path(circuit.completeness_csv)
     conn_path = Path(circuit.connectivity_parquet)
     if not comp_path.exists():
@@ -176,6 +195,7 @@ def simulate_shiu_lif(
     acc: dict[str, list[float]] = {}
     with tempfile.TemporaryDirectory(prefix="neuroos_shiu_") as tmp:
         tmp_path = Path(tmp)
+        jobs: list[tuple[Path, Path]] = []
         for rep in range(n_run):
             trial_seed = int(seed) * 1000 + rep
             trial_out = tmp_path / f"trial_{rep}"
@@ -192,19 +212,21 @@ def simulate_shiu_lif(
                         "connectivity_parquet": str(conn_path),
                         "t_run": float(t_run),
                         "r_poi": float(r_poi),
-                        "n_proc": int(n_proc),
+                        "n_proc": 1,
                         "seed": trial_seed,
                         "result_json": str(res_path),
                     }
                 ),
                 encoding="utf-8",
             )
-            subprocess.run(
-                [sys.executable, "-c", _SUBPROCESS_TRIAL_SCRIPT, str(cfg_path)],
-                check=True,
-            )
-            rates = json.loads(res_path.read_text(encoding="utf-8"))
-            for nid, rate in rates.items():
-                acc.setdefault(str(nid), []).append(float(rate))
+            jobs.append((cfg_path, res_path))
+
+        max_workers = min(int(n_proc), len(jobs))
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            futures = [pool.submit(_run_trial_subprocess, cfg_p, res_p) for cfg_p, res_p in jobs]
+            for fut in futures:
+                rates = fut.result()
+                for nid, rate in rates.items():
+                    acc.setdefault(str(nid), []).append(float(rate))
 
     return {nid: float(np.mean(vals)) for nid, vals in acc.items()}

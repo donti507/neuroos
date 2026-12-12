@@ -93,3 +93,71 @@ def test_l4_shiu_robustness_dry_run_and_paired_baselines(tmp_path: Path) -> None
         assert c["verdict"]["status"] == "EXPERIMENTAL"
 
     assert rep["conditions"]["cross_individual_dropout"]["edges_outside_curve_bins"] > 0
+
+
+def test_simulate_shiu_lif_stub_exact_signature_and_parallel(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Verify simulate_shiu_lif calls Shiu's exact run_exp(params=...) signature & averages trials."""
+    from neuroos.adapters.lif_shiu import ShiuCircuitSpec, simulate_shiu_lif
+
+    # Stub brian2 on PYTHONPATH (for subprocess) and sys.modules (for _ensure_brian2)
+    stub_pkg = tmp_path / "stub_site"
+    b2_dir = stub_pkg / "brian2"
+    b2_dir.mkdir(parents=True)
+    (b2_dir / "__init__.py").write_text(
+        "class _Target:\n"
+        "    target = 'numpy'\n"
+        "class _Prefs:\n"
+        "    codegen = _Target()\n"
+        "prefs = _Prefs()\n"
+        "ms = 1.0\n"
+        "Hz = 1.0\n"
+        "def seed(x): pass\n",
+        encoding="utf-8",
+    )
+
+    shiu_dir = tmp_path / "shiu_stub"
+    code_dir = shiu_dir / "code" / "paper-phil-drosophila"
+    code_dir.mkdir(parents=True)
+    (code_dir / "model.py").write_text(
+        "from pathlib import Path\n"
+        "import pandas as pd\n"
+        "default_params = {'n_run': 30, 't_run': 1000.0, 'r_poi': 150.0}\n"
+        "def run_exp(exp_name, neu_exc, path_res, path_comp, path_con,\n"
+        "            params=default_params, neu_slnc=[], neu_exc2=[],\n"
+        "            n_proc=-1, force_overwrite=False):\n"
+        "    if params['n_run'] != 1 or n_proc != 1 or force_overwrite is not True:\n"
+        "        raise AssertionError('Unexpected run_exp args')\n"
+        "    if float(params['t_run']) != 500.0 or float(params['r_poi']) != 200.0:\n"
+        "        raise AssertionError('Unexpected t_run or r_poi in params')\n"
+        "    out = Path(path_res) / f'{exp_name}.parquet'\n"
+        "    pd.DataFrame({'flywire_id': ['101', '101', '102'], 't': [0.1, 0.2, 0.3]}).to_parquet(out)\n",
+        encoding="utf-8",
+    )
+
+    comp_csv = tmp_path / "comp.csv"
+    conn_pq = tmp_path / "conn.parquet"
+    pd.DataFrame({"flywire_id": ["101", "102", "103"]}).to_csv(comp_csv, index=False)
+    pd.DataFrame({"pre": ["101"], "post": ["102"], "weight": [5.0]}).to_parquet(conn_pq, index=False)
+
+    monkeypatch.syspath_prepend(str(stub_pkg))
+    prev_pp = os.environ.get("PYTHONPATH", "")
+    monkeypatch.setenv("PYTHONPATH", f"{stub_pkg}{os.pathsep}{prev_pp}" if prev_pp else str(stub_pkg))
+
+    spec = ShiuCircuitSpec(comp_csv, conn_pq, name="stub_v783")
+    rates = simulate_shiu_lif(
+        spec,
+        seed=0,
+        stim_ids=[101],
+        r_poi=200.0,
+        t_run=500.0,
+        n_run=3,
+        n_proc=2,
+        shiu_dir=shiu_dir,
+    )
+    # 2 spikes in 0.5s = 4.0 Hz; 1 spike in 0.5s = 2.0 Hz; 0 spikes = 0.0 Hz
+    assert rates["101"] == pytest.approx(4.0)
+    assert rates["102"] == pytest.approx(2.0)
+    assert rates["103"] == pytest.approx(0.0)
+
