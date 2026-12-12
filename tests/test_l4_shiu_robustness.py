@@ -70,6 +70,12 @@ def test_l4_shiu_robustness_dry_run_and_paired_baselines(tmp_path: Path) -> None
     assert rep["dry_run"] is True
     assert rep["margin_hz"] == 2.2
     assert rep["r_poi_hz"] == 200.0
+    assert rep["stim_ids_used_count"] == 16
+    assert rep["stim_ids_dropped_count"] == 5
+    assert len(rep["stim_ids_used"]) == 16
+    assert len(rep["stim_ids_dropped"]) == 5
+    assert "v630 IDs renumbered in v783" in rep["stim_note"]
+    assert "v630 IDs renumbered in v783" in html_text
 
     expected_conditions = {
         "cross_individual_dropout",
@@ -93,6 +99,37 @@ def test_l4_shiu_robustness_dry_run_and_paired_baselines(tmp_path: Path) -> None
         assert c["verdict"]["status"] == "EXPERIMENTAL"
 
     assert rep["conditions"]["cross_individual_dropout"]["edges_outside_curve_bins"] > 0
+
+
+def test_filter_stim_ids_missing_subset_and_missing_mn9(tmp_path: Path) -> None:
+    from neuroos.adapters.lif_shiu import filter_stim_ids_for_completeness
+
+    mn9 = 720575940660219265
+    all_stim = [720575940600000000 + i for i in range(21)]
+
+    # 16 of 21 present + MN9 -> filtered to 16, 5 dropped
+    comp_16 = tmp_path / "comp_16.csv"
+    pd.DataFrame({"flywire_id": [mn9] + all_stim[:16]}).to_csv(comp_16, index=False)
+    kept, dropped = filter_stim_ids_for_completeness(
+        comp_16, all_stim, min_stim_ids=10, required_ids=(mn9,)
+    )
+    assert len(kept) == 16
+    assert len(dropped) == 5
+    assert dropped == all_stim[16:]
+
+    # Fewer than 10 stim IDs remain -> ValueError
+    comp_9 = tmp_path / "comp_9.csv"
+    pd.DataFrame({"flywire_id": [mn9] + all_stim[:9]}).to_csv(comp_9, index=False)
+    with pytest.raises(ValueError, match="Only 9 stim_ids remain"):
+        filter_stim_ids_for_completeness(comp_9, all_stim, min_stim_ids=10, required_ids=(mn9,))
+
+    # Missing MN9 -> ValueError
+    comp_no_mn9 = tmp_path / "comp_no_mn9.csv"
+    pd.DataFrame({"flywire_id": all_stim[:16]}).to_csv(comp_no_mn9, index=False)
+    with pytest.raises(ValueError, match=str(mn9)):
+        filter_stim_ids_for_completeness(
+            comp_no_mn9, all_stim, min_stim_ids=10, required_ids=(mn9,)
+        )
 
 
 def test_simulate_shiu_lif_stub_exact_signature_and_parallel(
@@ -155,6 +192,7 @@ def test_simulate_shiu_lif_stub_exact_signature_and_parallel(
         n_run=3,
         n_proc=2,
         shiu_dir=shiu_dir,
+        min_stim_ids=1,
     )
     # 2 spikes in 0.5s = 4.0 Hz; 1 spike in 0.5s = 2.0 Hz; 0 spikes = 0.0 Hz
     assert rates["101"] == pytest.approx(4.0)

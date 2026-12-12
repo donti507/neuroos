@@ -14,7 +14,12 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
-from neuroos.adapters.lif_shiu import SHIU_PINNED_COMMIT, ShiuCircuitSpec, simulate_shiu_lif
+from neuroos.adapters.lif_shiu import (
+    SHIU_PINNED_COMMIT,
+    ShiuCircuitSpec,
+    filter_stim_ids_for_completeness,
+    simulate_shiu_lif,
+)
 from neuroos.core.circuit import CircuitData
 from neuroos.perturb import (
     DISCLAIMER,
@@ -148,14 +153,15 @@ def _dry_run_simulate(circuit: CircuitData, seed: int) -> dict[str, float]:
 
 
 def _make_dry_run_inputs(tmp_dir: Path) -> tuple[Path, Path, dict[str, Any]]:
-    ids = [MN9_ID] + [f"n{i}" for i in range(60)]
+    grn_ids = [str(x) for x in SUGAR_GRN_IDS[:16]]
+    ids = [MN9_ID] + grn_ids + [f"n{i}" for i in range(44)]
     rows = []
-    for i in range(1, 61):
+    for i in range(1, len(ids)):
         rows.append({"pre": ids[i], "post": MN9_ID, "weight": 8.0, "sign": 1.0, "neurotransmitter": "ACH"})
-        rows.append({"pre": ids[i], "post": ids[(i % 60) + 1], "weight": 6.0 if i % 5 else 2.0, "sign": -1.0 if i % 3 == 0 else 1.0, "neurotransmitter": "GABA" if i % 3 == 0 else "GLUT"})
+        rows.append({"pre": ids[i], "post": ids[(i % (len(ids) - 1)) + 1], "weight": 6.0 if i % 5 else 2.0, "sign": -1.0 if i % 3 == 0 else 1.0, "neurotransmitter": "GABA" if i % 3 == 0 else "GLUT"})
     comp_csv = tmp_dir / "dry_comp.csv"
     conn_pq = tmp_dir / "dry_conn.parquet"
-    pd.DataFrame({"flywire_id": ids, "cell_type": ["MN9"] + ["GRN"] * 20 + ["IN"] * 40}).to_csv(comp_csv, index=False)
+    pd.DataFrame({"flywire_id": ids, "cell_type": ["MN9"] + ["GRN"] * 16 + ["IN"] * 44}).to_csv(comp_csv, index=False)
     edf = pd.DataFrame(rows)
     edf[["pre", "post", "weight"]].to_parquet(conn_pq, index=False)
     curve = {
@@ -207,6 +213,17 @@ def run_l4_robustness(
                 raise ValueError("--comp, --conn, and --curve-json are required unless --dry-run is set")
             empirical_curve = json.loads(Path(curve_json).read_text(encoding="utf-8"))
 
+        kept_stim_ids, dropped_stim_ids = filter_stim_ids_for_completeness(
+            comp_csv,
+            SUGAR_GRN_IDS,
+            min_stim_ids=10,
+            required_ids=(int(MN9_ID),),
+        )
+        stim_note = (
+            f"v630 IDs renumbered in v783; baseline and perturbed runs use the same {len(kept_stim_ids)}, "
+            f"so comparison is internally consistent; absolute MN9 rate not comparable to the {len(SUGAR_GRN_IDS)}-GRN paper value"
+        )
+
         base_circuit, _, pre_col, post_col, w_col = _shiu_conn_to_circuit(comp_csv, conn_parquet)
         all_ids = base_circuit.neurons["id"].astype(str).tolist()
 
@@ -219,12 +236,14 @@ def run_l4_robustness(
             return simulate_shiu_lif(
                 spec,
                 seed,
-                stim_ids=SUGAR_GRN_IDS,
+                stim_ids=kept_stim_ids,
                 r_poi=r_poi,
                 t_run=t_run,
                 n_run=n_trials if trials_override is None else trials_override,
                 n_proc=n_proc,
                 shiu_dir=shiu_dir,
+                min_stim_ids=10,
+                required_ids=(int(MN9_ID),),
             )
 
         # Time 1 real trial first and extrapolate total runtime
@@ -326,6 +345,11 @@ def run_l4_robustness(
         "margin_hz": float(margin_hz),
         "margin_note": "technical_p95 from v630-vs-v783 comparison",
         "curve_mix_note": CURVE_MIX_NOTE,
+        "stim_ids_used": kept_stim_ids,
+        "stim_ids_used_count": len(kept_stim_ids),
+        "stim_ids_dropped": dropped_stim_ids,
+        "stim_ids_dropped_count": len(dropped_stim_ids),
+        "stim_note": stim_note,
         "status": "EXPERIMENTAL",
         "disclaimer": DISCLAIMER,
         "conditions": results,
@@ -354,6 +378,8 @@ def run_l4_robustness(
         "</head><body>"
         "<h1>L4 Shiu (2024) Sugar &rarr; MN9 Robustness Report [EXPERIMENTAL]</h1>"
         f"<p><em>{html.escape(DISCLAIMER)}</em> | Margin: {margin_hz} Hz (technical_p95 v630 vs v783)</p>"
+        f"<p><strong>Stimulus IDs:</strong> used {len(kept_stim_ids)}, dropped {len(dropped_stim_ids)} "
+        f"({html.escape(', '.join(str(x) for x in dropped_stim_ids))}). {html.escape(stim_note)}</p>"
         f"<p><strong>Note:</strong> {html.escape(CURVE_MIX_NOTE)}</p>"
         "<table><tr><th>Condition</th><th>MN9 Verdict</th><th>MN9 Baseline (Hz)</th><th>MN9 Perturbed (Hz)</th>"
         "<th>Top-50 Mean |Diff| (Hz)</th><th>Top-50 Verdicts</th><th>Status</th></tr>"

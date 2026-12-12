@@ -152,6 +152,66 @@ Path(cfg["result_json"]).write_text(json.dumps(rates), encoding="utf-8")
 """
 
 
+def _completeness_ids(completeness_csv: Path) -> set[int]:
+    if not completeness_csv.exists():
+        raise FileNotFoundError(f"Completeness CSV not found: {completeness_csv}")
+    comp_raw = pd.read_csv(completeness_csv)
+    if "flywire_id" in comp_raw.columns:
+        raw_vals = comp_raw["flywire_id"].tolist()
+    else:
+        comp_idx = pd.read_csv(completeness_csv, index_col=0)
+        raw_vals = comp_idx.index.tolist()
+    out: set[int] = set()
+    for v in raw_vals:
+        try:
+            out.add(int(v))
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+def filter_stim_ids_for_completeness(
+    completeness_csv: str | Path,
+    stim_ids: Sequence[int],
+    *,
+    min_stim_ids: int = 10,
+    required_ids: Sequence[int] | None = None,
+) -> tuple[list[int], list[int]]:
+    """Filter stim_ids to IDs present in completeness CSV, validating required IDs and min count."""
+    import logging
+
+    comp_path = Path(completeness_csv)
+    present = _completeness_ids(comp_path)
+
+    for req in required_ids or ():
+        if int(req) not in present:
+            raise ValueError(
+                f"Required neuron ID {int(req)} is not present in completeness CSV {comp_path}"
+            )
+
+    kept = [int(x) for x in stim_ids if int(x) in present]
+    dropped = [int(x) for x in stim_ids if int(x) not in present]
+
+    logging.getLogger(__name__).info(
+        "Shiu stim_ids filtered against %s: kept=%d, dropped=%d",
+        comp_path.name,
+        len(kept),
+        len(dropped),
+    )
+    if dropped:
+        print(
+            f"Filtered stim_ids against {comp_path.name}: kept {len(kept)}, dropped {len(dropped)} missing IDs.",
+            flush=True,
+        )
+
+    if len(kept) < min_stim_ids:
+        raise ValueError(
+            f"Only {len(kept)} stim_ids remain after filtering against {comp_path} "
+            f"(minimum required: {min_stim_ids}; dropped: {len(dropped)})"
+        )
+    return kept, dropped
+
+
 def _run_trial_subprocess(cfg_path: Path, res_path: Path) -> dict[str, float]:
     subprocess.run(
         [sys.executable, "-c", _SUBPROCESS_TRIAL_SCRIPT, str(cfg_path)],
@@ -170,6 +230,8 @@ def simulate_shiu_lif(
     n_run: int = 1,
     n_proc: int = 1,
     shiu_dir: str | Path | None = None,
+    min_stim_ids: int = 10,
+    required_ids: Sequence[int] | None = None,
 ) -> dict[str, float]:
     """Run Shiu et al. (2024) Brian2 LIF trials in parallel fresh subprocesses (avoids memory growth)."""
     from concurrent.futures import ThreadPoolExecutor
@@ -189,6 +251,13 @@ def simulate_shiu_lif(
     if n_run < 1 or n_proc < 1:
         raise ValueError("n_run and n_proc must be >= 1")
 
+    kept_stim_ids, _ = filter_stim_ids_for_completeness(
+        comp_path,
+        stim_ids,
+        min_stim_ids=min_stim_ids,
+        required_ids=required_ids,
+    )
+
     _ensure_brian2()
     repo_dir = resolve_shiu_dir(shiu_dir)
 
@@ -206,7 +275,7 @@ def simulate_shiu_lif(
                     {
                         "shiu_dir": str(repo_dir),
                         "exp_name": f"{circuit.name}_s{trial_seed}",
-                        "stim_ids": [int(x) for x in stim_ids],
+                        "stim_ids": kept_stim_ids,
                         "trial_out_dir": str(trial_out),
                         "completeness_csv": str(comp_path),
                         "connectivity_parquet": str(conn_path),
