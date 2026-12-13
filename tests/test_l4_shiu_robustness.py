@@ -80,7 +80,8 @@ def test_l4_shiu_robustness_dry_run_and_paired_baselines(tmp_path: Path) -> None
     assert rep["edges_weight_lt_5"] > 0
     assert rep["spearman_and_top50_exclude_stim_ids"] is True
     assert "<svg" in html_text
-    assert "Breaking-Point Sweep" in html_text
+    assert "Thinning Sweep: Plain vs Rescaled (1/p)" in html_text
+    assert "Sign-Flip Attribution" in html_text
 
     expected_conditions = {
         "cross_individual_upper_bound",
@@ -108,12 +109,29 @@ def test_l4_shiu_robustness_dry_run_and_paired_baselines(tmp_path: Path) -> None
 
     sweep = rep["breaking_point_sweep"]
     assert sweep["status"] == "EXPERIMENTAL"
+    assert sweep["rescaled"] is False
     assert sweep["keep_probs"] == [1.0, 0.95, 0.9, 0.8, 0.7, 0.5]
     assert len(sweep["by_p"]) == 6
     assert sweep["by_p"][0]["p"] == 1.0
     assert sweep["by_p"][0]["mean_diff_hz"] == pytest.approx(0.0)
     assert sweep["by_p"][0]["exceeds_margin"] is False
     assert sweep["breaking_point_p"] in {0.95, 0.9, 0.8, 0.7, 0.5}
+
+    resc = rep["rescaled_thinning_sweep"]
+    assert resc["status"] == "EXPERIMENTAL"
+    assert resc["rescaled"] is True
+    assert resc["keep_probs"] == [0.95, 0.9, 0.8, 0.7, 0.5]
+    assert len(resc["by_p"]) == 5
+
+    attr = rep["sign_flip_attribution"]
+    assert attr["status"] == "EXPERIMENTAL"
+    assert "0" in attr["flipped_neurons_by_seed"]
+    assert len(attr["top_seeds"]) == 1
+    assert len(attr["top_seeds"][0]["top20"]) <= 20
+    if attr["top_seeds"][0]["top20"]:
+        row0 = attr["top_seeds"][0]["top20"][0]
+        assert {"neuron_id", "cell_type", "top_nt", "path_strength_to_mn9", "hops_from_stim"} <= set(row0.keys())
+        assert 0 <= row0["hops_from_stim"] <= 3
 
 
 def test_filter_stim_ids_missing_subset_and_missing_mn9(tmp_path: Path) -> None:
@@ -304,5 +322,47 @@ def test_binomial_synapse_thinning_bounds() -> None:
     # 99.9% binomial interval around 5000 * 0.7 = 3500
     sd = math.sqrt(5000.0 * 0.7 * 0.3)
     assert abs(total - 3500.0) <= 3.3 * sd
+
+    # Rescaled thinning (1/p) preserves expected total drive (~5000.0)
+    rescaled = l4._binomial_synapse_thinning(c, 0.7, seed=42, rescale=True)
+    assert abs(float(rescaled.edges["weight"].sum()) - 5000.0) <= 3.3 * (sd / 0.7)
+
+
+def test_only_flag_modes(tmp_path: Path) -> None:
+    repo_root = Path(__file__).resolve().parents[1]
+    script = repo_root / "scripts" / "l4_shiu_robustness.py"
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(repo_root / "src")
+
+    out_resc = tmp_path / "only_rescaled"
+    subprocess.run(
+        [sys.executable, "-O", str(script), "--dry-run", "--only", "rescaled", "--out", str(out_resc)],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=True,
+    )
+    rep_resc = json.loads((out_resc / "report.json").read_text(encoding="utf-8"))
+    assert rep_resc["only"] == "rescaled"
+    assert rep_resc["conditions"] == {}
+    assert rep_resc["breaking_point_sweep"] is None
+    assert rep_resc["rescaled_thinning_sweep"] is not None
+    assert rep_resc["sign_flip_attribution"] is None
+
+    out_attr = tmp_path / "only_attr"
+    subprocess.run(
+        [sys.executable, "-O", str(script), "--dry-run", "--only", "attribution", "--out", str(out_attr)],
+        capture_output=True,
+        text=True,
+        env=env,
+        check=True,
+    )
+    rep_attr = json.loads((out_attr / "report.json").read_text(encoding="utf-8"))
+    assert rep_attr["only"] == "attribution"
+    assert set(rep_attr["conditions"].keys()) == {"transmitter_sign_flip"}
+    assert rep_attr["breaking_point_sweep"] is None
+    assert rep_attr["rescaled_thinning_sweep"] is None
+    assert rep_attr["sign_flip_attribution"] is not None
+
 
 
