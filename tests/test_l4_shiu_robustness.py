@@ -81,7 +81,7 @@ def test_l4_shiu_robustness_dry_run_and_paired_baselines(tmp_path: Path) -> None
     assert rep["spearman_and_top50_exclude_stim_ids"] is True
     assert "<svg" in html_text
     assert "Thinning Sweep: Plain vs Rescaled (1/p)" in html_text
-    assert "Sign-Flip Attribution" in html_text
+    assert "affected edges" in html_text
 
     expected_conditions = {
         "cross_individual_upper_bound",
@@ -123,15 +123,10 @@ def test_l4_shiu_robustness_dry_run_and_paired_baselines(tmp_path: Path) -> None
     assert resc["keep_probs"] == [0.95, 0.9, 0.8, 0.7, 0.5]
     assert len(resc["by_p"]) == 5
 
-    attr = rep["sign_flip_attribution"]
-    assert attr["status"] == "EXPERIMENTAL"
-    assert "0" in attr["flipped_neurons_by_seed"]
-    assert len(attr["top_seeds"]) == 1
-    assert len(attr["top_seeds"][0]["top20"]) <= 20
-    if attr["top_seeds"][0]["top20"]:
-        row0 = attr["top_seeds"][0]["top20"][0]
-        assert {"neuron_id", "cell_type", "top_nt", "path_strength_to_mn9", "hops_from_stim"} <= set(row0.keys())
-        assert 0 <= row0["hops_from_stim"] <= 3
+    assert rep["nt_scan"] is None
+    counts = rep["conditions"]["transmitter_sign_flip"]["nt_provenance"][0]
+    assert counts["n_neurons_default"] == 60
+    assert counts["n_edges_affected"] == 2 * counts["n_sign_changed"]
 
 
 def test_filter_stim_ids_missing_subset_and_missing_mn9(tmp_path: Path) -> None:
@@ -347,22 +342,59 @@ def test_only_flag_modes(tmp_path: Path) -> None:
     assert rep_resc["conditions"] == {}
     assert rep_resc["breaking_point_sweep"] is None
     assert rep_resc["rescaled_thinning_sweep"] is not None
-    assert rep_resc["sign_flip_attribution"] is None
+    assert rep_resc["nt_scan"] is None
 
-    out_attr = tmp_path / "only_attr"
+    out_scan = tmp_path / "only_scan"
     subprocess.run(
-        [sys.executable, "-O", str(script), "--dry-run", "--only", "attribution", "--out", str(out_attr)],
+        [sys.executable, "-O", str(script), "--dry-run", "--only", "nt_scan", "--out", str(out_scan)],
         capture_output=True,
         text=True,
         env=env,
         check=True,
     )
-    rep_attr = json.loads((out_attr / "report.json").read_text(encoding="utf-8"))
-    assert rep_attr["only"] == "attribution"
-    assert set(rep_attr["conditions"].keys()) == {"transmitter_sign_flip"}
-    assert rep_attr["breaking_point_sweep"] is None
-    assert rep_attr["rescaled_thinning_sweep"] is None
-    assert rep_attr["sign_flip_attribution"] is not None
+    rep_scan = json.loads((out_scan / "report.json").read_text(encoding="utf-8"))
+    assert rep_scan["only"] == "nt_scan"
+    assert rep_scan["conditions"] == {}
+    assert rep_scan["breaking_point_sweep"] is None
+    assert rep_scan["rescaled_thinning_sweep"] is None
+    assert rep_scan["nt_scan"]["n_trials"] == 10
+    assert rep_scan["nt_scan"]["neurons"][0]["neuron_id"] == "n0"
+    assert rep_scan["nt_scan"]["neurons"][0]["mn9_diff_hz"] == pytest.approx(-32.0)
 
 
 
+
+def test_nt_scan_pairing_and_ranking(tmp_path, monkeypatch):
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    import l4_shiu_robustness as l4
+
+    stim = list(map(str, l4.SUGAR_GRN_IDS[:10]))
+    ids = stim + ["101", "102", "103", l4.MN9_ID]
+    comp, conn, nt = tmp_path / "comp.csv", tmp_path / "conn.parquet", tmp_path / "nt.tsv"
+    pd.DataFrame({"flywire_id": ids}).to_csv(comp, index=False)
+    pd.DataFrame({
+        "pre": [stim[0], stim[1], stim[0], "101", "102", "103", "101"],
+        "post": ["101", "101", "102", l4.MN9_ID, l4.MN9_ID, l4.MN9_ID, "103"],
+        "weight": [2, 3, 4, -3, 2, 100, -1],
+    }).to_parquet(conn, index=False)
+    pd.DataFrame({"root_id": ["101", "102"], "cell_type": ["X", "Y"],
+                  "top_nt": ["glutamate", "acetylcholine"]}).to_csv(nt, sep="\t", index=False)
+    calls = []
+
+    def simulate(spec, seed, **kwargs):
+        weights = pd.read_parquet(spec.connectivity_parquet)["Excitatory x Connectivity"].tolist()
+        calls.append((seed, kwargs["n_run"], weights))
+        return {l4.MN9_ID: sum(weights[3:6])}
+
+    monkeypatch.setattr(l4, "simulate_shiu_lif", simulate)
+    result = l4.run_l4_robustness(comp_csv=comp, conn_parquet=conn, nt_csv=nt,
+                                  out_dir=tmp_path, only="nt_scan", seeds=[7, 8], scan_top=2)
+    assert calls == [
+        (7, 10, [2, 3, 4, -3, 2, 100, -1]),
+        (7, 10, [2, 3, 4, 3, 2, 100, 1]),
+        (7, 10, [2, 3, 4, -3, -2, 100, -1]),
+    ]
+    rows = result["nt_scan"]["neurons"]
+    assert [(r["neuron_id"], r["cell_type"], r["top_nt"], r["mn9_diff_hz"]) for r in rows] == [
+        ("101", "X", "glutamate", 6), ("102", "Y", "acetylcholine", -4)
+    ]

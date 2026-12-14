@@ -107,9 +107,8 @@ def test_transmitter_sign_flip_eckstein_2024_and_ser_uncertainty() -> None:
     assert prov.parameters["assumption"] is True
     assert prov.parameters["high_uncertainty_types"]["SER"]["high_uncertainty"] is True
 
-    glut_flipped = int((pert.edges.iloc[:n_per]["sign"] != c.edges.iloc[:n_per]["sign"]).sum())
-    ach_flipped = int((pert.edges.iloc[n_per : 2 * n_per]["sign"] != c.edges.iloc[n_per : 2 * n_per]["sign"]).sum())
-    ser_flipped = int((pert.edges.iloc[2 * n_per :]["sign"] != c.edges.iloc[2 * n_per :]["sign"]).sum())
+    relabelled = pert.edges["neurotransmitter"] != c.edges["neurotransmitter"]
+    glut_flipped, ach_flipped, ser_flipped = relabelled.to_numpy().reshape(3, n_per).sum(axis=1)
 
     lo_g, hi_g = binom.interval(0.999, n_per, 0.08)
     lo_a, hi_a = binom.interval(0.999, n_per, 0.03)
@@ -119,7 +118,42 @@ def test_transmitter_sign_flip_eckstein_2024_and_ser_uncertainty() -> None:
     assert lo_s <= ser_flipped <= hi_s
 
     flipped_mask = pert.edges.iloc[:n_per]["sign"] != c.edges.iloc[:n_per]["sign"]
-    assert (pert.edges.iloc[:n_per].loc[flipped_mask, "neurotransmitter"] == "GABA").all()
+    assert (pert.edges.iloc[:n_per].loc[flipped_mask, "neurotransmitter"] == "ACH").all()
+
+
+@pytest.mark.parametrize("old,new,sign,expected", [
+    ("acetylcholine", "GABA", 1, -1), ("GABA", "GLUT", -1, -1),
+    ("Glutamate", "GABA", -1, -1), ("gaba", "ACH", -1, 1),
+])
+def test_one_transmitter_draw_per_neuron(monkeypatch, old, new, sign, expected):
+    from neuroos.perturb import normalize_nt
+
+    params = load_perturb_params()
+    table = params["transmitter_sign_flip"]
+    table["default_flip_prob"] = 0
+    table["nt_flip_probs"][normalize_nt(old)] = 1
+    table["confusion_targets"][normalize_nt(old)] = {new: 1.0}
+    monkeypatch.setattr("neuroos.perturb.load_perturb_params", lambda: params)
+    edges = pd.DataFrame({"pre": ["a","b","a"], "post": ["b","a","c"], "weight": [2,3,4],
+                          "sign": [sign,1,sign], "neurotransmitter": [old,"unknown",old]})
+    result, prov = transmitter_sign_flip(CircuitData(edges, pd.DataFrame({"id": list("abc")})), 7)
+    assert result.edges.sign.tolist() == [expected,1,expected]
+    assert result.edges.neurotransmitter.tolist() == [new,"UNKNOWN",new]
+    assert prov.parameters["n_neurons_default"] == 1
+    assert prov.parameters["n_neurons_relabelled"] == 1
+    assert prov.parameters["n_sign_changed"] == int(sign != expected)
+    assert prov.parameters["n_edges_affected"] == 2 * int(sign != expected)
+
+
+def test_nt_names_and_correlated_outputs():
+    from neuroos.perturb import normalize_nt
+
+    names = ["Acetylcholine", "GLUTAMATE", " gaba ", "Dopamine", "serotonin", "Octopamine"]
+    assert list(map(normalize_nt, names)) == ["ACH", "GLUT", "GABA", "DA", "SER", "OCT"]
+    edges = pd.DataFrame({"pre": ["a"]*100, "post": list(range(100)), "weight": 1,
+                          "sign": 1, "neurotransmitter": "acetylcholine"})
+    result, _ = transmitter_sign_flip(CircuitData(edges, pd.DataFrame({"id": ["a"]})), 7)
+    assert result.edges.sign.nunique() == result.edges.neurotransmitter.nunique() == 1
 
 
 def test_asymmetric_input_loss_dorkenwald_2024() -> None:

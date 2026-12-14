@@ -19,15 +19,15 @@
         "p_max": 0.995,
         "w50": 2.0,
         "hill_k": 1.8,
-        "weight_sigma": 0.20
+        "weight_sigma": 0.2
       },
       "cross_individual": {
         "description": "Cross-individual hemibrain-to-FlyWire edge survival curve (Schlegel et al. 2024).",
-        "p_min": 0.40,
+        "p_min": 0.4,
         "p_max": 0.995,
         "w50": 2.5,
         "hill_k": 1.8,
-        "weight_sigma": 0.30
+        "weight_sigma": 0.3
       }
     }
   },
@@ -51,9 +51,39 @@
         "high_uncertainty": true
       }
     },
-    "confusion_pairs": {
-      "GLUT": "GABA",
-      "GABA": "GLUT"
+    "confusion_source": "NeuroOS modelling assumptions informed by Eckstein et al. (2024), Cell 187, 2574-2594. Conditional target weights are assumed, not published estimates. GLUT/GABA confusion is favoured. For other or missing labels use the observed output sign as the source class and assume an opposite-class error.",
+    "confusion_targets": {
+      "ACH": {
+        "GABA": 0.5,
+        "GLUT": 0.5
+      },
+      "GABA": {
+        "GLUT": 0.8,
+        "ACH": 0.2
+      },
+      "GLUT": {
+        "GABA": 0.8,
+        "ACH": 0.2
+      },
+      "DA": {
+        "ACH": 0.5,
+        "GABA": 0.5
+      },
+      "SER": {
+        "ACH": 0.5,
+        "GABA": 0.5
+      },
+      "OCT": {
+        "ACH": 0.5,
+        "GABA": 0.5
+      },
+      "default_exc": {
+        "GABA": 0.5,
+        "GLUT": 0.5
+      },
+      "default_inh": {
+        "ACH": 1.0
+      }
     }
   },
   "asymmetric_input_loss": {
