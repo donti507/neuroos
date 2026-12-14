@@ -576,43 +576,51 @@ def weight_dependent_dropout(
     return new_circuit, prov
 
 
+NT_ALIASES = {
+    "ACETYLCHOLINE": "ACH", "GLUTAMATE": "GLUT", "DOPAMINE": "DA",
+    "SEROTONIN": "SER", "OCTOPAMINE": "OCT",
+}
+
+
+def normalize_nt(value: str) -> str:
+    label = value.strip().upper()
+    return NT_ALIASES.get(label, label)
+
+
 def transmitter_sign_flip(
     circuit: CircuitData,
     seed: int,
 ) -> tuple[CircuitData, PerturbationProvenance]:
-    """Flip edge signs using Eckstein et al. (2024) FAFB neurotransmitter error rates."""
+    """Draw a single label error per presynaptic neuron, then broadcast to its outputs."""
     table = load_perturb_params()["transmitter_sign_flip"]
     citation = str(table["citation"])
     default_p = float(table["default_flip_prob"])
-    nt_probs: dict[str, float] = {str(k).upper(): float(v) for k, v in table["nt_flip_probs"].items()}
-    confusion: dict[str, str] = {str(k).upper(): str(v).upper() for k, v in table["confusion_pairs"].items()}
-
     rng = np.random.default_rng(seed)
     new_edges = circuit.edges.copy()
-    if "sign" not in new_edges.columns:
+    if "sign" not in new_edges:
         new_edges["sign"] = 1.0
-    else:
-        new_edges["sign"] = new_edges["sign"].to_numpy(dtype=np.float64)
-
-    has_nt = "neurotransmitter" in new_edges.columns
-    if has_nt:
-        nts = new_edges["neurotransmitter"].fillna("").astype(str).str.strip().str.upper().tolist()
-        flip_probs = np.array([nt_probs.get(nt, default_p) for nt in nts], dtype=np.float64)
-    else:
-        nts = [""] * len(new_edges)
-        flip_probs = np.full(len(new_edges), default_p, dtype=np.float64)
-
-    flips = rng.random(len(new_edges)) < flip_probs
-    signs = new_edges["sign"].to_numpy(dtype=np.float64).copy()
-    signs[flips] *= -1.0
-    new_edges["sign"] = signs
-
-    if has_nt:
-        updated_nts = [
-            confusion.get(nt, nt) if flipped else nt
-            for nt, flipped in zip(nts, flips)
-        ]
-        new_edges["neurotransmitter"] = updated_nts
+    sources = new_edges.drop_duplicates("pre").set_index("pre").sort_index()
+    labels = pd.Series("", index=sources.index, dtype=str)
+    if "neurotransmitter" in sources:
+        labels = sources["neurotransmitter"].fillna("").astype(str).map(normalize_nt)
+    probabilities = labels.map(table["nt_flip_probs"])
+    wrong = rng.random(len(labels)) < probabilities.fillna(default_p).to_numpy()
+    # Shiu's fast transmitter convention. For other labels retain the model's
+    # actual signed connectivity as the source class.
+    excitatory = labels.map({"ACH": True, "GLUT": False, "GABA": False})
+    excitatory = excitatory.where(excitatory.notna(), sources["sign"] > 0).astype(bool)
+    updated = labels.copy()
+    targets = table["confusion_targets"]
+    groups = labels.where(probabilities.notna(), np.where(excitatory, "default_exc", "default_inh"))
+    for source, weights in targets.items():
+        mask = wrong & groups.eq(source)
+        if mask.any():
+            updated.loc[mask] = rng.choice(list(weights), size=int(mask.sum()), p=list(weights.values()))
+    changed = wrong & (excitatory != updated.eq("ACH"))
+    affected = new_edges["pre"].isin(labels.index[changed])
+    new_edges["sign"] = new_edges["sign"].astype(float)
+    new_edges.loc[affected, "sign"] *= -1.0
+    new_edges["neurotransmitter"] = new_edges["pre"].map(updated)
 
     new_circuit = CircuitData(
         edges=new_edges,
@@ -627,7 +635,12 @@ def transmitter_sign_flip(
             "assumption": bool(table["assumption"]),
             "high_uncertainty_types": table["high_uncertainty_types"],
             "edges_total": len(new_edges),
-            "edges_flipped": int(np.sum(flips)),
+            "edges_flipped": int(affected.sum()),
+            "n_neurons_default": int(probabilities.isna().sum()),
+            "n_neurons_relabelled": int(wrong.sum()),
+            "n_sign_changed": int(changed.sum()),
+            "n_edges_affected": int(affected.sum()),
+            "confusion_source": table["confusion_source"],
         },
         seed=int(seed),
         citation=citation,
