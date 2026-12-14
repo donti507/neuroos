@@ -12,7 +12,6 @@ from typing import Any, Sequence
 
 import numpy as np
 import pandas as pd
-import scipy.sparse as sp
 from scipy.stats import spearmanr
 
 from neuroos.adapters.lif_shiu import (
@@ -61,7 +60,7 @@ CONDITIONS = (
 )
 SWEEP_KEEP_PROBS: tuple[float, ...] = (1.0, 0.95, 0.9, 0.8, 0.7, 0.5)
 RESCALED_SWEEP_KEEP_PROBS: tuple[float, ...] = (0.95, 0.9, 0.8, 0.7, 0.5)
-ONLY_MODES: tuple[str, ...] = ("conditions", "sweep", "rescaled", "attribution")
+ONLY_MODES: tuple[str, ...] = ("conditions", "sweep", "rescaled", "nt_scan")
 CURVE_MIX_NOTE = (
     "Empirical survival curve mixes biological variability and reconstruction error "
     "(mcns male vs fafb female, compass circuit only). "
@@ -112,7 +111,7 @@ def _shiu_conn_to_circuit(
     if nt_csv is not None:
         nt_path = Path(nt_csv)
         sep = "\t" if nt_path.suffix.lower() in {".tsv", ".txt"} else ","
-        nt_df = pd.read_csv(nt_path, sep=sep)
+        nt_df = pd.read_csv(nt_path, sep=sep, dtype={"root_id": str})
         if "root_id" not in nt_df.columns or "top_nt" not in nt_df.columns:
             raise KeyError(f"NT CSV {nt_csv} must contain 'root_id' and 'top_nt' columns")
         nt_map = pd.Series(
@@ -121,6 +120,9 @@ def _shiu_conn_to_circuit(
         )
         nt_map = nt_map[~nt_map.index.duplicated(keep="first")]
         edges["neurotransmitter"] = edges["pre"].map(nt_map).fillna("")
+        if "cell_type" in nt_df:
+            cell_types = nt_df.drop_duplicates("root_id").set_index("root_id")["cell_type"]
+            neurons["type"] = neurons["id"].map(cell_types).fillna(neurons["type"])
         nt_labels_note = f"provided ({Path(nt_csv).name})"
     elif nt_col is not None:
         nt_map = pd.Series(
@@ -186,12 +188,12 @@ def _apply_condition(
         pert, prov = weight_dependent_dropout(circuit, seed=seed, preset="empirical", curve=empirical_curve)
         return pert, {"edges_outside_curve_bins": prov.parameters["edges_outside_curve_bins"]}
     if condition == "transmitter_sign_flip":
-        pert, _ = transmitter_sign_flip(circuit, seed=seed)
-        return pert, {}
+        pert, prov = transmitter_sign_flip(circuit, seed=seed)
+        return pert, prov.parameters
     if condition == "combined":
         c1, p1 = weight_dependent_dropout(circuit, seed=seed, preset="empirical", curve=empirical_curve)
-        c2, _ = transmitter_sign_flip(c1, seed=seed)
-        return c2, {"edges_outside_curve_bins": p1.parameters["edges_outside_curve_bins"]}
+        c2, p2 = transmitter_sign_flip(c1, seed=seed)
+        return c2, {**p2.parameters, "edges_outside_curve_bins": p1.parameters["edges_outside_curve_bins"]}
     raise ValueError(f"Unknown condition: {condition!r}")
 
 
@@ -397,99 +399,24 @@ def _render_sweep_comparison_svg(
     return "\n".join(parts)
 
 
-def _compute_sign_flip_attribution(
-    base_circuit: CircuitData,
-    kept_stim_ids: Sequence[int],
-    mn9_id: str,
-    flipped_by_seed: dict[int, list[str]],
-    flipped_out_counts_by_seed: dict[int, dict[str, int]],
-    mn9_diffs_by_seed: dict[int, float],
-) -> dict[str, Any]:
-    """Rank flipped neurons by path strength to MN9 (<=3 hops from stim set) for top-2 |MN9 diff| seeds."""
-    all_ids = base_circuit.neurons["id"].astype(str).tolist()
-    type_by_id = dict(
-        zip(
-            base_circuit.neurons["id"].astype(str).tolist(),
-            base_circuit.neurons["type"].fillna("").astype(str).tolist(),
-        )
-    )
-    if "neurotransmitter" in base_circuit.edges.columns:
-        nt_series = (
-            base_circuit.edges[["pre", "neurotransmitter"]]
-            .drop_duplicates("pre")
-            .set_index("pre")["neurotransmitter"]
-        )
-        nt_by_id: dict[str, str] = {str(k): str(v) for k, v in nt_series.to_dict().items()}
-    else:
-        nt_by_id = {}
+def _scan_candidates(circuit: CircuitData, stim: set[str], limit: int) -> list[str]:
+    """Sum absolute weight products along stim -> candidate -> MN9 paths.
 
-    n = len(all_ids)
-    comp_index = pd.Index(all_ids)
-    pre_idx = comp_index.get_indexer(base_circuit.edges["pre"].astype(str).to_numpy())
-    post_idx = comp_index.get_indexer(base_circuit.edges["post"].astype(str).to_numpy())
-    valid = (pre_idx >= 0) & (post_idx >= 0)
-    weights = base_circuit.edges["weight"].to_numpy(dtype=np.float64)[valid]
-    w_csr = sp.csr_matrix((weights, (pre_idx[valid], post_idx[valid])), shape=(n, n))
+    Direct (one-hop) paths have no eligible intermediate neuron.
+    """
+    edges = circuit.edges
+    incoming = edges.loc[edges["pre"].isin(stim)].groupby("post")["weight"].sum()
+    outgoing = edges.loc[edges["post"] == MN9_ID].groupby("pre")["weight"].sum()
+    strengths = (incoming * outgoing).drop(index=[*stim, MN9_ID], errors="ignore")
+    return strengths[strengths > 0].nlargest(limit).index.tolist()
 
-    # Forward reachability <= 3 hops from stim set
-    v0 = np.zeros(n, dtype=np.float64)
-    stim_idx = comp_index.get_indexer([str(x) for x in kept_stim_ids])
-    v0[stim_idx[stim_idx >= 0]] = 1.0
-    r1 = np.asarray(w_csr.T @ v0).ravel()
-    r2 = np.asarray(w_csr.T @ (r1 > 0).astype(np.float64)).ravel()
-    r3 = np.asarray(w_csr.T @ (r2 > 0).astype(np.float64)).ravel()
-    hops_from_stim = np.full(n, -1, dtype=np.int64)
-    hops_from_stim[r3 > 0] = 3
-    hops_from_stim[r2 > 0] = 2
-    hops_from_stim[r1 > 0] = 1
-    hops_from_stim[v0 > 0] = 0
 
-    # Backward path strength to MN9 (sum of weight products, 1..3 hops)
-    mn9_pos = comp_index.get_loc(str(mn9_id))
-    m0 = np.zeros(n, dtype=np.float64)
-    m0[int(mn9_pos)] = 1.0
-    b1 = np.asarray(w_csr @ m0).ravel()
-    b2 = np.asarray(w_csr @ b1).ravel()
-    b3 = np.asarray(w_csr @ b2).ravel()
-    path_to_mn9 = b1 + b2 + b3
-
-    top_seeds = [
-        int(s) for s, _ in sorted(mn9_diffs_by_seed.items(), key=lambda kv: -abs(kv[1]))[:2]
-    ]
-    top_seeds_tables: list[dict[str, Any]] = []
-    for s in top_seeds:
-        f_ids = flipped_by_seed.get(s, [])
-        f_idx = comp_index.get_indexer(f_ids)
-        out_counts = flipped_out_counts_by_seed.get(s, {})
-        candidates: list[dict[str, Any]] = []
-        for nid, idx in zip(f_ids, f_idx):
-            if idx < 0 or hops_from_stim[idx] < 0:
-                continue
-            candidates.append(
-                {
-                    "neuron_id": nid,
-                    "cell_type": type_by_id.get(nid, ""),
-                    "top_nt": nt_by_id.get(nid, ""),
-                    "path_strength_to_mn9": float(path_to_mn9[idx]),
-                    "hops_from_stim": int(hops_from_stim[idx]),
-                    "n_flipped_out_edges": int(out_counts.get(nid, 0)),
-                }
-            )
-        candidates.sort(key=lambda r: (-r["path_strength_to_mn9"], r["hops_from_stim"], r["neuron_id"]))
-        top_seeds_tables.append(
-            {
-                "seed": s,
-                "mn9_diff_hz": float(mn9_diffs_by_seed[s]),
-                "n_flipped_neurons": len(f_ids),
-                "top20": candidates[:20],
-            }
-        )
-
-    return {
-        "status": "EXPERIMENTAL",
-        "flipped_neurons_by_seed": {str(k): v for k, v in flipped_by_seed.items()},
-        "top_seeds": top_seeds_tables,
-    }
+def _flip_one(circuit: CircuitData, neuron_id: str) -> CircuitData:
+    edges = circuit.edges.copy(deep=False)
+    signs = edges["sign"].to_numpy(copy=True)
+    signs[edges["pre"].eq(neuron_id).to_numpy()] *= -1
+    edges["sign"] = signs
+    return CircuitData(edges, circuit.neurons, circuit.name)
 
 
 def _run_thinning_sweep(
@@ -568,6 +495,7 @@ def run_l4_robustness(
     margin_hz: float = DEFAULT_TECHNICAL_P95_MARGIN_HZ,
     shiu_dir: Path | None = None,
     only: str | None = None,
+    scan_top: int = 40,
     dry_run: bool = False,
 ) -> dict[str, Any]:
     """Run L4 sugar->MN9 robustness experiment across connectome-error conditions + thinning sweeps."""
@@ -575,7 +503,9 @@ def run_l4_robustness(
         raise ValueError(f"Unknown --only mode {only!r}; expected one of {ONLY_MODES}")
 
     run_conditions = only in (None, "conditions")
-    run_attribution = only in (None, "conditions", "attribution")
+    run_scan = only == "nt_scan"
+    if scan_top < 1 or not len(seeds):
+        raise ValueError("scan_top and seed count must be positive")
     run_sweep = only in (None, "sweep")
     run_rescaled = only in (None, "rescaled")
 
@@ -636,25 +566,28 @@ def run_l4_robustness(
             )
 
         sweep_seeds = [int(s) for s in list(seeds)[: max(1, int(sweep_n_seeds))]]
-        conds_to_run = CONDITIONS if run_conditions else (("transmitter_sign_flip",) if only == "attribution" else ())
-        needed_seeds = [int(s) for s in seeds] if conds_to_run else sweep_seeds
-
-        # Time 1 real trial first and extrapolate total runtime
-        t0 = time.perf_counter()
-        _ = eval_circuit(base_circuit, int(needed_seeds[0]), "timing_probe", trials_override=1)
-        single_trial_sec = time.perf_counter() - t0
-        total_sim_runs = (
-            len(needed_seeds)
-            + len(conds_to_run) * len(needed_seeds)
-            + (len(SWEEP_KEEP_PROBS) * len(sweep_seeds) if run_sweep else 0)
-            + (len(RESCALED_SWEEP_KEEP_PROBS) * len(sweep_seeds) if run_rescaled else 0)
-        )
-        est_total_sec = single_trial_sec * n_trials * total_sim_runs
-        print(
-            f"Single-trial time: {single_trial_sec:.2f}s | "
-            f"Estimated total runtime ({total_sim_runs} runs x {n_trials} trials): ~{est_total_sec:.1f}s",
-            flush=True,
-        )
+        conds_to_run = CONDITIONS if run_conditions else ()
+        needed_seeds = [int(s) for s in seeds] if run_conditions else sweep_seeds
+        if run_scan:
+            needed_seeds = [int(seeds[0])]
+            n_trials = 10
+        else:
+            # Time 1 real trial first and extrapolate total runtime
+            t0 = time.perf_counter()
+            _ = eval_circuit(base_circuit, int(needed_seeds[0]), "timing_probe", trials_override=1)
+            single_trial_sec = time.perf_counter() - t0
+            total_sim_runs = (
+                len(needed_seeds)
+                + len(conds_to_run) * len(needed_seeds)
+                + (len(SWEEP_KEEP_PROBS) * len(sweep_seeds) if run_sweep else 0)
+                + (len(RESCALED_SWEEP_KEEP_PROBS) * len(sweep_seeds) if run_rescaled else 0)
+            )
+            est_total_sec = single_trial_sec * n_trials * total_sim_runs
+            print(
+                f"Single-trial time: {single_trial_sec:.2f}s | "
+                f"Estimated total runtime ({total_sim_runs} runs x {n_trials} trials): ~{est_total_sec:.1f}s",
+                flush=True,
+            )
 
         # Paired baseline: run unperturbed circuit once per needed seed and cache across conditions & sweeps
         baseline_by_seed: dict[int, dict[str, float]] = {}
@@ -671,15 +604,6 @@ def run_l4_robustness(
         ]
 
         results: dict[str, Any] = {}
-        flipped_by_seed: dict[int, list[str]] = {}
-        flipped_out_counts_by_seed: dict[int, dict[str, int]] = {}
-        sign_flip_diffs_by_seed: dict[int, float] = {}
-        base_signs = (
-            base_circuit.edges["sign"].to_numpy(dtype=np.float64)
-            if "sign" in base_circuit.edges.columns
-            else np.ones(len(base_circuit.edges), dtype=np.float64)
-        )
-
         for cond in conds_to_run:
             mn9_baseline_rates: list[float] = []
             mn9_rates: list[float] = []
@@ -688,6 +612,7 @@ def run_l4_robustness(
             top50_mean_abs_diff_hz: list[float] = []
             spearman_vs_baseline: list[float | None] = []
             outside_counts: list[int] = []
+            provenance = []
             per_neuron_diffs: dict[str, list[float]] = {nid: [] for nid in top50_ids}
 
             for si in needed_seeds:
@@ -696,12 +621,8 @@ def run_l4_robustness(
                 if "edges_outside_curve_bins" in cond_meta:
                     outside_counts.append(int(cond_meta["edges_outside_curve_bins"]))
 
-                if cond == "transmitter_sign_flip" and run_attribution:
-                    flips_mask = pert_circuit.edges["sign"].to_numpy(dtype=np.float64) != base_signs
-                    flipped_pre = pert_circuit.edges.loc[flips_mask, "pre"].astype(str)
-                    counts_series = flipped_pre.value_counts()
-                    flipped_by_seed[si] = sorted(counts_series.index.tolist())
-                    flipped_out_counts_by_seed[si] = {str(k): int(v) for k, v in counts_series.to_dict().items()}
+                if "n_neurons_default" in cond_meta:
+                    provenance.append({"seed": si, **cond_meta})
 
                 rates_s = eval_circuit(pert_circuit, si, cond)
                 mn9_base_s = float(base_s.get(MN9_ID, 0.0))
@@ -710,8 +631,6 @@ def run_l4_robustness(
                 mn9_baseline_rates.append(mn9_base_s)
                 mn9_rates.append(mn9_pert_s)
                 mn9_diffs.append(diff_s)
-                if cond == "transmitter_sign_flip" and run_attribution:
-                    sign_flip_diffs_by_seed[si] = diff_s
 
                 t50 = {nid: float(rates_s.get(nid, 0.0)) for nid in top50_ids}
                 top50_seed_rates.append(t50)
@@ -738,6 +657,7 @@ def run_l4_robustness(
             results[cond] = {
                 "status": "EXPERIMENTAL",
                 "seeds": list(needed_seeds),
+                "nt_provenance": provenance,
                 "mn9_baseline_rates_hz": mn9_baseline_rates,
                 "mn9_rates_hz": mn9_rates,
                 "mn9_diffs_hz": mn9_diffs,
@@ -750,18 +670,26 @@ def run_l4_robustness(
                 "verdict": mn9_verdict,
             }
 
-        sign_flip_attribution = (
-            _compute_sign_flip_attribution(
-                base_circuit,
-                kept_stim_ids,
-                MN9_ID,
-                flipped_by_seed,
-                flipped_out_counts_by_seed,
-                sign_flip_diffs_by_seed,
-            )
-            if run_attribution and flipped_by_seed
-            else None
-        )
+        scan = None
+        if run_scan:
+            seed = needed_seeds[0]
+            baseline = float(baseline_by_seed[seed].get(MN9_ID, 0.0))
+            types = base_circuit.neurons.set_index("id")["type"]
+            sources = base_circuit.edges.drop_duplicates("pre").set_index("pre")
+            candidates = _scan_candidates(base_circuit, stim_id_set, scan_top)
+            rows = []
+            for rank, nid in enumerate(candidates, 1):
+                # Reuse the same temporary parquet path across sequential interventions.
+                rates = eval_circuit(_flip_one(base_circuit, nid), seed, "nt_scan")
+                rate = float(rates.get(MN9_ID, 0.0))
+                rows.append({
+                    "neuron_id": nid, "cell_type": str(types.get(nid, "")),
+                    "top_nt": str(sources.at[nid, "neurotransmitter"]) if "neurotransmitter" in sources else "",
+                    "mn9_baseline_hz": baseline, "mn9_flipped_hz": rate,
+                    "mn9_diff_hz": rate - baseline,
+                })
+                print(f"NT scan {rank}/{len(candidates)}: {nid} {rate - baseline:+.3f} Hz", flush=True)
+            scan = {"seed": seed, "n_trials": n_trials, "scan_top": scan_top, "neurons": rows}
 
         breaking_point_sweep = (
             _run_thinning_sweep(
@@ -819,7 +747,7 @@ def run_l4_robustness(
         "conditions": results,
         "breaking_point_sweep": breaking_point_sweep,
         "rescaled_thinning_sweep": rescaled_thinning_sweep,
-        "sign_flip_attribution": sign_flip_attribution,
+        "nt_scan": scan,
     }
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -863,27 +791,27 @@ def run_l4_robustness(
         for p in all_sweep_ps
     )
 
-    attr_sections_html = ""
-    if sign_flip_attribution is not None:
-        for seed_entry in sign_flip_attribution["top_seeds"]:
-            trows = "\n".join(
-                "<tr>"
-                f"<td>{html.escape(r['neuron_id'])}</td>"
-                f"<td>{html.escape(r['cell_type'])}</td>"
-                f"<td>{html.escape(r['top_nt'])}</td>"
-                f"<td>{r['path_strength_to_mn9']:.2f}</td>"
-                f"<td>{r['hops_from_stim']}</td>"
-                f"<td>{r['n_flipped_out_edges']}</td>"
-                "</tr>"
-                for r in seed_entry["top20"]
-            )
-            attr_sections_html += (
-                f"<h3>Seed {seed_entry['seed']} (MN9 diff: {seed_entry['mn9_diff_hz']:+.3f} Hz, "
-                f"flipped neurons: {seed_entry['n_flipped_neurons']})</h3>"
-                "<table><tr><th>Neuron ID</th><th>cell_type</th><th>top_nt</th>"
-                "<th>Path Strength to MN9 (&le;3 hops)</th><th>Hops from Stim</th><th>Flipped Out Edges</th></tr>"
-                f"{trows}</table>"
-            )
+    scan_html = ""
+    if scan is not None:
+        scan_rows = "".join(
+            f"<tr><td>{html.escape(row['neuron_id'])}</td><td>{html.escape(row['cell_type'])}</td>"
+            f"<td>{html.escape(row['top_nt'])}</td><td>{row['mn9_baseline_hz']:.3f}</td>"
+            f"<td>{row['mn9_flipped_hz']:.3f}</td><td>{row['mn9_diff_hz']:+.3f}</td></tr>"
+            for row in scan["neurons"]
+        )
+        scan_html = (
+            f"<h2>Single-neuron sign scan ({len(scan['neurons'])} candidates)</h2>"
+            f"<p>Seed {scan['seed']}, {n_trials} paired trials per neuron. Ranked by summed "
+            "stimulus → neuron → MN9 weight products.</p>"
+            "<table><tr><th>Neuron</th><th>Cell type</th><th>Top NT</th><th>Baseline Hz</th>"
+            f"<th>Flipped Hz</th><th>MN9 change Hz</th></tr>{scan_rows}</table>"
+        )
+    provenance_html = "".join(
+        f"<p>{cond}, seed {entry['seed']}: {entry['n_neurons_default']} default, "
+        f"{entry['n_neurons_relabelled']} relabelled, {entry['n_sign_changed']} sign changes, "
+        f"{entry['n_edges_affected']} affected edges.</p>"
+        for cond, result in results.items() for entry in result["nt_provenance"]
+    )
 
     bar_chart_svg = _render_mn9_bar_chart_svg(
         mean_baseline_mn9, results, breaking_point_sweep, rescaled_thinning_sweep, margin_hz
@@ -925,12 +853,7 @@ def run_l4_robustness(
             if all_sweep_ps
             else ""
         )
-        + (
-            "<h2>Sign-Flip Attribution (Top-20 Flipped Neurons by Path Strength to MN9)</h2>"
-            f"{attr_sections_html}"
-            if attr_sections_html
-            else ""
-        )
+        + provenance_html + scan_html
         + "</body></html>\n"
     )
     (out_dir / "report.html").write_text(html_doc, encoding="utf-8")
@@ -951,6 +874,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--n-proc", type=int, default=1, help="Brian2 processes per trial (default: 1)")
     parser.add_argument("--margin", type=float, default=DEFAULT_TECHNICAL_P95_MARGIN_HZ, help="TOST margin in Hz (default: 2.2)")
     parser.add_argument("--shiu-dir", type=Path, default=None, help="Optional path to cloned Shiu repo")
+    parser.add_argument("--scan-top", type=int, default=40, help="Maximum intermediates for nt_scan (one seed, ten paired trials)")
     parser.add_argument("--only", choices=ONLY_MODES, default=None, help="Run only one sub-experiment")
     parser.add_argument("--out", required=True, type=Path, help="Output directory")
     parser.add_argument("--dry-run", action="store_true", help="Fast tiny synthetic circuit run (1 seed) for CI")
@@ -971,6 +895,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         margin_hz=args.margin,
         shiu_dir=args.shiu_dir,
         only=args.only,
+        scan_top=args.scan_top,
         dry_run=args.dry_run,
     )
     return 0
