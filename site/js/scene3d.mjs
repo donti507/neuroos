@@ -5,6 +5,7 @@ import { familyOf } from './anatomy.mjs';
 import { smoothNeuronGeometry, FrameBudget } from './surface-quality.mjs';
 import { neuronTubes } from './tubes.mjs';
 import { FAMILY_COLORS } from './data.mjs';
+import { alignUltraMesh } from './ultra-alignment.mjs';
 
 
 const hdScenes = new Map();
@@ -95,7 +96,9 @@ export class AnatomyView {
     this.camera = new THREE.PerspectiveCamera(42, 1, 0.05, 32);
     this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const placeholder = container.querySelector('.viewer-placeholder');
     container.replaceChildren(this.renderer.domElement);
+    if (placeholder) container.append(placeholder);
     const canvas = this.renderer.domElement;
     canvas.setAttribute('aria-label', 'Interactive compass anatomy');
 
@@ -393,6 +396,10 @@ export class AnatomyView {
         finally { this.lines.visible = lineVisibility; this.glass.visible = glassVisibility; this.grid.visible = gridVisibility; }
       }
       if (this.hasHalo) this.drawHalo(this);
+      if (!this.container.dataset.firstFrame) {
+        this.container.dataset.firstFrame = 'true';
+        this.container.querySelector('.viewer-placeholder')?.remove();
+      }
       if (rotate) this.requestRender();
       const distance = this.camera.position.distanceTo(this.controls.target);
       const viewHeight = 2 * distance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
@@ -473,11 +480,17 @@ export class AnatomyView {
       status.textContent='Loading ultra mesh…';
       try {
         if(!cache.has(id)) cache.set(id,decode(base+'/ultra/'+id+'.glb').then(scene=>{
-          prepare(scene,id); group.add(scene); nodes.set(id,scene); return scene;
+          prepare(scene,id);
+          const overlap = alignUltraMesh(scene, coarse.get(id), group);
+          if (overlap <= 0.9) { group.remove(scene); throw Error('Ultra bounding box mismatch: '+overlap); }
+          scene.userData.overlap = overlap;
+          nodes.set(id,scene); return scene;
         }).catch(error=>{cache.delete(id);throw error;}));
         await cache.get(id);
         if(ticket!==generation||wanted!==id||this.renderMode!=='surface') return;
-        active=id; reconcile(); status.textContent='Ultra detail · '+id;
+        active=id; reconcile();
+        this.container.dataset.ultraOverlap=String(nodes.get(id).userData.overlap);
+        status.textContent='Ultra detail · '+id;
       } catch {
         if(ticket===generation) status.textContent='Ultra unavailable · overview retained';
       }
@@ -532,6 +545,7 @@ export class AnatomyView {
       import('../vendor/addons/loaders/DRACOLoader.js'),
       import('../vendor/addons/libs/meshopt_decoder.module.js'),
     ]);
+    await MeshoptDecoder.ready;
     const draco = new DRACOLoader().setDecoderPath(new URL('../vendor/addons/libs/draco/gltf/', import.meta.url).href);
     const loader = new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
     const group = new THREE.Group();

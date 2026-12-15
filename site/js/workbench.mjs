@@ -12,7 +12,7 @@ const heatMargin = 72;
 
 function lazyView(container, dataset, onSelect, onReady) {
   if (!container) return;
-  container.append(element('span', 'Loading anatomy…'));
+  if (!container.querySelector('.viewer-placeholder')) container.append(element('span', 'Loading anatomy…'));
   const observer = new IntersectionObserver(async ([entry]) => {
     if (!entry.isIntersecting) return;
     observer.disconnect();
@@ -41,7 +41,10 @@ function lazyView(container, dataset, onSelect, onReady) {
       const fallback = element('img');
       fallback.src = 'media/neuroos_hero.png';
       fallback.alt = 'Male CNS compass render';
-      if (dataset === 'mcns') container.replaceChildren(fallback);
+      if (container.closest('.hero')) {
+        const message = element('span', '3D viewer unavailable. Open Explore 3D to retry.');
+        message.setAttribute('role','status'); container.replaceChildren(message);
+      } else if (dataset === 'mcns') container.replaceChildren(fallback);
       else container.replaceChildren(element('span', missing));
       container.dataset.unavailable = 'true';
     }
