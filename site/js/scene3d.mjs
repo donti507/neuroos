@@ -3,6 +3,8 @@ import * as THREE from '../vendor/three.module.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { familyOf } from './anatomy.mjs';
 import { smoothNeuronGeometry, FrameBudget } from './surface-quality.mjs';
+import { neuronTubes } from './tubes.mjs';
+import { FAMILY_COLORS } from './data.mjs';
 
 
 const hdScenes = new Map();
@@ -148,6 +150,20 @@ export class AnatomyView {
     const { geometry, records } = buildGeometry(bundle);
     this.records = records;
     this.meshes = new Map();
+    this.renderMode = 'smooth';
+    this.tubeGroup = new THREE.Group();
+    this.tubeNodes = new Map();
+    this.scene.add(this.tubeGroup);
+    this.container.dataset.renderMode = 'smooth';
+    this.smoothButton = document.createElement('button');
+    this.smoothButton.type = 'button';
+    this.smoothButton.className = 'scene-grid-toggle';
+    this.smoothButton.style.right = '4rem';
+    this.smoothButton.textContent = 'Smooth';
+    this.smoothButton.setAttribute('aria-pressed','true');
+    this.smoothButton.title = 'Illustrative skeleton tubes; default radius 0.35 µm where unknown';
+    this.smoothButton.onclick = () => this.setRenderMode('smooth');
+    container.append(this.smoothButton);
     this.palette = new Uint8Array(records.length * 4);
     this.texture = new THREE.DataTexture(this.palette, records.length, 1);
     const material = new THREE.ShaderMaterial({
@@ -272,6 +288,32 @@ export class AnatomyView {
     this.requestRender();
   }
 
+  setRenderMode(mode) {
+    if (mode === 'surface' && !this.meshGroup) return;
+    this.renderMode = mode;
+    this.container.dataset.renderMode = mode;
+    this.tubeGroup.visible = mode === 'smooth';
+    if (this.meshGroup) this.meshGroup.visible = mode === 'surface';
+    this.smoothButton.setAttribute('aria-pressed',String(mode==='smooth'));
+    this.surfaceButton?.setAttribute('aria-pressed',String(mode==='surface'));
+    if (mode === 'surface' && this.paint?.selected?.size === 1) this.loadDetail([...this.paint.selected][0]);
+    if (this.paint) this.color(this.paint.families,this.paint.selected,this.paint.intensities,this.paint.difference);
+    this.requestRender();
+  }
+
+  ensureTube(record) {
+    if (this.tubeNodes.has(record.id)) return this.tubeNodes.get(record.id);
+    const skeleton = this.bundle.skeletons.get(record.id);
+    const geometry = neuronTubes(skeleton,this.bundle.norm,this.mobileQuality?5:6);
+    if (!geometry) return null;
+    const material = new THREE.MeshStandardMaterial({roughness:0.62,metalness:0,flatShading:false});
+    const mesh = new THREE.Mesh(geometry,material);
+    this.tubeGroup.add(mesh);
+    this.tubeNodes.set(record.id,mesh);
+    this.container.dataset.tubeCount = String(this.tubeNodes.size);
+    return mesh;
+  }
+
   color(families, selected, intensities, difference = false) {
     this.paint = { families, selected, intensities, difference };
     this.hasHalo = false;
@@ -279,7 +321,9 @@ export class AnatomyView {
       const visible = selected ? selected.has(record.id) : families.has(record.family);
       const activity = intensities?.get(record.id);
       const firing = Number.isFinite(activity) ? Math.min(1, Math.abs(activity)) : 0;
-      const tint = new THREE.Color(visible ? 0x7c83ff : 0x8aa0b8);
+      const tint = visible && this.renderMode === 'smooth'
+        ? new THREE.Color().setRGB(...(FAMILY_COLORS[record.family] ?? FAMILY_COLORS.OTHER), THREE.SRGBColorSpace)
+        : new THREE.Color(visible ? 0x7c83ff : 0x8aa0b8);
       if (difference) {
         tint.set(0x8aa0b8);
         if (firing) tint.lerp(new THREE.Color(activity > 0 ? 0xf36b70 : 0x739eff), Math.sqrt(firing));
@@ -287,6 +331,14 @@ export class AnatomyView {
       else if (visible && firing && !difference) {
         const warm = new THREE.Color(0xffb547).lerp(new THREE.Color(0xfff3c4), firing);
         tint.lerp(warm, Math.sqrt(firing));
+      }
+      const smooth = this.renderMode === 'smooth';
+      const tube = smooth && visible ? this.ensureTube(record) : this.tubeNodes.get(record.id);
+      if (tube) {
+        tube.visible = smooth && visible;
+        tube.material.color.copy(tint);
+        tube.material.emissive.copy(tint);
+        tube.material.emissiveIntensity = 0.07 + (visible ? firing * 0.25 : 0);
       }
       const surface = visible && this.meshGroup?.visible && this.activeNodes.has(record.id);
       const node = this.activeNodes.get(record.id);
@@ -309,7 +361,7 @@ export class AnatomyView {
         material.emissive.copy(tint);
         material.emissiveIntensity = 0.12 + (visible ? firing * 0.65 : 0);
       }
-      const alpha = surface ? 0 : visible ? 1 : record.family === 'ER' ? 0.04 : 0.15;
+      const alpha = surface || (smooth && visible && tube) ? 0 : visible ? 1 : record.family === 'ER' ? 0.04 : 0.15;
       const rgb = tint.convertLinearToSRGB();
       this.palette.set([rgb.r*255, rgb.g*255, rgb.b*255, Math.round(alpha*255)], slot*4);
     }
@@ -333,7 +385,7 @@ export class AnatomyView {
         this.container.dataset.ao = 'disabled-low-fps';
       }
       this.renderer.render(this.scene, this.camera);
-      if (this.ao && this.meshGroup?.visible) {
+      if (this.ao && (this.meshGroup?.visible || this.tubeGroup.visible)) {
         const lineVisibility = this.lines.visible, glassVisibility = this.glass.visible, gridVisibility = this.grid.visible;
         this.lines.visible = this.glass.visible = this.grid.visible = false;
         try { this.ao.render(this.renderer); }
@@ -392,8 +444,8 @@ export class AnatomyView {
         if (!child.isMesh) return;
         child.geometry = smoothNeuronGeometry(child.geometry);
         child.material = material;
-        if (region) {
-          const soma = new THREE.Mesh(sphere, new THREE.MeshStandardMaterial({roughness: 0.93}));
+        if (region && !this.somata.has(id)) {
+          const soma = new THREE.Mesh(sphere, new THREE.MeshStandardMaterial({roughness: 0.7,flatShading:false}));
           soma.position.fromArray(region.center);
           soma.scale.setScalar(region.radius);
           somaGroup.add(soma);
@@ -439,12 +491,12 @@ export class AnatomyView {
     if (!materialsById.size) return;
     this.meshes = materialsById;
     this.meshGroup = group;
-    group.visible = true;
+    group.visible = this.renderMode === 'surface';
     this.scene.add(group, somaGroup);
     const toggle = document.createElement('button');
     toggle.type = 'button';
     toggle.className = 'scene-grid-toggle';
-    toggle.style.right = '4rem';
+    toggle.style.right = '9rem';
     toggle.textContent = 'Surface';
     toggle.setAttribute('aria-pressed', 'false');
     const refresh = () => {
@@ -453,10 +505,8 @@ export class AnatomyView {
       if (this.paint) this.color(this.paint.families, this.paint.selected, this.paint.intensities, this.paint.difference);
       this.requestRender();
     };
-    toggle.addEventListener('click', () => {
-      group.visible = !group.visible;
-      refresh();
-    });
+    this.surfaceButton = toggle;
+    toggle.addEventListener('click', () => this.setRenderMode('surface'));
     const files = manifest.hd?.files;
     if (files) {
       const badge = document.createElement('span');
@@ -475,7 +525,9 @@ export class AnatomyView {
       const detail = document.createElement('button');
       detail.type = 'button';
       detail.className = 'scene-grid-toggle';
-      detail.style.right = '9rem';
+      detail.style.right = 'auto';
+      detail.style.left = '.6rem';
+      detail.style.bottom = '2rem';
       detail.textContent = 'High detail';
       detail.setAttribute('aria-pressed', 'true');
       this.container.append(detail);
@@ -508,7 +560,7 @@ export class AnatomyView {
         const family = fileForId.get(id);
         if (!family) return;
         wanted = id;
-        if (!this.highDetail) return;
+        if (!this.highDetail || this.renderMode !== 'surface') return;
         if (active !== id) restoreOverview();
         if (available.has(id)) {
           available.get(id).traverse(child => { if (child.isMesh) child.geometry = smoothNeuronGeometry(child.geometry); });
