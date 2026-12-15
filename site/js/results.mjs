@@ -32,7 +32,7 @@ function chart(sweep) {
   const root = $('loss-chart');
   const width = root.clientWidth < 520 ? 360 : 720;
   const height = width === 360 ? 265 : 320;
-  const left = 43, right = width - 18, top = 20, bottom = height - 48;
+  const left = 43, right = width - 25, top = 20, bottom = height - 48;
   const points = [...sweep.plain, ...sweep.rescaled];
   const minP = Math.min(...points.map(r => r.p)), maxP = Math.max(...points.map(r => r.p));
   const maxY = Math.ceil(Math.max(...points.map(r => r.mean_mn9_hz)) / 20) * 20 || 20;
@@ -46,8 +46,15 @@ function chart(sweep) {
     root.append(svg('line',{x1:left,y1:y(v),x2:right,y2:y(v),stroke:'var(--plot-grid)'}),
       svg('text',{x:left-7,y:y(v)+4,'text-anchor':'end'},fmt(v,0)));
   }
-  for (const p of [...new Set(points.map(r=>r.p))].sort((a,b)=>a-b)) {
-    root.append(svg('text',{x:x(p),y:bottom+17,'text-anchor':'middle'},pct(p)));
+  // Keep the endpoints; thin only labels, never measured points.
+  const ticks = [...new Set(points.map(r=>r.p))].sort((a,b)=>a-b);
+  const visibleTicks = [ticks[0]];
+  for (const p of ticks.slice(1,-1)) {
+    if (x(p)-x(visibleTicks.at(-1)) >= 40 && x(maxP)-x(p) >= 40) visibleTicks.push(p);
+  }
+  if (ticks.length > 1) visibleTicks.push(maxP);
+  for (const p of visibleTicks) {
+    root.append(svg('text',{x:x(p),y:bottom+17,'text-anchor':'middle',class:'loss-x-tick'},pct(p)));
   }
   root.append(svg('text',{x:left,y:14},'MN9 (Hz)'),
     svg('text',{x:(left+right)/2,y:height-9,'text-anchor':'middle'},'Synapses kept'));

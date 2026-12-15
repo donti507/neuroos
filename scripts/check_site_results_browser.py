@@ -16,6 +16,10 @@ with sync_playwright() as p:
         assert page.locator("#condition-table tbody tr").count() == 3
         assert page.locator("#replication-table tbody tr").count() == 2
         assert page.locator("#loss-chart polyline").count() == 2
+        assert page.locator("#loss-chart .loss-x-tick").evaluate_all("""nodes => {
+            const boxes = nodes.map(n => n.getBoundingClientRect());
+            return boxes.every((b, i) => i === 0 || boxes[i-1].right <= b.left);
+        }""")
         assert "EXPERIMENTAL" in page.locator(".l4-banner").inner_text()
         assert "DNge031" in page.locator("#replication-table").inner_text()
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
