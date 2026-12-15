@@ -1,0 +1,11 @@
+{
+ "dataset": "male-cns:v1.0",
+ "units": "micrometers",
+ "unit_factor": 0.008,
+ "precut_faces": 300000,
+ "ultra_faces": 25000,
+ "overview_faces": 4000,
+ "smoothing": "taubin 10+5",
+ "fragments_dropped_below": "2% of largest component",
+ "failed": []
+}
