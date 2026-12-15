@@ -7,7 +7,7 @@
 **Robustness reports for connectome-constrained neural circuit models.**
 
 [![PyPI](https://img.shields.io/pypi/v/neuroos?color=6366f1&label=pip%20install%20neuroos)](https://pypi.org/project/neuroos/)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24989279.svg)](https://doi.org/10.5281/zenodo.24989279)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24989278.svg)](https://doi.org/10.5281/zenodo.24989278)
 [![CI](https://github.com/donti507/neuroos/actions/workflows/ci.yml/badge.svg)](https://github.com/donti507/neuroos/actions/workflows/ci.yml)
 [![Live demo](https://img.shields.io/badge/live%20demo-3D%20brain-22c55e)](https://donti507.github.io/neuroos/)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/donti507/neuroos/blob/main/notebooks/NeuroOS_Quickstart.ipynb)
@@ -177,9 +177,9 @@ If NeuroOS helps your work, please cite **both** the software and the paper:
 @software{yad_nabila_neuroos_2026,
   title   = {NeuroOS},
   author  = {Yad, M. A. A. and Nabila, N. T.},
-  version = {0.1.0},
+  version = {0.2.0},
   year    = {2026},
-  doi     = {10.5281/zenodo.24989279},
+  doi     = {10.5281/zenodo.24989278},
   url     = {https://github.com/donti507/neuroos}
 }
 
