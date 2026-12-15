@@ -398,3 +398,75 @@ def test_nt_scan_pairing_and_ranking(tmp_path, monkeypatch):
     assert [(r["neuron_id"], r["cell_type"], r["top_nt"], r["mn9_diff_hz"]) for r in rows] == [
         ("101", "X", "glutamate", 6), ("102", "Y", "acetylcholine", -4)
     ]
+    sel = result["nt_scan"]["candidate_selection"]
+    assert sel["scan_top_requested"] == 2
+    assert sel["n_eligible_after_excluding_stim_and_mn9"] == 2
+    assert sel["n_selected"] == 2
+
+
+def test_nt_scan_ids_replication_candidate_meta_and_nt_extras(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / "scripts"))
+    import l4_shiu_robustness as l4
+
+    stim = list(map(str, l4.SUGAR_GRN_IDS[:10]))
+    ids = stim + ["101", "102", "103", l4.MN9_ID]
+    comp, conn, nt = tmp_path / "comp.csv", tmp_path / "conn.parquet", tmp_path / "nt.tsv"
+    pd.DataFrame({"flywire_id": ids}).to_csv(comp, index=False)
+    pd.DataFrame({
+        "pre": [stim[0], "101", "102", "103"],
+        "post": ["101", l4.MN9_ID, l4.MN9_ID, l4.MN9_ID],
+        "weight": [5, -10, 1, 50],
+    }).to_parquet(conn, index=False)
+    pd.DataFrame({
+        "root_id": ["101", "102"],
+        "cell_type": ["IN1", "IN2"],
+        "top_nt": ["glutamate", "acetylcholine"],
+        "top_nt_conf": [0.91, 0.77],
+        "known_nt": ["GLUT", ""],
+    }).to_csv(nt, sep="\t", index=False)
+
+    # 1. Default candidate selection with scan_top=40 -> only 1 eligible (101)
+    def sim_const(spec, seed, **kwargs):
+        weights = pd.read_parquet(spec.connectivity_parquet)["Excitatory x Connectivity"].tolist()
+        return {l4.MN9_ID: float(sum(weights[1:4])) + 0.1 * seed}
+
+    monkeypatch.setattr(l4, "simulate_shiu_lif", sim_const)
+    res_auto = l4.run_l4_robustness(
+        comp_csv=comp, conn_parquet=conn, nt_csv=nt,
+        out_dir=tmp_path / "auto", only="nt_scan", seeds=[0], scan_top=40,
+    )
+    sel = res_auto["nt_scan"]["candidate_selection"]
+    assert sel["scan_top_requested"] == 40
+    assert sel["n_receiving_from_stim"] == 1
+    assert sel["n_sending_to_mn9"] == 3
+    assert sel["n_eligible_after_excluding_stim_and_mn9"] == 1
+    assert sel["n_selected"] == 1
+    assert "Returned 1 of 40 requested" in sel["note"]
+    assert res_auto["nt_scan"]["neurons"][0]["top_nt_conf"] == pytest.approx(0.91)
+    assert res_auto["nt_scan"]["neurons"][0]["known_nt"] == "GLUT"
+
+    # 2. Explicit --scan-ids with 5 paired seeds -> mean, sd, and TOST verdict
+    res_rep = l4.run_l4_robustness(
+        comp_csv=comp, conn_parquet=conn, nt_csv=nt,
+        out_dir=tmp_path / "rep", only="nt_scan",
+        seeds=[0, 1, 2, 3, 4], n_trials=12, scan_ids=["101", "102"], margin_hz=2.2,
+    )
+    scan_rep = res_rep["nt_scan"]
+    assert scan_rep["seeds"] == [0, 1, 2, 3, 4]
+    assert scan_rep["n_trials"] == 12
+    assert scan_rep["scan_ids"] == ["101", "102"]
+    r101, r102 = scan_rep["neurons"]
+    assert r101["mn9_diff_hz"] == pytest.approx(20.0)
+    assert r101["mn9_diff_sd_hz"] == pytest.approx(0.0)
+    assert r101["verdict"]["verdict"] == "FRAGILE"
+    assert r102["mn9_diff_hz"] == pytest.approx(-2.0)
+    assert r102["top_nt_conf"] == pytest.approx(0.77)
+    assert r102["known_nt"] == ""
+
+    # 3. Missing --scan-ids -> ValueError (assert-free)
+    with pytest.raises(ValueError, match="not in completeness CSV"):
+        l4.run_l4_robustness(
+            comp_csv=comp, conn_parquet=conn, nt_csv=nt,
+            out_dir=tmp_path / "bad", only="nt_scan", seeds=[0], scan_ids=["999999"],
+        )
+
