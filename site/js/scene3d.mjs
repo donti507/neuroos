@@ -2,6 +2,7 @@ import { lightStage, glassRegion, activityHalo } from './stage.mjs';
 import * as THREE from '../vendor/three.module.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { familyOf } from './anatomy.mjs';
+import { smoothNeuronGeometry, FrameBudget } from './surface-quality.mjs';
 
 
 const hdScenes = new Map();
@@ -99,7 +100,11 @@ export class AnatomyView {
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.zoomToCursor = true;
     this.earlyRequests = new Set();
-    this.loadDetail = family => this.earlyRequests.add(family);
+    this.loadDetail = id => this.earlyRequests.add(String(id));
+    this.frameBudget = new FrameBudget();
+    this.mobileQuality = matchMedia('(pointer: coarse), (max-width: 650px)').matches;
+    this.highDetail = true;
+    this.detailId = null;
     this.controls.addEventListener('change', () => this.requestRender());
     this.hemisphere = new THREE.HemisphereLight();
     this.key = new THREE.DirectionalLight();
@@ -224,7 +229,7 @@ export class AnatomyView {
         else {
           const record = this.records.find(item => item.id === best);
           this.color(new Set([record.family]), new Set([best]), this.paint?.intensities, this.paint?.difference);
-          this.loadDetail(record.family);
+          this.loadDetail(best);
         }
       });
     }
@@ -256,7 +261,7 @@ export class AnatomyView {
     const [x,y,z] = this.bundle.norm.size;
     this.fitDistance = Math.max(x / this.camera.aspect, y) * 0.58 / Math.tan(this.camera.fov * Math.PI / 360) + z/2;
     if (previousFit) this.camera.position.sub(this.controls.target).multiplyScalar(this.fitDistance/previousFit).add(this.controls.target);
-    this.ao?.setSize(width,height);
+    this.ao?.setSize(Math.max(1, Math.round(width * 0.75)), Math.max(1, Math.round(height * 0.75)));
     this.requestRender();
   }
 
@@ -320,12 +325,19 @@ export class AnatomyView {
       const rotate = this.turntable && !this.motion?.matches && !document.hidden;
       this.controls.autoRotate = rotate;
       if (rotate) this.controls.update(Math.min((now - (this.lastFrame ?? now))/1000, 0.1));
+      const interval = this.lastFrame == null ? 0 : now - this.lastFrame;
       this.lastFrame = now;
+      if (this.mobileQuality && this.ao && this.frameBudget.add(interval)) {
+        this.ao.dispose();
+        this.ao = null;
+        this.container.dataset.ao = 'disabled-low-fps';
+      }
       this.renderer.render(this.scene, this.camera);
       if (this.ao && this.meshGroup?.visible) {
-        this.lines.visible = this.glass.visible = false;
-        this.ao.render(this.renderer);
-        this.lines.visible = this.glass.visible = true;
+        const lineVisibility = this.lines.visible, glassVisibility = this.glass.visible, gridVisibility = this.grid.visible;
+        this.lines.visible = this.glass.visible = this.grid.visible = false;
+        try { this.ao.render(this.renderer); }
+        finally { this.lines.visible = lineVisibility; this.glass.visible = glassVisibility; this.grid.visible = gridVisibility; }
       }
       if (this.hasHalo) this.drawHalo(this);
       if (rotate) this.requestRender();
@@ -363,7 +375,7 @@ export class AnatomyView {
     const recordMap = new Map(this.records.map(record => [record.id, record]));
     const sphere = new THREE.SphereGeometry(1, 24, 16);
     const attach = (id, node) => {
-      const material = new THREE.MeshPhysicalMaterial({ roughness: 0.45, metalness: 0, clearcoat: 0.18, clearcoatRoughness: 0.55, side: THREE.DoubleSide });
+      const material = new THREE.MeshStandardMaterial({ roughness: 0.52, metalness: 0, flatShading: false, side: THREE.DoubleSide });
       // Subpixel triangles can produce undefined lighting derivatives on some GPUs.
       // Keep the neuron hue when the standard lighting calculation breaks down.
       material.onBeforeCompile = shader => {
@@ -378,7 +390,7 @@ export class AnatomyView {
       let found = false;
       node.traverse(child => {
         if (!child.isMesh) return;
-        if (!child.geometry.attributes.normal) child.geometry.computeVertexNormals();
+        child.geometry = smoothNeuronGeometry(child.geometry);
         child.material = material;
         if (region) {
           const soma = new THREE.Mesh(sphere, new THREE.MeshStandardMaterial({roughness: 0.93}));
@@ -454,69 +466,113 @@ export class AnatomyView {
       badge.setAttribute('role', 'status');
       badge.hidden = true;
       this.container.append(badge);
-      const pending = new Set();
-      const installed = new Set();
-      const isVisible = record => this.paint?.selected
-        ? this.paint.selected.has(record.id) : this.paint?.families.has(record.family);
-      const fileForType = new Map();
+      const pending = new Map();
+      const available = new Map();
+      const fileForId = new Map();
       for (const [family, entry] of Object.entries(files)) {
-        for (const id of entry.ids) fileForType.set(recordMap.get(id)?.family, family);
+        for (const id of entry.ids) fileForId.set(String(id), family);
       }
-      this.loadDetail = async (type, fromZoom = false) => {
-        const family = fileForType.get(type);
-        const entry = files[family];
-        if (!entry || pending.has(family) || installed.has(family)) return;
-        if ((!fromZoom || family === 'ER') && !this.records.some(record => record.family === type && isVisible(record))) return;
-        pending.add(family);
-        badge.textContent = 'HD loading…';
-        badge.hidden = false;
+      const detail = document.createElement('button');
+      detail.type = 'button';
+      detail.className = 'scene-grid-toggle';
+      detail.style.right = '9rem';
+      detail.textContent = 'High detail';
+      detail.setAttribute('aria-pressed', 'true');
+      this.container.append(detail);
+      let wanted = null;
+      let active = null;
+      const repaint = () => {
+        if (this.paint) this.color(this.paint.families, this.paint.selected, this.paint.intensities, this.paint.difference);
+        this.requestRender();
+      };
+      const restoreOverview = () => {
+        if (active !== null) {
+          available.get(active).visible = false;
+          this.activeNodes.set(active, coarse.get(active));
+          active = null;
+        }
+        delete this.container.dataset.hdNeuron;
+        repaint();
+      };
+      const activate = id => {
+        if (!this.highDetail || wanted !== id || !available.has(id)) return;
+        restoreOverview();
+        coarse.get(id).visible = false;
+        this.activeNodes.set(id, available.get(id));
+        active = id;
+        this.container.dataset.hdNeuron = id;
+        repaint();
+      };
+      this.loadDetail = async rawId => {
+        const id = String(rawId);
+        const family = fileForId.get(id);
+        if (!family) return;
+        wanted = id;
+        if (!this.highDetail) return;
+        if (active !== id) restoreOverview();
+        if (available.has(id)) {
+          available.get(id).traverse(child => { if (child.isMesh) child.geometry = smoothNeuronGeometry(child.geometry); });
+          activate(id); return;
+        }
+        if (!pending.has(family)) {
+          const entry = files[family];
+          badge.textContent = 'HD loading…';
+          badge.hidden = false;
+          pending.set(family, (async () => {
+            const scene = await familyScene(base, entry, loader);
+            const expected = new Set(entry.ids.map(String));
+            const matched = new Map();
+            scene.traverse(child => {
+              if (!child.isMesh) return;
+              let parent = child;
+              while (parent && !expected.has(parent.name)) parent = parent.parent;
+              if (!parent || !coarse.has(parent.name)) throw Error('Unexpected HD mesh');
+              child.material = materialsById.get(parent.name)[0];
+              matched.set(parent.name,parent);
+            });
+            if (matched.size !== expected.size) throw Error('Incomplete HD family');
+            // Keep downloaded family surfaces hidden until individually selected.
+            for (const [id,node] of matched) { node.visible = false; available.set(id,node); }
+            group.add(scene);
+          })().finally(() => {
+            pending.delete(family);
+            badge.hidden = pending.size === 0;
+          }));
+        }
         try {
-          const scene = await familyScene(base, entry, loader);
-          const expected = new Set(entry.ids);
-          const matched = new Map();
-          scene.traverse(child => {
-            if (!child.isMesh) return;
-            let parent = child;
-            while (parent && !expected.has(parent.name)) parent = parent.parent;
-            if (!parent || !coarse.has(parent.name)) throw Error('Unexpected HD mesh');
-            if (!child.geometry.attributes.normal) child.geometry.computeVertexNormals();
-            child.material = materialsById.get(parent.name)[0];
-            matched.set(parent.name,parent);
-          });
-          if (matched.size !== expected.size) throw Error('Incomplete HD family');
-          group.add(scene);
-          for (const [id,node] of matched) {
-            coarse.get(id).visible = false;
-            this.activeNodes.set(id,node);
-            node.visible = isVisible(recordMap.get(id));
+          await pending.get(family);
+          if (wanted === id && this.highDetail) {
+            available.get(id).traverse(child => {
+              if (child.isMesh) child.geometry = smoothNeuronGeometry(child.geometry);
+            });
+            activate(id);
           }
-          installed.add(family);
-          this.container.dataset.hdFamilies = [...installed].join(',');
-          if (this.paint) this.color(this.paint.families, this.paint.selected, this.paint.intensities, this.paint.difference);
-          this.requestRender();
         } catch {
-          // Leave overview surfaces in place. A later selection can retry.
-        } finally {
-          pending.delete(family);
-          badge.hidden = pending.size === 0;
+          // A failed asset request must not replace the overview.
+          if (wanted === id) { badge.textContent = 'HD unavailable'; badge.hidden = false; }
         }
       };
+      detail.addEventListener('click', () => {
+        this.highDetail = !this.highDetail;
+        detail.setAttribute('aria-pressed', String(this.highDetail));
+        if (!this.highDetail) restoreOverview();
+        else if (wanted !== null) this.loadDetail(wanted);
+      });
       const detailAtTarget = () => {
         if (this.camera.position.distanceTo(this.controls.target) >= this.fitDistance * 0.7) return;
-        let nearest;
-        let distance = Infinity;
+        let nearest, distance = Infinity;
         for (const record of this.records) {
-          if ((record.family === 'ER' || this.paint?.selected) && !isVisible(record)) continue;
+          const visible = this.paint?.selected ? this.paint.selected.has(record.id) : this.paint?.families.has(record.family);
+          if (!visible) continue;
           const d = record.center.distanceToSquared(this.controls.target);
           if (d < distance) { nearest = record; distance = d; }
         }
-        if (nearest) this.loadDetail(nearest.family, true);
+        if (nearest) this.loadDetail(nearest.id);
       };
       this.controls.addEventListener('end', detailAtTarget);
-      for (const family of this.earlyRequests) this.loadDetail(family);
-      this.loadDetail('EPG');
-      detailAtTarget();
+      for (const id of this.earlyRequests) this.loadDetail(id);
     }
+    this.container.dataset.meshReady = 'true';
     this.earlyRequests.clear();
     this.container.append(toggle);
     refresh();

@@ -1,0 +1,3 @@
+# Viewer surface quality
+Goal: smooth rendering without changing scientific data or mesh coordinates. Acceptance: crease-aware normals, standard materials, adaptive SSAO, overview by default, selected-neuron HD toggle, antialiasing, comparison screenshots and FPS, unmerged PR.
+Changes: viewer, stage, workbench, normal/frame-budget module, unit tests, Playwright comparison and CI. Existing HD assets are family bundles; download is family-level but activation is individual. No anatomical assets or scientific inputs changed. FlyWire has skeletons only. Software-rendered CI FPS is browser cadence, not physical GPU performance. CI verification pending at commit creation.

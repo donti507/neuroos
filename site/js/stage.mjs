@@ -7,8 +7,10 @@ export function lightStage(view) {
   scene.fog = new THREE.FogExp2(0x05070d, 0.105);
   const room = new RoomEnvironment();
   const generator = new THREE.PMREMGenerator(renderer);
-  scene.environment = generator.fromScene(room, 0.05).texture;
-  scene.environmentIntensity = 0.38;
+  const environment = generator.fromScene(room, 0.05);
+  scene.environment = environment.texture;
+  view.environmentTarget = environment;
+  scene.environmentIntensity = 0.55;
   generator.dispose();
   room.dispose();
   const rim = new THREE.DirectionalLight(0xc9d1ff, 1.15);
@@ -18,18 +20,19 @@ export function lightStage(view) {
   const gl = renderer.getContext();
   const info = gl.getExtension('WEBGL_debug_renderer_info');
   const gpu = info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL);
-  if (!gpu || /swiftshader|llvmpipe|software|intel.*(?:HD|UHD)|mali|adreno/i.test(gpu)
-      || (navigator.deviceMemory ?? 8) < 6 || !renderer.extensions.has('EXT_color_buffer_float')) return;
+  view.container.dataset.ao = 'unsupported';
+  if ((gpu && /swiftshader|llvmpipe|software/i.test(gpu)) || !renderer.extensions.has('EXT_color_buffer_float')) return;
   import('../vendor/addons/postprocessing/SSAOPass.js').then(({ SSAOPass }) => {
     const pass = new SSAOPass(scene, view.camera, 1, 1, 12);
     pass.renderToScreen = true;
     pass.kernelRadius = 3;
     pass.minDistance = 0.001;
     pass.maxDistance = 0.02;
-    pass.setSize(Math.max(1, view.width), Math.max(1, view.height));
+    pass.setSize(Math.max(1, Math.round((view.width || 1)*0.75)), Math.max(1, Math.round((view.height || 1)*0.75)));
     view.ao = pass;
+    view.container.dataset.ao = 'enabled';
     view.requestRender();
-  });
+  }).catch(() => { view.container.dataset.ao = 'unsupported'; });
 }
 
 export function glassRegion(positions) {
