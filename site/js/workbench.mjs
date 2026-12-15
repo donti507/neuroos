@@ -25,7 +25,12 @@ function lazyView(container, dataset, onSelect, onReady) {
       const view = new AnatomyView(container, bundle, onSelect);
       onReady(view);
       if (dataset === 'mcns') {
-        const manifest = await json(`${base}/meshes/manifest.json`);
+        const [manifest, ultra] = await Promise.all([json(`${base}/meshes/manifest.json`),json(`${base}/meshes_ultra/manifest.json`)]);
+        if(ultra?.units==='micrometers' && ultra.dataset==='male-cns:v1.0'){
+          view.ultraManifest=ultra; view.ultraBase=base+'/meshes_ultra';
+          const panel=container.closest('[data-workbench]')?.querySelector('[data-mesh-info]');
+          if(panel) panel.textContent=`Dataset: ${ultra.dataset} · Units: ${ultra.units} · Ultra target faces: ${ultra.ultra_faces} · Overview target faces: ${ultra.overview_faces} · Smoothing: ${ultra.smoothing} · Fragment filter: ${ultra.fragments_dropped_below}`;
+        }
         if (manifest?.file || Array.isArray(manifest?.meshes)) {
           await view.loadMeshes(`${base}/meshes`, manifest).catch(() => {
             container.dataset.meshFallback = 'lines';

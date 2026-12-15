@@ -297,6 +297,7 @@ export class AnatomyView {
     this.smoothButton.setAttribute('aria-pressed',String(mode==='smooth'));
     this.surfaceButton?.setAttribute('aria-pressed',String(mode==='surface'));
     if (mode === 'surface' && this.paint?.selected?.size === 1) this.loadDetail([...this.paint.selected][0]);
+    this.updateUltraControls?.();
     if (this.paint) this.color(this.paint.families,this.paint.selected,this.paint.intensities,this.paint.difference);
     this.requestRender();
   }
@@ -402,6 +403,129 @@ export class AnatomyView {
     });
   }
 
+
+  installUltra(loader, group, coarse, materials, records) {
+    const base = this.ultraBase;
+    const cache = new Map();
+    const nodes = new Map();
+    let overview = null, overviewPromise = null, smooth = false, wanted = null, active = null;
+    let generation = 0, overviewGeneration = 0;
+    const status = document.createElement('span');
+    status.className = 'ultra-status';
+    status.setAttribute('role','status');
+    this.container.append(status);
+    const tools = document.createElement('div');
+    tools.className = 'ultra-tools';
+    const reveal = document.createElement('button');
+    reveal.type='button'; reveal.textContent='Surface options';
+    reveal.setAttribute('aria-expanded','false');
+    const toggle = document.createElement('button');
+    toggle.type='button'; toggle.textContent='Smooth surfaces (29 MiB)';
+    toggle.setAttribute('aria-pressed','false');
+    tools.append(reveal,toggle); this.container.append(tools);
+    let expanded = false;
+    const repaint = () => {
+      if(this.paint) this.color(this.paint.families,this.paint.selected,this.paint.intensities,this.paint.difference);
+      this.requestRender();
+    };
+    this.updateUltraControls = () => {
+      tools.hidden = this.renderMode !== 'surface';
+      reveal.hidden = !this.mobileQuality;
+      toggle.hidden = this.mobileQuality && !expanded;
+    };
+    reveal.onclick=()=>{expanded=!expanded;reveal.setAttribute('aria-expanded',String(expanded));this.updateUltraControls();};
+    const decode = async url => {
+      const response=await fetch(url);
+      if(!response.ok) throw Error('Mesh download failed');
+      return (await loader.parseAsync(await response.arrayBuffer(),base+'/')).scene;
+    };
+    const prepare = (node,id) => {
+      let count=0;
+      node.traverse(child=>{
+        if(!child.isMesh) return;
+        if(!child.geometry.attributes.normal) child.geometry.computeVertexNormals();
+        child.material=materials.get(id)[0];
+        count++;
+      });
+      if(!count) throw Error('Missing mesh geometry');
+      node.visible=false;
+      return node;
+    };
+    const reconcile = () => {
+      for(const [id,coarseNode] of coarse) {
+        const next = id===active && nodes.has(id) ? nodes.get(id) : smooth && overview?.has(id) ? overview.get(id) : coarseNode;
+        const previous=this.activeNodes.get(id);
+        if(previous && previous!==next) previous.visible=false;
+        this.activeNodes.set(id,next);
+      }
+      if(active) this.container.dataset.ultraNeuron=active;
+      else delete this.container.dataset.ultraNeuron;
+      this.container.dataset.smoothSurfaces=String(smooth);
+      repaint();
+    };
+    this.loadDetail=async rawId=>{
+      const id=String(rawId);
+      if(!/^\d+$/.test(id)||!coarse.has(id)) return;
+      wanted=id;
+      if(this.renderMode!=='surface') return;
+      const ticket=++generation;
+      if(active!==id){active=null;reconcile();}
+      status.textContent='Loading ultra mesh…';
+      try {
+        if(!cache.has(id)) cache.set(id,decode(base+'/ultra/'+id+'.glb').then(scene=>{
+          prepare(scene,id); group.add(scene); nodes.set(id,scene); return scene;
+        }).catch(error=>{cache.delete(id);throw error;}));
+        await cache.get(id);
+        if(ticket!==generation||wanted!==id||this.renderMode!=='surface') return;
+        active=id; reconcile(); status.textContent='Ultra detail · '+id;
+      } catch {
+        if(ticket===generation) status.textContent='Ultra unavailable · overview retained';
+      }
+    };
+    toggle.onclick=async()=>{
+      const ticket=++overviewGeneration;
+      if(smooth||toggle.getAttribute('aria-pressed')==='true'){
+        smooth=false;toggle.setAttribute('aria-pressed','false');reconcile();return;
+      }
+      toggle.setAttribute('aria-pressed','true');
+      status.textContent='Loading smooth overview (29 MiB)…';
+      try {
+        if(!overviewPromise) overviewPromise=decode(base+'/overview_smooth.glb').then(scene=>{
+          const matched=new Map();
+          scene.traverse(child=>{
+            if(!child.isMesh) return;
+            let parent=child;
+            while(parent&&!coarse.has(parent.name)) parent=parent.parent;
+            if(!parent) throw Error('Unmapped overview neuron');
+            matched.set(parent.name,parent);
+          });
+          if(matched.size!==coarse.size) throw Error('Incomplete smooth overview');
+          for(const [id,node] of matched) prepare(node,id);
+          group.add(scene); overview=matched;
+        }).catch(error=>{overviewPromise=null;throw error;});
+        await overviewPromise;
+        if(ticket!==overviewGeneration) return;
+        smooth=true;reconcile();status.textContent='Smooth overview loaded';
+      } catch {
+        if(ticket===overviewGeneration){toggle.setAttribute('aria-pressed','false');status.textContent='Smooth overview unavailable';}
+      }
+    };
+    const detailAtTarget=()=>{
+      if(this.renderMode!=='surface'||this.camera.position.distanceTo(this.controls.target)>=this.fitDistance*.7) return;
+      let nearest=null,distance=Infinity;
+      for(const record of this.records){
+        const visible=this.paint?.selected?this.paint.selected.has(record.id):this.paint?.families.has(record.family);
+        if(!visible) continue;
+        const d=record.center.distanceToSquared(this.controls.target);
+        if(d<distance){nearest=record;distance=d;}
+      }
+      if(nearest) this.loadDetail(nearest.id);
+    };
+    this.controls.addEventListener('end',detailAtTarget);
+    this.updateUltraControls();
+    for(const id of this.earlyRequests) this.loadDetail(id);
+  }
+
   async loadMeshes(base, manifest) {
     const [{ GLTFLoader }, { DRACOLoader }, { MeshoptDecoder }] = await Promise.all([
       import('../vendor/addons/loaders/GLTFLoader.js'),
@@ -486,7 +610,7 @@ export class AnatomyView {
         }));
       }
     } finally {
-      if (!manifest.hd) draco.dispose();
+      if (!manifest.hd || this.ultraManifest) draco.dispose();
     }
     if (!materialsById.size) return;
     this.meshes = materialsById;
@@ -507,7 +631,7 @@ export class AnatomyView {
     };
     this.surfaceButton = toggle;
     toggle.addEventListener('click', () => this.setRenderMode('surface'));
-    const files = manifest.hd?.files;
+    const files = this.ultraManifest ? null : manifest.hd?.files;
     if (files) {
       const badge = document.createElement('span');
       badge.className = 'scene-label';
@@ -624,6 +748,7 @@ export class AnatomyView {
       this.controls.addEventListener('end', detailAtTarget);
       for (const id of this.earlyRequests) this.loadDetail(id);
     }
+    if (this.ultraManifest) this.installUltra(loader, group, coarse, materialsById, recordMap);
     this.container.dataset.meshReady = 'true';
     this.earlyRequests.clear();
     this.container.append(toggle);
