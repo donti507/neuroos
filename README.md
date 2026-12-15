@@ -11,10 +11,10 @@
 [![CI](https://github.com/donti507/neuroos/actions/workflows/ci.yml/badge.svg)](https://github.com/donti507/neuroos/actions/workflows/ci.yml)
 [![Live demo](https://img.shields.io/badge/live%20demo-3D%20brain-22c55e)](https://donti507.github.io/neuroos/)
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/donti507/neuroos/blob/main/notebooks/NeuroOS_Quickstart.ipynb)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/donti507/neuroos/blob/main/LICENSE)
 [![arXiv](https://img.shields.io/badge/arXiv-2610.29205-b31b1b.svg)](https://arxiv.org/abs/2610.29205)
 
-<img src="docs/images/neuroos_hero.png" alt="434 real male-CNS compass neurons in 3D, with the EB, PB, FB and NO brain regions" width="88%">
+<img src="https://raw.githubusercontent.com/donti507/neuroos/main/docs/images/neuroos_hero.png" alt="434 real male-CNS compass neurons in 3D, with the EB, PB, FB and NO brain regions" width="88%">
 
 **[🌐 Open the live 3D demo](https://donti507.github.io/neuroos/)** · **[⚡ Quickstart](#-quickstart-3-commands)** · **[📊 What you get](#-what-you-get-a-4-part-robustness-report)** · **[📖 Cite](#-how-to-cite)**
 
@@ -28,7 +28,7 @@ Every connectome is a **reconstruction**: different flies, different labs, diffe
 If you build a model on one connectome, **would it predict the same thing on another?**
 
 <div align="center">
-<img src="docs/images/neuroos_demo.gif" alt="The same compass model run with its original wiring and with FlyWire wiring swapped in; the two heading bumps end far apart" width="88%">
+<img src="https://raw.githubusercontent.com/donti507/neuroos/main/docs/images/neuroos_demo.gif" alt="The same compass model run with its original wiring and with FlyWire wiring swapped in; the two heading bumps end far apart" width="88%">
 
 <sub><b>Same model, two wirings.</b> Left: original male-CNS wiring. Right: FlyWire wiring swapped in.
 In demo case B the heading bump ends ~108° away. <i>Numbers are computed live by <code>neuroos demo-export</code>, not hard-coded.</i></sub>
@@ -57,7 +57,7 @@ docker build --build-arg GIT_COMMIT=$(git rev-parse HEAD) -t neuroos .
 mkdir -p out && docker run --rm -v "$(pwd)/out:/out" neuroos
 ```
 
-Full guide, including the 46-case parity gate: [docs/REPRODUCE.md](docs/REPRODUCE.md).
+Full guide, including the 46-case parity gate: [docs/REPRODUCE.md](https://github.com/donti507/neuroos/blob/main/docs/REPRODUCE.md).
 </details>
 
 <details>
@@ -94,6 +94,10 @@ Writes per-neuron activity, bump angles, failure types, changed edges and report
 > Early warning: noise-trained networks (`noise = 0.5`) or set B networks. Outside these, NeuroOS still runs, but says so.
 
 ---
+
+## 🧪 Whole-brain result: Shiu et al. (2024) under connectome error
+
+EXPERIMENTAL, in-silico. In the Shiu whole-brain model (FlyWire v783, sugar → MN9), random synapse loss acts through total input: with the remaining weights rescaled, the MN9 response holds even at 50% loss. Transmitter-label errors matter more: inverting the label of one low-confidence neuron (DNge031) changes MN9 by about half in every draw. Numbers, methods and raw reports: [docs/L4_RESULTS.md](https://github.com/donti507/neuroos/blob/main/docs/L4_RESULTS.md) · [Results page](https://donti507.github.io/neuroos/results.html).
 
 ## 🔬 How it works
 
@@ -201,6 +205,6 @@ If NeuroOS helps your work, please cite **both** the software and the paper:
 
 **Built to make connectome models honest.** ⭐ *Star the repo if you think every model should come with a robustness report.*
 
-[AGENTS.md](AGENTS.md) · engineering and epistemic standards  ·  [docs/STATUS.md](docs/STATUS.md) · module status
+[AGENTS.md](https://github.com/donti507/neuroos/blob/main/AGENTS.md) · engineering and epistemic standards  ·  [docs/STATUS.md](https://github.com/donti507/neuroos/blob/main/docs/STATUS.md) · module status
 
 </div>
