@@ -281,3 +281,40 @@ jobs:
           name: site-results-screenshots
           path: artifacts/site-results/*.png
           if-no-files-found: warn
+
+  site-smooth:
+    name: Viewer before/after screenshots and FPS
+    if: github.event_name == 'pull_request' && github.head_ref == 'site-smooth'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install NeuroOS and browser
+        run: |
+          python -m pip install -e . playwright
+          python -m playwright install --with-deps chromium
+          neuroos fetch-data
+          neuroos demo-export --out site/data/demo
+      - name: Compare original and improved viewer
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add --detach /tmp/site-before "$BASE_SHA"
+          cp -a site/data/demo /tmp/site-before/site/data/
+          python -m http.server 8765 --directory site > /tmp/site-after.log 2>&1 &
+          after_pid=$!
+          python -m http.server 8766 --directory /tmp/site-before/site > /tmp/site-before.log 2>&1 &
+          before_pid=$!
+          trap 'kill "$after_pid" "$before_pid"' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8765/explore.html >/dev/null && curl -fsS http://127.0.0.1:8766/explore.html >/dev/null && break; sleep 1; done
+          python scripts/check_site_smooth_browser.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: site-smooth-comparison
+          path: artifacts/site-smooth/
+          if-no-files-found: warn

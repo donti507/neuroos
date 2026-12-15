@@ -217,7 +217,6 @@ export async function mountWorkbench() {
   let neurons = new Map();
   let selection;
   let highlighted;
-  const requestedFamilies = new Set();
   let timer;
   let startTime;
   let startStep;
@@ -253,10 +252,6 @@ export async function mountWorkbench() {
       else families.add(family);
       button.setAttribute('aria-pressed', families.has(family));
       clearSelection();
-      if (families.has(family)) {
-        requestedFamilies.add(family);
-        views.forEach(view => view.loadDetail(family));
-      } else requestedFamilies.delete(family);
     });
     find('families').append(button);
   }
@@ -282,8 +277,7 @@ export async function mountWorkbench() {
     lazyView(container, 'mcns', inspect, view => {
       views.set(container.dataset.scene, view);
       paint();
-      for (const family of requestedFamilies) view.loadDetail(family);
-      if (selectedNeuron) view.loadDetail(familyOf(neurons.get(selectedNeuron)));
+      if (selectedNeuron) view.loadDetail(selectedNeuron);
     });
   }
 
@@ -352,7 +346,7 @@ export async function mountWorkbench() {
     if (!target) {
       highlighted = neuron ? new Set([id]) : undefined;
       paint();
-      if (neuron) views.forEach(view => view.loadDetail(familyOf(neuron)));
+      if (neuron) views.forEach(view => view.loadDetail(id));
       return;
     }
     if (!neuron) {
@@ -365,7 +359,7 @@ export async function mountWorkbench() {
     drawHeatmap(canvas, changes);
     find('cell').textContent = missing;
     paint();
-    views.forEach(view => view.loadDetail(familyOf(neuron)));
+    views.forEach(view => view.loadDetail(id));
   }
 
   function clearSelection() {
