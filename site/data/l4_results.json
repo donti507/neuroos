@@ -1,0 +1,166 @@
+{
+  "status": "EXPERIMENTAL",
+  "sources": {
+    "plain": "results/l4_shiu/2026-12-13_full_sweep_and_old_conditions/report.json",
+    "rescaled": "results/l4_shiu/2026-12-14_rescaled_sweep/report.json",
+    "conditions": "results/l4_shiu/2026-12-15_conditions_corrected/report.json",
+    "replication": "results/l4_shiu/2026-12-15_nt_scan_replication/report.json"
+  },
+  "sweep": {
+    "plain": [
+      {
+        "p": 0.5,
+        "mean_mn9_hz": 0.05,
+        "mean_change_hz": -72.0375,
+        "sd_change_hz": 1.434326,
+        "seeds": 4
+      },
+      {
+        "p": 0.7,
+        "mean_mn9_hz": 13.6625,
+        "mean_change_hz": -58.425,
+        "sd_change_hz": 7.335814,
+        "seeds": 4
+      },
+      {
+        "p": 0.8,
+        "mean_mn9_hz": 50.95,
+        "mean_change_hz": -21.1375,
+        "sd_change_hz": 1.325,
+        "seeds": 4
+      },
+      {
+        "p": 0.9,
+        "mean_mn9_hz": 65.5375,
+        "mean_change_hz": -6.55,
+        "sd_change_hz": 2.637233,
+        "seeds": 4
+      },
+      {
+        "p": 0.95,
+        "mean_mn9_hz": 68.0375,
+        "mean_change_hz": -4.05,
+        "sd_change_hz": 2.514292,
+        "seeds": 4
+      },
+      {
+        "p": 1,
+        "mean_mn9_hz": 72.0875,
+        "mean_change_hz": 0,
+        "sd_change_hz": 0,
+        "seeds": 4
+      }
+    ],
+    "rescaled": [
+      {
+        "p": 0.5,
+        "mean_mn9_hz": 73.0875,
+        "mean_change_hz": 1,
+        "sd_change_hz": 2.933996,
+        "seeds": 4
+      },
+      {
+        "p": 0.7,
+        "mean_mn9_hz": 71.9875,
+        "mean_change_hz": -0.1,
+        "sd_change_hz": 4.614831,
+        "seeds": 4
+      },
+      {
+        "p": 0.8,
+        "mean_mn9_hz": 72.675,
+        "mean_change_hz": 0.5875,
+        "sd_change_hz": 3.641056,
+        "seeds": 4
+      },
+      {
+        "p": 0.9,
+        "mean_mn9_hz": 70.6625,
+        "mean_change_hz": -1.425,
+        "sd_change_hz": 2.206241,
+        "seeds": 4
+      },
+      {
+        "p": 0.95,
+        "mean_mn9_hz": 71.35,
+        "mean_change_hz": -0.7375,
+        "sd_change_hz": 2.877028,
+        "seeds": 4
+      }
+    ]
+  },
+  "conditions": [
+    {
+      "condition": "cross_individual_upper_bound",
+      "mean_change_hz": -33.975,
+      "sd_change_hz": 25.094977,
+      "seeds": 8,
+      "seeds_lower": 7,
+      "verdict": "FRAGILE"
+    },
+    {
+      "condition": "transmitter_sign_flip",
+      "mean_change_hz": -16.3125,
+      "sd_change_hz": 25.531644,
+      "seeds": 8,
+      "seeds_lower": 7,
+      "verdict": "INCONCLUSIVE"
+    },
+    {
+      "condition": "combined",
+      "mean_change_hz": -39.76875,
+      "sd_change_hz": 27.57048,
+      "seeds": 8,
+      "seeds_lower": 8,
+      "verdict": "FRAGILE"
+    }
+  ],
+  "nt_scan": {
+    "replication": [
+      {
+        "neuron_id": "720575940640589171",
+        "cell_type": "DNge031",
+        "top_nt": "gaba",
+        "top_nt_conf": 0.502173,
+        "known_nt": "",
+        "mean_change_hz": 38.85,
+        "sd_change_hz": 1.987101,
+        "percent_change": 53.73444,
+        "seeds": 8,
+        "seed_ids": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "all_same_direction": true
+      },
+      {
+        "neuron_id": "720575940632365905",
+        "cell_type": "CB0051",
+        "top_nt": "acetylcholine",
+        "top_nt_conf": 0.601929,
+        "known_nt": "",
+        "mean_change_hz": -9.525,
+        "sd_change_hz": 2.50642,
+        "percent_change": -13.174274,
+        "seeds": 8,
+        "seed_ids": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7
+        ],
+        "all_same_direction": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Results · NeuroOS</title>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="styles/app.css">
+  <link rel="stylesheet" href="styles/results.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+  <script type="module" src="js/results.mjs"></script>
+</head>
+<body data-page="results">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header"><div class="wrap header-inner flex items-center justify-between gap-4">
+    <a class="brand" href="index.html">Neuro<span>OS</span></a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
+    <nav id="primary-nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="explore.html">Explore 3D</a><a href="experiments.html">Experiments</a><a href="findings.html">Findings</a><a href="results.html" aria-current="page">Results</a><a href="statistics.html">Statistics</a><a href="gallery.html">Gallery</a><a href="docs.html">Docs</a><a href="data.html">Data</a></nav>
+    <div class="header-tools"><a class="header-github" href="https://github.com/donti507/neuroos">GitHub</a><button type="button" class="theme-toggle" data-theme-toggle aria-label="Dark mode" aria-pressed="false"><span>Light</span></button></div>
+  </div></header>
+  <main id="main" class="wrap stack l4-results">
+    <header>
+      <p class="eyebrow">L4 · Shiu et al. sugar → MN9</p>
+      <h1>Results</h1>
+      <p class="l4-banner">EXPERIMENTAL · in-silico, not biological evidence</p>
+      <p>How does a connectome-based prediction respond to missing synapses and uncertain transmitter labels?</p>
+      <a class="button" href="https://github.com/donti507/neuroos/blob/main/docs/L4_RESULTS.md">Read the L4 results and methods on GitHub ↗</a>
+    </header>
+    <p id="l4-loading" role="status">Loading experimental results…</p>
+    <div id="l4-content" class="l4-sections" hidden>
+      <section class="card">
+        <h2>Random synapse loss</h2>
+        <p id="loss-caption"></p>
+        <div class="l4-legend"><span>Plain</span><span>Rescaled</span></div>
+        <svg id="loss-chart" role="img" aria-labelledby="chart-title chart-desc"></svg>
+        <details><summary>View chart data (Hz)</summary><div id="sweep-table" class="l4-table"></div></details>
+      </section>
+      <section class="card">
+        <h2>Realistic error models</h2>
+        <p>Corrected per-neuron transmitter model; paired MN9 change in Hz. The cross-individual condition is an unrescaled upper bound.</p>
+        <p id="conditions-caption"></p>
+        <div id="condition-table" class="l4-table"></div>
+      </section>
+      <section class="card">
+        <h2>One label matters</h2>
+        <p id="replication-caption"></p>
+        <div id="replication-table" class="l4-table"></div>
+        <p>Seeds are simulation repetitions, not independent animals. A missing known NT annotation does not establish a biological transmitter identity.</p>
+      </section>
+      <p><a href="data/l4_results.json">Download generated results JSON</a> · Source runs are recorded in the JSON; superseded transmitter conditions are excluded.</p>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="wrap footer-inner">
+    <a class="brand" href="index.html">Neuro<span>OS</span></a>
+    <nav aria-label="Footer"><a href="compare.html">Compare</a><a href="about.html">About</a><a href="docs.html">Docs</a><a href="data.html">Data</a><a href="https://arxiv.org/abs/2610.29205">Paper</a><a href="https://github.com/donti507/neuroos">GitHub</a></nav>
+    <a href="https://doi.org/10.5281/zenodo.24989279">Software DOI</a>
+  </div></footer>
+</body>
+</html>
