@@ -1,0 +1,144 @@
+{
+  "schema_version": "1.0",
+  "experiment": "l4_shiu_sugar_mn9_robustness",
+  "shiu_pinned_commit": "91bdd1e7dcf193f3e7ca5a8933497fcef63b7960",
+  "dry_run": false,
+  "only": "nt_scan",
+  "r_poi_hz": 200.0,
+  "n_trials_per_seed": 10,
+  "margin_hz": 2.2,
+  "margin_note": "technical_p95 from v630-vs-v783 comparison",
+  "curve_mix_note": "Empirical survival curve mixes biological variability and reconstruction error (mcns male vs fafb female, compass circuit only). Thresholded B>=5 dropout is labeled cross_individual_upper_bound.",
+  "stim_ids_used": [
+    720575940624963786,
+    720575940630233916,
+    720575940637568838,
+    720575940638202345,
+    720575940617000768,
+    720575940630797113,
+    720575940632889389,
+    720575940621754367,
+    720575940621502051,
+    720575940640649691,
+    720575940639332736,
+    720575940616885538,
+    720575940639198653,
+    720575940613601698,
+    720575940628853239,
+    720575940611875570
+  ],
+  "stim_ids_used_count": 16,
+  "stim_ids_dropped": [
+    720575940624900494,
+    720575940619683936,
+    720575940625386410,
+    720575940628981140,
+    720575940635473851
+  ],
+  "stim_ids_dropped_count": 5,
+  "stim_note": "v630 IDs renumbered in v783; baseline and perturbed runs use the same 16, so comparison is internally consistent; absolute MN9 rate not comparable to the 21-GRN paper value",
+  "spearman_and_top50_exclude_stim_ids": true,
+  "n_non_stim_neurons": 138623,
+  "nt_labels": "provided (nt.tsv)",
+  "edges_weight_lt_5": 12391470,
+  "status": "EXPERIMENTAL",
+  "disclaimer": "In-silico result; not biological evidence.",
+  "conditions": {},
+  "breaking_point_sweep": null,
+  "rescaled_thinning_sweep": null,
+  "nt_scan": {
+    "seed": 0,
+    "n_trials": 10,
+    "scan_top": 40,
+    "neurons": [
+      {
+        "neuron_id": "720575940610482883",
+        "cell_type": "CB3958",
+        "top_nt": "serotonin",
+        "mn9_baseline_hz": 70.5,
+        "mn9_flipped_hz": 74.4,
+        "mn9_diff_hz": 3.9000000000000057
+      },
+      {
+        "neuron_id": "720575940616864217",
+        "cell_type": "CB0839",
+        "top_nt": "gaba",
+        "mn9_baseline_hz": 70.5,
+        "mn9_flipped_hz": 70.8,
+        "mn9_diff_hz": 0.29999999999999716
+      },
+      {
+        "neuron_id": "720575940625867056",
+        "cell_type": "CB0573",
+        "top_nt": "dopamine",
+        "mn9_baseline_hz": 70.5,
+        "mn9_flipped_hz": 69.9,
+        "mn9_diff_hz": -0.5999999999999943
+      },
+      {
+        "neuron_id": "720575940631349335",
+        "cell_type": "CB0573",
+        "top_nt": "dopamine",
+        "mn9_baseline_hz": 70.5,
+        "mn9_flipped_hz": 68.6,
+        "mn9_diff_hz": -1.9000000000000057
+      },
+      {
+        "neuron_id": "720575940640589171",
+        "cell_type": "DNge031",
+        "top_nt": "gaba",
+        "mn9_baseline_hz": 70.5,
+        "mn9_flipped_hz": 111.4,
+        "mn9_diff_hz": 40.900000000000006
+      },
+      {
+        "neuron_id": "720575940640162944",
+        "cell_type": "CB3622",
+        "top_nt": "gaba",
+        "mn9_baseline_hz": 70.5,
+        "mn9_flipped_hz": 70.5,
+        "mn9_diff_hz": 0.0
+      },
+      {
+        "neuron_id": "720575940607386290",
+        "cell_type": "CB0473",
+        "top_nt": "acetylcholine",
+        "mn9_baseline_hz": 70.5,
+        "mn9_flipped_hz": 74.9,
+        "mn9_diff_hz": 4.400000000000006
+      },
+      {
+        "neuron_id": "720575940632486969",
+        "cell_type": "DNge036",
+        "top_nt": "acetylcholine",
+        "mn9_baseline_hz": 70.5,
+        "mn9_flipped_hz": 70.5,
+        "mn9_diff_hz": 0.0
+      },
+      {
+        "neuron_id": "720575940632030008",
+        "cell_type": "CB0438",
+        "top_nt": "gaba",
+        "mn9_baseline_hz": 70.5,
+        "mn9_flipped_hz": 70.5,
+        "mn9_diff_hz": 0.0
+      },
+      {
+        "neuron_id": "720575940632365905",
+        "cell_type": "CB0051",
+        "top_nt": "acetylcholine",
+        "mn9_baseline_hz": 70.5,
+        "mn9_flipped_hz": 60.4,
+        "mn9_diff_hz": -10.100000000000001
+      },
+      {
+        "neuron_id": "720575940629564688",
+        "cell_type": "CB0786",
+        "top_nt": "gaba",
+        "mn9_baseline_hz": 70.5,
+        "mn9_flipped_hz": 70.5,
+        "mn9_diff_hz": 0.0
+      }
+    ]
+  }
+}

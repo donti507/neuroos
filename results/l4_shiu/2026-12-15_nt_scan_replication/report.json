@@ -1,0 +1,224 @@
+{
+  "schema_version": "1.0",
+  "experiment": "l4_shiu_sugar_mn9_robustness",
+  "shiu_pinned_commit": "91bdd1e7dcf193f3e7ca5a8933497fcef63b7960",
+  "dry_run": false,
+  "only": "nt_scan",
+  "r_poi_hz": 200.0,
+  "n_trials_per_seed": 10,
+  "margin_hz": 2.2,
+  "margin_note": "technical_p95 from v630-vs-v783 comparison",
+  "curve_mix_note": "Empirical survival curve mixes biological variability and reconstruction error (mcns male vs fafb female, compass circuit only). Thresholded B>=5 dropout is labeled cross_individual_upper_bound.",
+  "stim_ids_used": [
+    720575940624963786,
+    720575940630233916,
+    720575940637568838,
+    720575940638202345,
+    720575940617000768,
+    720575940630797113,
+    720575940632889389,
+    720575940621754367,
+    720575940621502051,
+    720575940640649691,
+    720575940639332736,
+    720575940616885538,
+    720575940639198653,
+    720575940613601698,
+    720575940628853239,
+    720575940611875570
+  ],
+  "stim_ids_used_count": 16,
+  "stim_ids_dropped": [
+    720575940624900494,
+    720575940619683936,
+    720575940625386410,
+    720575940628981140,
+    720575940635473851
+  ],
+  "stim_ids_dropped_count": 5,
+  "stim_note": "v630 IDs renumbered in v783; baseline and perturbed runs use the same 16, so comparison is internally consistent; absolute MN9 rate not comparable to the 21-GRN paper value",
+  "spearman_and_top50_exclude_stim_ids": true,
+  "n_non_stim_neurons": 138623,
+  "nt_labels": "provided (nt.tsv)",
+  "edges_weight_lt_5": 12391470,
+  "status": "EXPERIMENTAL",
+  "disclaimer": "In-silico result; not biological evidence.",
+  "conditions": {},
+  "breaking_point_sweep": null,
+  "rescaled_thinning_sweep": null,
+  "nt_scan": {
+    "seed": 0,
+    "seeds": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "n_trials": 10,
+    "scan_top": 40,
+    "scan_ids": [
+      "720575940640589171",
+      "720575940632365905"
+    ],
+    "margin_hz": 2.2,
+    "candidate_selection": {
+      "rule": "explicit --scan-ids",
+      "n_selected": 2,
+      "scan_ids": [
+        "720575940640589171",
+        "720575940632365905"
+      ],
+      "note": "Using 2 explicit neuron IDs from --scan-ids."
+    },
+    "neurons": [
+      {
+        "neuron_id": "720575940640589171",
+        "cell_type": "DNge031",
+        "top_nt": "gaba",
+        "top_nt_conf": 0.5021733321767469,
+        "known_nt": "",
+        "mn9_baseline_hz": 72.30000000000001,
+        "mn9_flipped_hz": 111.15,
+        "mn9_diff_hz": 38.849999999999994,
+        "mn9_diff_sd_hz": 1.9871012627874367,
+        "mn9_baseline_rates_hz": [
+          70.5,
+          74.4,
+          72.7,
+          73.1,
+          70.4,
+          69.9,
+          73.7,
+          73.7
+        ],
+        "mn9_flipped_rates_hz": [
+          111.4,
+          113.1,
+          108.5,
+          112.1,
+          112.1,
+          108.6,
+          113.2,
+          110.2
+        ],
+        "mn9_diffs_hz": [
+          40.900000000000006,
+          38.69999999999999,
+          35.8,
+          39.0,
+          41.69999999999999,
+          38.69999999999999,
+          39.5,
+          36.5
+        ],
+        "verdict": {
+          "verdict": "FRAGILE",
+          "status": "EXPERIMENTAL",
+          "citation": "Lakens (2017), Soc. Psychol. Personal. Sci. 8(4), 355-362 (TOST & minimal-effect); Benjamini & Hochberg (1995), JRSS-B 57(1), 289-300 (FDR).",
+          "disclaimer": "In-silico result; not biological evidence.",
+          "margin_sources": [
+            "user"
+          ],
+          "alpha": 0.05,
+          "outputs": {
+            "mn9_rate_diff_hz": {
+              "n": 8,
+              "mean_diff": 38.849999999999994,
+              "sd_diff": 1.9871012627874367,
+              "margin": 2.2,
+              "margin_source": "user",
+              "technical_n": null,
+              "alpha": 0.05,
+              "p_tost": 0.9999999998754106,
+              "p_minimal_effect": 2.491789780100674e-10,
+              "p_diff": 1.65834025793265e-10,
+              "effect_size_d": 19.55109220025484,
+              "q_tost": 0.9999999998754106,
+              "q_minimal_effect": 2.491789780100674e-10,
+              "q_diff": 1.65834025793265e-10,
+              "null_mean": null,
+              "verdict": "FRAGILE",
+              "status": "EXPERIMENTAL"
+            }
+          }
+        }
+      },
+      {
+        "neuron_id": "720575940632365905",
+        "cell_type": "CB0051",
+        "top_nt": "acetylcholine",
+        "top_nt_conf": 0.601929192647663,
+        "known_nt": "",
+        "mn9_baseline_hz": 72.30000000000001,
+        "mn9_flipped_hz": 62.775,
+        "mn9_diff_hz": -9.525000000000002,
+        "mn9_diff_sd_hz": 2.506420327308024,
+        "mn9_baseline_rates_hz": [
+          70.5,
+          74.4,
+          72.7,
+          73.1,
+          70.4,
+          69.9,
+          73.7,
+          73.7
+        ],
+        "mn9_flipped_rates_hz": [
+          60.4,
+          61.4,
+          61.4,
+          63.5,
+          62.9,
+          64.2,
+          66.4,
+          62.0
+        ],
+        "mn9_diffs_hz": [
+          -10.100000000000001,
+          -13.000000000000007,
+          -11.300000000000004,
+          -9.599999999999994,
+          -7.500000000000007,
+          -5.700000000000003,
+          -7.299999999999997,
+          -11.700000000000003
+        ],
+        "verdict": {
+          "verdict": "FRAGILE",
+          "status": "EXPERIMENTAL",
+          "citation": "Lakens (2017), Soc. Psychol. Personal. Sci. 8(4), 355-362 (TOST & minimal-effect); Benjamini & Hochberg (1995), JRSS-B 57(1), 289-300 (FDR).",
+          "disclaimer": "In-silico result; not biological evidence.",
+          "margin_sources": [
+            "user"
+          ],
+          "alpha": 0.05,
+          "outputs": {
+            "mn9_rate_diff_hz": {
+              "n": 8,
+              "mean_diff": -9.525000000000002,
+              "sd_diff": 2.506420327308024,
+              "margin": 2.2,
+              "margin_source": "user",
+              "technical_n": null,
+              "alpha": 0.05,
+              "p_tost": 0.9999630390491405,
+              "p_minimal_effect": 7.39219017188195e-05,
+              "p_diff": 1.3266509244845446e-05,
+              "effect_size_d": -3.8002404848951086,
+              "q_tost": 0.9999630390491405,
+              "q_minimal_effect": 7.39219017188195e-05,
+              "q_diff": 1.3266509244845446e-05,
+              "null_mean": null,
+              "verdict": "FRAGILE",
+              "status": "EXPERIMENTAL"
+            }
+          }
+        }
+      }
+    ]
+  }
+}
