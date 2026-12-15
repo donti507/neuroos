@@ -232,7 +232,7 @@ def export_demo(
     try:
         neuroos_version = importlib.metadata.version("neuroos")
     except importlib.metadata.PackageNotFoundError:
-        neuroos_version = "0.1.0"
+        from neuroos import __version__ as neuroos_version
 
     manifest = {
         "neuroos_version": neuroos_version,

@@ -15,7 +15,9 @@ def neuroos_version() -> str:
     try:
         return version("neuroos")
     except PackageNotFoundError:
-        return "0.1.0"
+        from neuroos import __version__
+
+        return __version__
 
 
 def sha256_file(path: str | Path) -> str:
