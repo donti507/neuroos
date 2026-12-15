@@ -63,7 +63,7 @@ def test_neuroos_report_pdf_matches_report_json(tmp_path: Path) -> None:
     report = json.loads((out_dir / "report.json").read_text(encoding="utf-8"))
 
     # Required citable provenance fields
-    assert "10.5281/zenodo.24989279" in joined
+    assert "10.5281/zenodo.24989278" in joined
     assert report["commit_hash"] in joined
     assert "NeuroOS version:" in joined
     assert re.search(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", joined)
@@ -122,7 +122,7 @@ def test_neuroos_compare_pdf_matches_report_json_and_sha256(tmp_path: Path) -> N
     sha_b = hashlib.sha256(b_csv.read_bytes()).hexdigest()
     assert sha_a in joined
     assert sha_b in joined
-    assert "10.5281/zenodo.24989279" in joined
+    assert "10.5281/zenodo.24989278" in joined
 
     kv = _extract_kv_numbers(lines)
     wd = report["wiring_difference"]

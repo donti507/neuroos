@@ -8,7 +8,7 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any
 
-DOI = "10.5281/zenodo.24989279"
+DOI = "10.5281/zenodo.24989278"
 
 
 def neuroos_version() -> str:
