@@ -477,12 +477,19 @@ export class AnatomyView {
       if(this.renderMode!=='surface') return;
       const ticket=++generation;
       if(active!==id){active=null;reconcile();}
+      delete this.container.dataset.ultraError;
+      delete this.container.dataset.ultraOverlap;
       status.textContent='Loading ultra mesh…';
       try {
         if(!cache.has(id)) cache.set(id,decode(base+'/ultra/'+id+'.glb').then(scene=>{
           prepare(scene,id);
           const overlap = alignUltraMesh(scene, coarse.get(id), group);
-          if (overlap <= 0.9) { group.remove(scene); throw Error('Ultra bounding box mismatch: '+overlap); }
+          if (!Number.isFinite(overlap) || overlap <= 0.9) {
+            group.remove(scene);
+            const error = new Error('Ultra bounding box mismatch: '+overlap);
+            error.overlap = overlap;
+            throw error;
+          }
           scene.userData.overlap = overlap;
           nodes.set(id,scene); return scene;
         }).catch(error=>{cache.delete(id);throw error;}));
@@ -491,8 +498,15 @@ export class AnatomyView {
         active=id; reconcile();
         this.container.dataset.ultraOverlap=String(nodes.get(id).userData.overlap);
         status.textContent='Ultra detail · '+id;
-      } catch {
-        if(ticket===generation) status.textContent='Ultra unavailable · overview retained';
+      } catch (error) {
+        if(ticket===generation && wanted===id) {
+          this.container.dataset.ultraError=id;
+          if (Number.isFinite(error.overlap)) {
+            this.container.dataset.ultraOverlap=String(error.overlap);
+            status.textContent='Ultra mismatch · overview retained';
+          } else status.textContent='Ultra unavailable · overview retained';
+          console.warn('Ultra mesh rejected',id,error.message);
+        }
       }
     };
     toggle.onclick=async()=>{

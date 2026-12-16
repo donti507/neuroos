@@ -2,6 +2,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 out=Path("artifacts/site-viewer-fixes")
 out.mkdir(parents=True,exist_ok=True)
+failures=[]
 with sync_playwright() as p:
     browser=p.chromium.launch(args=["--enable-webgl","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     for name,size in (("desktop",{"width":1440,"height":1000}),("mobile",{"width":390,"height":844})):
@@ -24,13 +25,24 @@ with sync_playwright() as p:
         surface.wait_for(timeout=180000);surface.click()
         search=page.locator('[data-neuron-search]')
         search.fill("14507");search.press("Enter");search.blur()
-        page.wait_for_function("document.querySelector('[data-scene=original]').dataset.ultraNeuron==='14507'",timeout=180000)
-        assert float(scene.get_attribute("data-ultra-overlap"))>.9
+        page.wait_for_function("""() => {
+            const d=document.querySelector('[data-scene=original]').dataset;
+            return d.ultraNeuron==='14507' || d.ultraError==='14507';
+        }""",timeout=180000)
         badge=scene.locator(".ultra-status")
-        assert badge.inner_text()=="Ultra detail · 14507"
+        overlap=scene.get_attribute("data-ultra-overlap")
+        active=scene.get_attribute("data-ultra-neuron")=="14507"
+        print(f"{name}: 14507 active={active}, world-box IoU={overlap}, status={badge.inner_text()}",flush=True)
         assert badge.bounding_box()["height"]<36
         scene.scroll_into_view_if_needed()
-        scene.screenshot(path=str(out/f"{name}-14507.png"),timeout=120000)
+        suffix="ultra" if active else "rejected-overview"
+        scene.screenshot(path=str(out/f"{name}-14507-{suffix}.png"),timeout=120000)
+        if not active or overlap is None or float(overlap)<=.9:
+            failures.append(f"{name}: 14507 ultra mesh rejected; IoU={overlap}")
+        else:
+            assert badge.inner_text()=="Ultra detail · 14507"
         assert not errors,errors
         page.close()
     browser.close()
+
+assert not failures, '\n'.join(failures)
