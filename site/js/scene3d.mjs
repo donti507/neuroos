@@ -257,13 +257,35 @@ export class AnatomyView {
     this.hemisphere.intensity = 1.15;
     this.key.intensity = 1.45;
     this.grid.material.color.set(0x394252);
-    this.motion = matchMedia('(prefers-reduced-motion: reduce)');
-    this.turntable = container.closest('.hero') !== null;
-    this.controls.autoRotateSpeed = 0.35;
-    this.controls.addEventListener('start', () => { this.turntable = false; });
-    this.motion.addEventListener('change', () => this.requestRender());
+    if (container.closest('.hero')) this.installHomeRotation(full);
     this.resize();
     this.preset('front');
+  }
+
+  installHomeRotation(fullscreen) {
+    const preference = matchMedia('(prefers-reduced-motion: reduce)');
+    const toolbar = document.createElement('div');
+    toolbar.className = 'home-view-controls';
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toolbar.append(fullscreen, toggle);
+    this.container.append(toolbar);
+
+    let playing = !preference.matches;
+    let interacting = false;
+    this.controls.autoRotateSpeed = 0.75;
+    const sync = () => {
+      toggle.textContent = playing ? 'Pause rotation' : 'Play rotation';
+      this.turntable = playing && !interacting && !document.hidden;
+      this.controls.autoRotate = this.turntable && this.visible;
+      this.requestRender();
+    };
+    toggle.onclick = () => { playing = !playing; sync(); };
+    this.controls.addEventListener('start', () => { interacting = true; sync(); });
+    this.controls.addEventListener('end', () => { interacting = false; sync(); });
+    preference.addEventListener('change', () => { playing = !preference.matches; sync(); });
+    document.addEventListener('visibilitychange', sync);
+    sync();
   }
 
   resize() {
@@ -378,7 +400,7 @@ export class AnatomyView {
     this.pending = requestAnimationFrame(now => {
       this.pending = 0;
       if (!this.visible) return;
-      const rotate = this.turntable && !this.motion?.matches && !document.hidden;
+      const rotate = Boolean(this.turntable) && !document.hidden;
       this.controls.autoRotate = rotate;
       if (rotate) this.controls.update(Math.min((now - (this.lastFrame ?? now))/1000, 0.1));
       const interval = this.lastFrame == null ? 0 : now - this.lastFrame;
@@ -439,13 +461,13 @@ export class AnatomyView {
       if(this.paint) this.color(this.paint.families,this.paint.selected,this.paint.intensities,this.paint.difference);
       this.requestRender();
     };
-    const fullscreen = this.container.querySelector('.stage-fullscreen');
+    const controls = this.container.querySelector('.home-view-controls, .stage-fullscreen');
     this.updateUltraControls = () => {
       tools.hidden = this.renderMode !== 'surface';
       status.hidden = this.renderMode !== 'surface';
       // Share the wrapping controls row below the badge in Surface mode.
       const parent = tools.hidden ? this.container : tools;
-      if (fullscreen && fullscreen.parentElement !== parent) parent.prepend(fullscreen);
+      if (controls && controls.parentElement !== parent) parent.prepend(controls);
       reveal.hidden = !this.mobileQuality;
       toggle.hidden = this.mobileQuality && !expanded;
     };

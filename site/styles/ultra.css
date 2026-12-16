@@ -4,3 +4,14 @@
 .scene .ultra-tools .stage-fullscreen { position: static; }
 .scene .ultra-status[hidden] { display: none; }
 .scene .ultra-status { max-width: calc(100% - 5rem); }
+.home-view-controls {
+  position: absolute;
+  inset: .65rem auto auto .65rem;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  max-width: calc(100% - 5rem);
+}
+.home-view-controls .stage-fullscreen { position: static; }
+.ultra-tools .home-view-controls { display: contents; }
