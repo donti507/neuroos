@@ -5,7 +5,7 @@ import { familyOf } from './anatomy.mjs';
 import { smoothNeuronGeometry, FrameBudget } from './surface-quality.mjs';
 import { neuronTubes } from './tubes.mjs';
 import { FAMILY_COLORS } from './data.mjs';
-import { alignUltraMesh } from './ultra-alignment.mjs';
+import { inspectDetailAlignment } from './ultra-alignment.mjs';
 
 
 const hdScenes = new Map();
@@ -411,10 +411,14 @@ export class AnatomyView {
   }
 
 
-  installUltra(loader, group, coarse, materials, records) {
+  installUltra(loader, group, coarse, materials, records, hdBase, hdFiles = {}) {
     const base = this.ultraBase;
     const cache = new Map();
     const nodes = new Map();
+    const hdForId = new Map();
+    for (const entry of Object.values(hdFiles)) {
+      for (const id of entry.ids) hdForId.set(String(id), entry);
+    }
     let overview = null, overviewPromise = null, smooth = false, wanted = null, active = null;
     let generation = 0, overviewGeneration = 0;
     const status = document.createElement('span');
@@ -437,6 +441,7 @@ export class AnatomyView {
     };
     this.updateUltraControls = () => {
       tools.hidden = this.renderMode !== 'surface';
+      status.hidden = this.renderMode !== 'surface';
       reveal.hidden = !this.mobileQuality;
       toggle.hidden = this.mobileQuality && !expanded;
     };
@@ -465,10 +470,73 @@ export class AnatomyView {
         if(previous && previous!==next) previous.visible=false;
         this.activeNodes.set(id,next);
       }
-      if(active) this.container.dataset.ultraNeuron=active;
-      else delete this.container.dataset.ultraNeuron;
+      delete this.container.dataset.ultraNeuron;
+      delete this.container.dataset.hdNeuron;
+      const detail=active ? nodes.get(active) : null;
+      if(detail?.userData.detailTier==='ultra') this.container.dataset.ultraNeuron=active;
+      if(detail?.userData.detailTier==='hd') this.container.dataset.hdNeuron=active;
       this.container.dataset.smoothSurfaces=String(smooth);
       repaint();
+    };
+    // Do not repair suspect anatomy by stretching it to fit a reference box.
+    // The independently packaged legacy HD family mesh is the safe fallback.
+    const validate = (node,id) => {
+      const result=inspectDetailAlignment(node,coarse.get(id));
+      if(!result.accepted) {
+        const error=new Error('Detail geometry failed alignment/edge check');
+        error.overlap=result.overlap;
+        error.edgeRatio=result.edgeRatio;
+        throw error;
+      }
+      return result;
+    };
+    const loadCandidate = async id => {
+      let ultra, rejected;
+      try {
+        ultra=prepare(await decode(base+'/ultra/'+id+'.glb'),id);
+        group.add(ultra);
+        const result=validate(ultra,id);
+        ultra.userData={...ultra.userData,detailTier:'ultra',alignment:result};
+        nodes.set(id,ultra);
+        return ultra;
+      } catch(error) {
+        rejected=error;
+        if(ultra) {
+          group.remove(ultra);
+          // This single-neuron download owns its geometry. Shared HD buffers
+          // and the shared activity material must never be disposed here.
+          ultra.traverse(child=>{if(child.isMesh) child.geometry.dispose();});
+        }
+      }
+      const entry=hdForId.get(id);
+      if(!entry) throw rejected;
+      let wrapper;
+      try {
+        const family=await familyScene(hdBase,entry,loader);
+        const matches=[];
+        family.traverse(node=>{if(node.name===id) matches.push(node);});
+        if(matches.length!==1) throw Error('Missing or ambiguous HD neuron ID');
+        // Keep the HD GLB's genuine quantization and ancestor transforms.
+        family.updateWorldMatrix(true,true);
+        const original=matches[0];
+        const node=original.clone(true);
+        original.matrixWorld.decompose(node.position,node.quaternion,node.scale);
+        node.updateMatrix();
+        wrapper=new THREE.Group();
+        wrapper.add(node);
+        prepare(wrapper,id);
+        group.add(wrapper);
+        const result=validate(wrapper,id);
+        wrapper.userData={...wrapper.userData,detailTier:'hd',alignment:result,
+          rejectedOverlap:rejected.overlap,rejectedEdgeRatio:rejected.edgeRatio};
+        nodes.set(id,wrapper);
+        return wrapper;
+      } catch(error) {
+        if(wrapper) group.remove(wrapper);
+        console.warn('HD fallback rejected',id,error.message);
+        // Keep the original error so the failed ultra alignment remains visible.
+        throw rejected;
+      }
     };
     this.loadDetail=async rawId=>{
       const id=String(rawId);
@@ -477,35 +545,35 @@ export class AnatomyView {
       if(this.renderMode!=='surface') return;
       const ticket=++generation;
       if(active!==id){active=null;reconcile();}
-      delete this.container.dataset.ultraError;
-      delete this.container.dataset.ultraOverlap;
-      status.textContent='Loading ultra mesh…';
+      for(const key of ['ultraError','ultraOverlap','detailOverlap','detailEdgeRatio','detailTier'])
+        delete this.container.dataset[key];
+      status.textContent='Loading detail mesh…';
       try {
-        if(!cache.has(id)) cache.set(id,decode(base+'/ultra/'+id+'.glb').then(scene=>{
-          prepare(scene,id);
-          const overlap = alignUltraMesh(scene, coarse.get(id), group);
-          if (!Number.isFinite(overlap) || overlap <= 0.9) {
-            group.remove(scene);
-            const error = new Error('Ultra bounding box mismatch: '+overlap);
-            error.overlap = overlap;
-            throw error;
-          }
-          scene.userData.overlap = overlap;
-          nodes.set(id,scene); return scene;
-        }).catch(error=>{cache.delete(id);throw error;}));
-        await cache.get(id);
+        if(!cache.has(id)) cache.set(id,loadCandidate(id).catch(error=>{cache.delete(id);throw error;}));
+        const node=await cache.get(id);
         if(ticket!==generation||wanted!==id||this.renderMode!=='surface') return;
+        const {detailTier,alignment,rejectedOverlap}=node.userData;
         active=id; reconcile();
-        this.container.dataset.ultraOverlap=String(nodes.get(id).userData.overlap);
-        status.textContent='Ultra detail · '+id;
+        this.container.dataset.detailTier=detailTier;
+        this.container.dataset.detailOverlap=String(alignment.overlap);
+        this.container.dataset.detailEdgeRatio=String(alignment.edgeRatio);
+        if(detailTier==='ultra') {
+          this.container.dataset.ultraOverlap=String(alignment.overlap);
+          status.textContent='Ultra detail · '+id;
+          status.removeAttribute('title');
+        } else {
+          this.container.dataset.ultraError=id;
+          if(Number.isFinite(rejectedOverlap)) this.container.dataset.ultraOverlap=String(rejectedOverlap);
+          status.textContent='HD detail · '+id+' (ultra rejected)';
+          status.title='Original ultra mesh failed validation or was unavailable. Showing the independently packaged, alignment-checked HD mesh.';
+        }
       } catch (error) {
         if(ticket===generation && wanted===id) {
           this.container.dataset.ultraError=id;
-          if (Number.isFinite(error.overlap)) {
-            this.container.dataset.ultraOverlap=String(error.overlap);
-            status.textContent='Ultra mismatch · overview retained';
-          } else status.textContent='Ultra unavailable · overview retained';
-          console.warn('Ultra mesh rejected',id,error.message);
+          if (Number.isFinite(error.overlap)) this.container.dataset.ultraOverlap=String(error.overlap);
+          status.textContent='Detail unavailable · overview retained';
+          status.title='Ultra and HD detail could not be validated. The overview was retained.';
+          console.warn('Detail mesh rejected',id,error.message);
         }
       }
     };
@@ -527,14 +595,25 @@ export class AnatomyView {
             matched.set(parent.name,parent);
           });
           if(matched.size!==coarse.size) throw Error('Incomplete smooth overview');
-          for(const [id,node] of matched) prepare(node,id);
-          group.add(scene); overview=matched;
+          // This bundle was generated with the same ultra processing pipeline.
+          // Validate every named surface before allowing it to replace the overview.
+          group.add(scene);
+          try {
+            for(const [id,node] of matched) {
+              validate(node,id);
+              prepare(node,id);
+            }
+          } catch(error) {
+            group.remove(scene);
+            throw error;
+          }
+          overview=matched;
         }).catch(error=>{overviewPromise=null;throw error;});
         await overviewPromise;
         if(ticket!==overviewGeneration) return;
         smooth=true;reconcile();status.textContent='Smooth overview loaded';
       } catch {
-        if(ticket===overviewGeneration){toggle.setAttribute('aria-pressed','false');status.textContent='Smooth overview unavailable';}
+        if(ticket===overviewGeneration){toggle.setAttribute('aria-pressed','false');status.textContent='Smooth overview unavailable · original retained';}
       }
     };
     const detailAtTarget=()=>{
@@ -776,7 +855,7 @@ export class AnatomyView {
       this.controls.addEventListener('end', detailAtTarget);
       for (const id of this.earlyRequests) this.loadDetail(id);
     }
-    if (this.ultraManifest) this.installUltra(loader, group, coarse, materialsById, recordMap);
+    if (this.ultraManifest) this.installUltra(loader, group, coarse, materialsById, recordMap, base, manifest.hd?.files);
     this.container.dataset.meshReady = 'true';
     this.earlyRequests.clear();
     this.container.append(toggle);
