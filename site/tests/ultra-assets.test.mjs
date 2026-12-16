@@ -49,23 +49,33 @@ async function mesh(path,id,expectedSha) {
   if(child.rotation) result.quaternion.fromArray(child.rotation);
   return result;
 }
-test('real 14507: reject corrupt ultra, accept checksum-verified higher-detail EPG surface',async()=>{
+test('real 14507: rebuilt ultra and HD both align with the overview',async()=>{
  const id='14507',entry=manifest.hd.files.EPG;
+ const metadata=JSON.parse(await readFile(new URL('meshes_ultra/manifest.json',root)));
  assert.ok(entry.ids.includes(id));
+ const [coarse,hd,ultra]=await Promise.all([
+   mesh('meshes/'+manifest.file,id,manifest.sha256),
+   mesh('meshes/'+entry.file,id,entry.sha256),
+   mesh('meshes_ultra/ultra/'+id+'.glb',null,metadata.overrides[id].sha256)
+ ]);
+ const group=new THREE.Group();group.position.set(-2,-3,-4);group.scale.setScalar(.01);group.add(coarse,hd,ultra);
+ for(const candidate of [ultra,hd]){
+   const result=inspectDetailAlignment(candidate,coarse);
+   assert.ok(result.overlap>.9,JSON.stringify(result));
+   assert.ok(result.accepted && result.edgeRatio<1,JSON.stringify(result));
+ }
+ assert.ok(ultra.geometry.index.count>hd.geometry.index.count);
+ assert.ok(hd.geometry.index.count>coarse.geometry.index.count);
+});
+
+test('reject a spiked ultra surface and validate the matching HD fallback',async()=>{
+ const id='10539',entry=Object.values(manifest.hd.files).find(e=>e.ids.includes(id));
  const [coarse,hd,ultra]=await Promise.all([
    mesh('meshes/'+manifest.file,id,manifest.sha256),
    mesh('meshes/'+entry.file,id,entry.sha256),
    mesh('meshes_ultra/ultra/'+id+'.glb',null)
  ]);
- const group=new THREE.Group();group.position.set(-2,-3,-4);group.scale.setScalar(.01);group.add(coarse,hd,ultra);
- const suspect=inspectDetailAlignment(ultra,coarse),replacement=inspectDetailAlignment(hd,coarse);
- // Regression for the actual bad asset; update only after source regeneration.
- assert.equal(suspect.accepted,false);
- assert.ok(Math.abs(suspect.overlap-.1895721)<.001,suspect.overlap);
- assert.ok(maxTriangleEdge(ultra)>20*maxTriangleEdge(coarse));
- assert.equal(replacement.accepted,true);
- assert.ok(replacement.overlap>.98,replacement.overlap);
- assert.ok(replacement.edgeRatio<1);
- assert.equal(hd.geometry.index.count/3,7997);
- assert.ok(hd.geometry.index.count>coarse.geometry.index.count);
+ assert.equal(inspectDetailAlignment(ultra,coarse).accepted,false);
+ assert.ok(maxTriangleEdge(ultra)>3*maxTriangleEdge(coarse));
+ assert.ok(inspectDetailAlignment(hd,coarse).accepted);
 });

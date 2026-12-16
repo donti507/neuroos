@@ -31,28 +31,21 @@ with sync_playwright() as p:
                 (d.ultraError==='14507' && !d.detailTier);
         }""",timeout=180000)
         badge=scene.locator(".ultra-status")
-        rejected_overlap=scene.get_attribute("data-ultra-overlap")
+        ultra_overlap=scene.get_attribute("data-ultra-overlap")
         overlap=scene.get_attribute("data-detail-overlap")
         tier=scene.get_attribute("data-detail-tier")
         edge_ratio=scene.get_attribute("data-detail-edge-ratio")
-        print(f"{name}: 14507 tier={tier}, accepted IoU={overlap}, rejected/ultra IoU={rejected_overlap}, edge ratio={edge_ratio}, status={badge.inner_text()}",flush=True)
+        print(f"{name}: 14507 tier={tier}, accepted IoU={overlap}, ultra IoU={ultra_overlap}, edge ratio={edge_ratio}, status={badge.inner_text()}",flush=True)
         assert badge.bounding_box()["height"]<36
         scene.scroll_into_view_if_needed()
         scene.screenshot(path=str(out/f"{name}-14507-{tier or 'rejected-overview'}.png"),timeout=120000)
-        # A bad ultra mesh must not be relabelled as accepted. For the shipped
-        # corrupted 14507 asset, require genuine aligned HD rather than merely
-        # allowing the overview or lowering the 90% acceptance threshold.
-        if tier=="hd":
-            assert scene.get_attribute("data-hd-neuron")=="14507"
-            assert scene.get_attribute("data-ultra-neuron") is None
-            assert scene.get_attribute("data-ultra-error")=="14507"
-            assert rejected_overlap is not None and float(rejected_overlap)<=.9
-            assert badge.inner_text()=="HD detail · 14507 (ultra rejected)"
-        elif tier=="ultra":
-            assert scene.get_attribute("data-ultra-neuron")=="14507"
-            assert badge.inner_text()=="Ultra detail · 14507"
+        # A valid HD fallback must not mask a regression in the rebuilt asset.
+        if tier!="ultra" or scene.get_attribute("data-ultra-neuron")!="14507":
+            failures.append(f"{name}: expected ultra for 14507, got {tier}; IoU={ultra_overlap}")
         else:
-            failures.append(f"{name}: no validated detail for 14507; rejected IoU={rejected_overlap}")
+            assert scene.get_attribute("data-hd-neuron") is None
+            assert scene.get_attribute("data-ultra-error") is None
+            assert badge.inner_text()=="Ultra detail · 14507"
         if overlap is None or float(overlap)<=.9 or edge_ratio is None or float(edge_ratio)>3:
             failures.append(f"{name}: displayed detail failed geometry QA; IoU={overlap}, ratio={edge_ratio}")
         assert not errors,errors

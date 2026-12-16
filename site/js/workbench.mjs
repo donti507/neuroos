@@ -29,7 +29,7 @@ function lazyView(container, dataset, onSelect, onReady) {
         if(ultra?.units==='micrometers' && ultra.dataset==='male-cns:v1.0'){
           view.ultraManifest=ultra; view.ultraBase=base+'/meshes_ultra';
           const panel=container.closest('[data-workbench]')?.querySelector('[data-mesh-info]');
-          if(panel) panel.textContent=`Dataset: ${ultra.dataset} · Units: ${ultra.units} · Ultra target faces: ${ultra.ultra_faces} · Overview target faces: ${ultra.overview_faces} · Smoothing: ${ultra.smoothing} · Fragment filter: ${ultra.fragments_dropped_below}`;
+          if(panel) panel.textContent=`Dataset: ${ultra.dataset} · Units: ${ultra.units} · Ultra target faces: ${ultra.ultra_faces} · Overview target faces: ${ultra.overview_faces} · Smoothing: ${ultra.smoothing}${Object.entries(ultra.overrides ?? {}).map(([id, entry]) => ` (body ${id}: ${entry.smoothing})`).join('')} · Fragment filter: ${ultra.fragments_dropped_below}`;
         }
         if (manifest?.file || Array.isArray(manifest?.meshes)) {
           await view.loadMeshes(`${base}/meshes`, manifest).catch(() => {
