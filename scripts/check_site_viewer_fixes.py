@@ -7,6 +7,8 @@ with sync_playwright() as p:
     browser=p.chromium.launch(args=["--enable-webgl","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader"])
     for name,size in (("desktop",{"width":1440,"height":1000}),("mobile",{"width":390,"height":844})):
         page=browser.new_page(viewport=size,device_scale_factor=1,is_mobile=name=="mobile",has_touch=name=="mobile",reduced_motion="reduce")
+        # Locator screenshots also run actionability checks with the page timeout.
+        page.set_default_timeout(180000)
         errors=[];page.on("pageerror",lambda e: errors.append(str(e)))
         page.goto("http://127.0.0.1:8765/index.html",wait_until="commit")
         page.wait_for_timeout(500)
@@ -36,9 +38,12 @@ with sync_playwright() as p:
         tier=scene.get_attribute("data-detail-tier")
         edge_ratio=scene.get_attribute("data-detail-edge-ratio")
         print(f"{name}: 14507 tier={tier}, accepted IoU={overlap}, ultra IoU={ultra_overlap}, edge ratio={edge_ratio}, status={badge.inner_text()}",flush=True)
-        assert badge.bounding_box()["height"]<36
-        scene.scroll_into_view_if_needed()
-        scene.screenshot(path=str(out/f"{name}-14507-{tier or 'rejected-overview'}.png"),timeout=120000)
+        box=badge.bounding_box()
+        assert box["height"]<36
+        fullscreen=scene.locator(".stage-fullscreen")
+        if fullscreen.is_visible():
+            assert fullscreen.bounding_box()["y"] >= box["y"] + box["height"]
+        scene.screenshot(path=str(out/f"{name}-14507-{tier or 'rejected-overview'}.png"),timeout=180000)
         # A valid HD fallback must not mask a regression in the rebuilt asset.
         if tier!="ultra" or scene.get_attribute("data-ultra-neuron")!="14507":
             failures.append(f"{name}: expected ultra for 14507, got {tier}; IoU={ultra_overlap}")

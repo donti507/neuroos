@@ -439,9 +439,13 @@ export class AnatomyView {
       if(this.paint) this.color(this.paint.families,this.paint.selected,this.paint.intensities,this.paint.difference);
       this.requestRender();
     };
+    const fullscreen = this.container.querySelector('.stage-fullscreen');
     this.updateUltraControls = () => {
       tools.hidden = this.renderMode !== 'surface';
       status.hidden = this.renderMode !== 'surface';
+      // Share the wrapping controls row below the badge in Surface mode.
+      const parent = tools.hidden ? this.container : tools;
+      if (fullscreen && fullscreen.parentElement !== parent) parent.prepend(fullscreen);
       reveal.hidden = !this.mobileQuality;
       toggle.hidden = this.mobileQuality && !expanded;
     };
