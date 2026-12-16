@@ -375,3 +375,31 @@ jobs:
         with:
           name: meshes-ultra-screenshots
           path: artifacts/meshes-ultra/
+
+  site-viewer-fixes:
+    name: Home loading and ultra alignment regression
+    if: github.event_name == 'pull_request' && github.head_ref == 'site-viewer-fixes'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install NeuroOS and browser
+        run: |
+          python -m pip install -e . playwright
+          python -m playwright install --with-deps chromium
+          neuroos fetch-data
+          neuroos demo-export --out site/data/demo
+      - name: Capture browser regression screenshots
+        run: |
+          python -m http.server 8765 --directory site > /tmp/viewer-fixes.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          for i in {1..30}; do curl -fsS http://127.0.0.1:8765/index.html >/dev/null && break; sleep 1; done
+          python scripts/check_site_viewer_fixes.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: site-viewer-fixes-screenshots
+          path: artifacts/site-viewer-fixes/

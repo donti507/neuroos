@@ -7,6 +7,7 @@
   <title>Home · NeuroOS</title>
   <script src="js/theme.js"></script>
   <link rel="stylesheet" href="styles/app.css">
+  <link rel="stylesheet" href="styles/ultra.css">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
   <script type="module" src="js/pages.mjs"></script>
 </head>
@@ -25,8 +26,7 @@
 <p>Swap the wiring of a trained fly compass model and measure how its predictions change.</p>
 <div class="actions"><a class="button primary" href="explore.html">Explore 3D</a><a class="button" href="experiments.html">Run the comparison</a></div></div>
 <div class="scene" data-anatomy="mcns" aria-label="Interactive Male CNS compass anatomy">
-  <img class="hero-figure hero-figure-light" src="media/compass-light.png" width="1000" height="680" alt="Male CNS compass circuit, with neuron families distinguished by color">
-  <img class="hero-figure hero-figure-dark" src="media/compass-dark.png" width="1000" height="680" alt="Male CNS compass circuit, with neuron families distinguished by color">
+  <div class="viewer-placeholder" role="status"><span class="viewer-spinner" aria-hidden="true"></span><span>Loading 3D anatomy…</span></div>
 </div></div></section>
 <div class="wrap stack"><section class="grid four" id="home-metrics" aria-label="Benchmark statistics"></section>
 <section><h2>How it works</h2><div class="grid three"><article class="card"><h3>Choose a circuit</h3><p>Start with a trained model of the fly’s compass.</p></article><article class="card"><h3>Swap the wiring</h3><p>Compare the original and swapped simulations at the same heading.</p></article><article class="card"><h3>Read the report</h3><p>Inspect drift, bump loss, and the limits of each result.</p></article></div></section>
