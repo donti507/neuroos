@@ -25,8 +25,18 @@ def check_motion(browser, mobile):
 
     page.route("**/scene3d.mjs", observe)
     page.goto("http://127.0.0.1:8765/index.html", wait_until="commit")
-    page.add_style_tag(content=".hero .scene { width: 300px !important; height: 180px !important; }")
+    # Guarantee enough scroll distance even when the desktop content fits.
+    page.add_style_tag(content="""
+        body { min-height: 250vh }
+        .hero .scene { width: 300px !important; height: 180px !important; }
+    """)
     page.wait_for_function("window.viewer?.container.dataset.firstFrame === 'true'")
+    # Keep one real neuron after the first frame to bound software rendering cost.
+    page.evaluate("""() => {
+        viewer.glass.visible = false;
+        viewer.lines.visible = false;
+        viewer.color(new Set(), new Set([viewer.tubeNodes.keys().next().value]));
+    }""")
     scene = page.locator(".hero .scene")
     play = scene.get_by_role("button", name="Play rotation")
     pause = scene.get_by_role("button", name="Pause rotation")
@@ -52,7 +62,7 @@ def check_motion(browser, mobile):
     stationary()
     play.click()
     moving()
-    page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
     page.wait_for_function("!viewer.visible")
     page.evaluate("window.scrollTo(0, 0)")
     page.wait_for_function("viewer.visible")

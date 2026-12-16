@@ -15,3 +15,4 @@ Verification
 - node --test site/tests/*.test.mjs passed all 25 tests.
 - npm run build in frontend passed.
 - Run python scripts/check_home_motion.py against the generated site served on port 8765 for browser regression coverage.
+- The full desktop scene passed autoplay, click recovery and manual Pause/Play. The shortened test viewport did not guarantee the canvas could scroll off screen. Give the fixture extra scroll distance and isolate one real neuron after initial rendering for the repeated camera assertions. The updated desktop test also passed scroll recovery.
