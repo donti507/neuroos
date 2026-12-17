@@ -378,7 +378,7 @@ jobs:
 
   site-viewer-fixes:
     name: Home loading and ultra alignment regression
-    if: github.event_name == 'pull_request' && github.head_ref == 'site-viewer-fixes'
+    if: github.event_name == 'pull_request' && (github.head_ref == 'site-viewer-fixes' || github.head_ref == 'meshes-clean')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

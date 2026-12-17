@@ -26,7 +26,10 @@
 <p>Swap the wiring of a trained fly compass model and measure how its predictions change.</p>
 <div class="actions"><a class="button primary" href="explore.html">Explore 3D</a><a class="button" href="experiments.html">Run the comparison</a></div></div>
 <div class="scene" data-anatomy="mcns" aria-label="Interactive Male CNS compass anatomy">
-  <div class="viewer-placeholder" role="status"><span class="viewer-spinner" aria-hidden="true"></span><span>Loading 3D anatomy…</span></div>
+  <div class="viewer-placeholder" role="status" aria-label="Loading 3D anatomy">
+    <span class="viewer-spinner" aria-hidden="true"></span>
+    <img src="assets/hero_front.jpg" width="1920" fetchpriority="high" alt="" onerror="this.hidden=true">
+  </div>
 </div></div></section>
 <div class="wrap stack"><section class="grid four" id="home-metrics" aria-label="Benchmark statistics"></section>
 <section><h2>How it works</h2><div class="grid three"><article class="card"><h3>Choose a circuit</h3><p>Start with a trained model of the fly’s compass.</p></article><article class="card"><h3>Swap the wiring</h3><p>Compare the original and swapped simulations at the same heading.</p></article><article class="card"><h3>Read the report</h3><p>Inspect drift, bump loss, and the limits of each result.</p></article></div></section>

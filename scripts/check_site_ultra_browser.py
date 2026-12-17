@@ -20,7 +20,7 @@ with sync_playwright() as p:
         surface.click()
         if name=="mobile":
             scene.get_by_role("button",name="Surface options").click()
-        toggle=scene.get_by_role("button",name="Smooth surfaces (29 MiB)")
+        toggle=scene.get_by_role("button",name="LOD 3 overview (11.4 MiB)")
         toggle.click()
         page.wait_for_function("document.querySelector('[data-scene=original]').dataset.smoothSurfaces==='true'",timeout=180000)
         scene.screenshot(path=str(out/f"{name}-smooth-surfaces.png"),timeout=120000)
