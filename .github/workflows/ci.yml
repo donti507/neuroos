@@ -49,8 +49,13 @@ jobs:
           pip install -r requirements.lock.txt
           pip install -e . --no-deps
 
-      - name: Clone chessfly reference repository
-        run: git clone --depth 1 https://github.com/donti507/chessfly.git references/chessfly
+      - name: Check out the ChessFly revision used by demo-export
+        uses: actions/checkout@v4
+        with:
+          repository: donti507/chessfly
+          ref: c33db9f6fe3d672c89af2d3ddad84c3dc15b976e
+          path: references/chessfly
+          persist-credentials: false
 
       - name: Run fast pytest suite under python -O
         run: python -O -m pytest -m "not slow and not experimental and not local_data" -v
