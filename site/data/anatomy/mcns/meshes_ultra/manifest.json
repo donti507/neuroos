@@ -1,21 +1,11 @@
 {
  "dataset": "male-cns:v1.0",
  "units": "micrometers",
- "unit_factor": 0.008,
- "precut_faces": 300000,
- "ultra_faces": 25000,
- "overview_faces": 4000,
- "smoothing": "taubin 10+5",
- "fragments_dropped_below": "2% of largest component",
- "failed": [],
- "overrides": {
-  "14507": {
-   "source": "gs://flyem-male-cns/v1.0/segmentation/meshes-malecns/multi-res-meshes",
-   "lod": 0,
-   "unit_factor": 0.016,
-   "precut_faces": null,
-   "smoothing": "none",
-   "sha256": "5b10db15c346990a5b95e94b14789599267916c93b096b29269ce2ce60bfb530"
-  }
- }
+ "source": "neuPrint precomputed meshes",
+ "ultra_lod": 3,
+ "overview_lod": 3,
+ "render_lod": 2,
+ "processing": "none (no decimation, no smoothing)",
+ "worst_ultra_edge_um": 5.4404545771565225,
+ "failed": []
 }
