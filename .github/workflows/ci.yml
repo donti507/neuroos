@@ -259,6 +259,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Check YouTube titles for the new episodes
+        if: github.head_ref == 'site-videos-2-3'
+        run: |
+          for id in UohiD6ybk1A AiOk5tTnWr4; do
+            curl -fsSL --retry 2 "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=$id&format=json" | jq '{title,author_name}'
+          done
       - name: Check generated L4 data
         run: python scripts/build_site_l4_data.py --check
       - name: Install NeuroOS and export existing demo bundles

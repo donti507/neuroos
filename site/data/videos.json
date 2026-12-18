@@ -11,13 +11,15 @@
     "n": 2,
     "title": "How it works",
     "summary": "Swap the wiring, measure drift and bump loss, read the verdict.",
-    "status": "coming"
+    "status": "live",
+    "youtube": "UohiD6ybk1A"
   },
   {
     "n": 3,
     "title": "Run it on your own model",
     "summary": "Install, run a report, wrap your model, add the GitHub Action.",
-    "status": "coming"
+    "status": "live",
+    "youtube": "AiOk5tTnWr4"
   },
   {
     "n": 4,
