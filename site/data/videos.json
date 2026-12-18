@@ -1,0 +1,28 @@
+[
+  {
+    "n": 1,
+    "title": "What is NeuroOS?",
+    "summary": "Why connectome models need a robustness check, and what NeuroOS does.",
+    "youtube": "-9kOOkTFG2M",
+    "length": "2 min",
+    "status": "live"
+  },
+  {
+    "n": 2,
+    "title": "How it works",
+    "summary": "Swap the wiring, measure drift and bump loss, read the verdict.",
+    "status": "coming"
+  },
+  {
+    "n": 3,
+    "title": "Run it on your own model",
+    "summary": "Install, run a report, wrap your model, add the GitHub Action.",
+    "status": "coming"
+  },
+  {
+    "n": 4,
+    "title": "Does a famous brain model survive?",
+    "summary": "The Shiu et al. 2024 whole-brain test.",
+    "status": "coming"
+  }
+]

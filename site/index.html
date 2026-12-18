@@ -10,15 +10,17 @@
   <script defer src="js/theme.js"></script>
   <link rel="stylesheet" href="styles/app.css">
   <link rel="stylesheet" href="styles/ultra.css">
+  <link rel="stylesheet" href="styles/videos.css">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
   <script type="module" src="js/preview.mjs"></script>
+  <script type="module" src="js/videos.mjs"></script>
 </head>
 <body data-page="index">
   <a class="skip" href="#main">Skip to content</a>
   <header class="site-header"><div class="wrap header-inner flex items-center justify-between gap-4">
     <a class="brand" href="index.html">Neuro<span>OS</span></a>
     <button class="menu" type="button" aria-expanded="false" aria-controls="primary-nav">Menu</button>
-    <nav id="primary-nav" aria-label="Main navigation"><a href="index.html" aria-current="page">Home</a><a href="explore.html">Explore 3D</a><a href="experiments.html">Experiments</a><a href="findings.html">Findings</a><a href="results.html">Results</a><a href="statistics.html">Statistics</a><a href="gallery.html">Gallery</a><a href="docs.html">Docs</a><a href="data.html">Data</a><a href="own-model.html">Run on your own model</a></nav>
+    <nav id="primary-nav" aria-label="Main navigation"><a href="index.html" aria-current="page">Home</a><a href="explore.html">Explore 3D</a><a href="experiments.html">Experiments</a><a href="findings.html">Findings</a><a href="results.html">Results</a><a href="statistics.html">Statistics</a><a href="gallery.html">Gallery</a><a href="videos.html">Videos</a><a href="docs.html">Docs</a><a href="data.html">Data</a><a href="own-model.html">Run on your own model</a></nav>
     <div class="header-tools"><a class="header-github" href="https://github.com/donti507/neuroos">GitHub</a><button type="button" class="theme-toggle" data-theme-toggle aria-label="Dark mode" aria-pressed="false"><span>Light</span></button></div>
   </div></header>
   <main id="main">
@@ -33,7 +35,8 @@
     <img src="assets/hero_front.jpg" width="1920" fetchpriority="high" alt="" onerror="this.hidden=true">
   </div>
 </div></div></section>
-<div class="wrap stack"><section class="grid four" id="home-metrics" aria-label="Benchmark statistics"></section>
+<div class="wrap stack"><section class="card video-featured" id="home-video" aria-label="Featured video"></section>
+<section class="grid four" id="home-metrics" aria-label="Benchmark statistics"></section>
 <section><h2>How it works</h2><div class="grid three"><article class="card"><h3>Choose a circuit</h3><p>Start with a trained model of the fly’s compass.</p></article><article class="card"><h3>Swap the wiring</h3><p>Compare the original and swapped simulations at the same heading.</p></article><article class="card"><h3>Read the report</h3><p>Inspect drift, bump loss, and the limits of each result.</p></article></div></section>
 <section class="grid three"><a class="card" href="explore.html"><h3>3D Explorer</h3><p>Inspect the compass anatomy and activity.</p></a><a class="card" href="experiments.html#report"><h3>Robustness report</h3><p>Follow the model through the wiring swap.</p></a><a class="card" href="findings.html"><h3>Paper findings</h3><p>Trace each result to the published study.</p></a></section>
 <a class="card" href="docs.html">Get started with the NeuroOS CLI →</a></div>
