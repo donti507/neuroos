@@ -1,4 +1,4 @@
-import * as THREE from '../vendor/three.module.js';
+import * as THREE from '../vendor/three.module.min.js';
 import { RoomEnvironment } from '../vendor/addons/environments/RoomEnvironment.js';
 import { mergeVertices } from '../vendor/addons/utils/BufferGeometryUtils.js';
 

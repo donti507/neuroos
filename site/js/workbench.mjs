@@ -13,7 +13,7 @@ const heatMargin = 72;
 
 function lazyView(container, dataset, onSelect, onReady) {
   if (!container) return;
-  if (!container.querySelector('.viewer-placeholder')) container.append(element('span', 'Loading anatomy…'));
+  if (!container.querySelector('.viewer-placeholder, .anatomy-preview')) container.append(element('span', 'Loading anatomy…'));
   const observer = new IntersectionObserver(async ([entry]) => {
     if (!entry.isIntersecting) return;
     observer.disconnect();
@@ -22,10 +22,14 @@ function lazyView(container, dataset, onSelect, onReady) {
       if (!anatomyCache.has(dataset)) {
         anatomyCache.set(dataset, loadAnatomyBundle(base, anatomy[dataset].manifest, { loadRegions: true }));
       }
-      const [{ AnatomyView }, bundle] = await Promise.all([import('./scene3d.mjs'), anatomyCache.get(dataset)]);
-      const view = new AnatomyView(container, bundle, onSelect);
+      const [{ AnatomyView, buildGeometry, prepareHomeTubes }, bundle] = await Promise.all([import('./scene3d.mjs'), anatomyCache.get(dataset)]);
+      const [batch] = await Promise.all([
+        buildGeometry(bundle),
+        container.querySelector('.anatomy-preview') && prepareHomeTubes(bundle,defaultFamilies()),
+      ]);
+      const view = new AnatomyView(container, bundle, onSelect, batch);
       onReady(view);
-      if (dataset === 'mcns') {
+      async function loadSurfaces() {
         const [manifest, ultra] = await Promise.all([json(`${base}/meshes/manifest.json`),json(`${base}/meshes_ultra/manifest.json`)]);
         if(ultra?.units==='micrometers' && ultra.dataset==='male-cns:v1.0'){
           view.ultraManifest=ultra; view.ultraBase=base+'/meshes_ultra';
@@ -38,11 +42,33 @@ function lazyView(container, dataset, onSelect, onReady) {
           });
         }
       }
-    } catch {
+      if (dataset !== 'mcns') return;
+      if (!container.closest('.hero')) return await loadSurfaces();
+      const surface = element('button','Surface','scene-grid-toggle');
+      surface.style.right = '9rem';
+      surface.onclick = async () => {
+        surface.disabled = true;
+        surface.textContent = 'Loading…';
+        await loadSurfaces().catch(console.warn);
+        if (view.meshGroup) {
+          surface.remove();
+          view.setRenderMode('surface');
+        } else {
+          surface.textContent = 'Retry Surface';
+          surface.disabled = false;
+        }
+      };
+      container.append(surface);
+    } catch (error) {
+      console.warn(error);
       const fallback = element('img');
       fallback.src = 'media/neuroos_hero.png';
       fallback.alt = 'Male CNS compass render';
       if (container.closest('.hero')) {
+        if (container.querySelector('.anatomy-preview')) {
+          container.dataset.unavailable = 'true';
+          return;
+        }
         const message = element('span', '3D viewer unavailable. Open Explore 3D to retry.');
         message.setAttribute('role','status'); container.replaceChildren(message);
       } else if (dataset === 'mcns') container.replaceChildren(fallback);

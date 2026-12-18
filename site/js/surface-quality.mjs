@@ -1,4 +1,4 @@
-import * as THREE from '../vendor/three.module.js';
+import * as THREE from '../vendor/three.module.min.js';
 
 // Rendering-only geometry. Use exact coincident coordinates as shared vertices
 // for normal accumulation; retain the original triangle positions verbatim.

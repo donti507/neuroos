@@ -30,7 +30,7 @@ def check_motion(browser, mobile):
         body { min-height: 250vh }
         .hero .scene { width: 300px !important; height: 180px !important; }
     """)
-    page.wait_for_function("window.viewer?.container.dataset.firstFrame === 'true'")
+    page.wait_for_function("window.viewer?.container.dataset.tubesReady === 'true'")
     # Keep one real neuron after the first frame to bound software rendering cost.
     page.evaluate("""() => {
         viewer.glass.visible = false;

@@ -182,3 +182,47 @@ export function parseObjMesh(text, transform) {
   }
   return new Float32Array(positions);
 }
+
+// The display bundle stores a forest in preorder. Nodes are renumbered
+// within each neuron, keeping the first vertex and directed connectivity.
+export function decodeQuantizedSkeletons(buffer, manifest) {
+  const bytes = new Uint8Array(buffer);
+  const signed = new Int8Array(buffer);
+  const { scale, offset } = manifest.compressed;
+  const count = manifest.display_vertices;
+  if (new TextDecoder().decode(bytes.subarray(0,8)) !== 'CTSKQ002' ||
+      bytes.length !== 8+7*count || !(scale > 0) || offset.length !== 3) {
+    throw Error('Invalid compressed skeleton header');
+  }
+  let cursor = 8;
+  const result = new Map();
+  for (const {id,vertices:n,edges:m} of manifest.neurons) {
+    if (!Number.isSafeInteger(n) || !Number.isSafeInteger(m) || n<=0 || m<0 ||
+        m>=n || cursor+n>8+count || result.has(id)) throw Error('Invalid compressed skeleton counts');
+    const vertices = new Float32Array(3*n);
+    const edges = new Uint32Array(2*m);
+    const parents = [];
+    let edge = 0;
+    for (let i=0; i<n; i++,cursor++) {
+      const parent = parents.pop();
+      const flags = bytes[cursor];
+      if (parent!==undefined) {
+        edges[edge++] = flags & 128 ? i : parent;
+        edges[edge++] = flags & 128 ? parent : i;
+      }
+      for (let j=0; j<(flags&127); j++) parents.push(i);
+      if (parents.length>n-i-1) throw Error('Invalid branch count');
+      for (let k=0; k<3; k++) {
+        const low = cursor+(1+2*k)*count;
+        const delta = signed[low]+256*signed[low+count];
+        // Accumulate in integer space so long paths incur no rounding drift.
+        vertices[3*i+k] = delta+(parent===undefined ? 0 : vertices[3*parent+k]);
+      }
+    }
+    if (edge!==edges.length) throw Error('Invalid compressed edge count');
+    for (let j=0; j<vertices.length; j++) vertices[j]=vertices[j]*scale+offset[j%3];
+    result.set(id,validateSkeleton({id,packed:true,vertices,edges},id));
+  }
+  if (cursor!==8+count) throw Error('Unexpected skeleton bytes');
+  return result;
+}
