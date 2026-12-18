@@ -9,15 +9,17 @@
   },
   {
     "n": 2,
-    "title": "How it works",
-    "summary": "Swap the wiring, measure drift and bump loss, read the verdict.",
-    "status": "coming"
+    "title": "The NeuroOS Pipeline  Testing Digital Brains Part 2",
+    "summary": "A walkthrough of the NeuroOS pipeline for testing digital brain models.",
+    "youtube": "UohiD6ybk1A",
+    "status": "live"
   },
   {
     "n": 3,
-    "title": "Run it on your own model",
-    "summary": "Install, run a report, wrap your model, add the GitHub Action.",
-    "status": "coming"
+    "title": "NeuroOS  Testing the Limits of Connectome Models Part 3",
+    "summary": "A look at how NeuroOS tests the limits of connectome models.",
+    "youtube": "AiOk5tTnWr4",
+    "status": "live"
   },
   {
     "n": 4,

@@ -1,17 +1,35 @@
 import './menu.mjs';
 import {
   pickFirstLiveVideo,
-  pickNewestLiveVideo,
+  thumbnailUrls,
   renderHomeFeaturedHtml,
   renderSeriesCardHtml,
-  renderVideosHeroHtml,
   validateVideos,
 } from './videos-render.mjs';
+
+function wireThumbnail(img, id) {
+  const sources = thumbnailUrls(id);
+  let index = 0;
+  function check() {
+    if (!img.complete) return;
+    if (img.naturalWidth <= 120 && ++index < sources.length) {
+      img.src = sources[index];
+      return;
+    }
+    img.removeEventListener('load', check);
+    img.removeEventListener('error', check);
+    if (img.naturalWidth <= 120) img.remove();
+  }
+  img.addEventListener('load', check);
+  img.addEventListener('error', check);
+  check(); // The first request may already be cached.
+}
 
 function wireVideoFacades(root = document) {
   for (const player of root.querySelectorAll('.video-player[data-video-id]')) {
     const btn = player.querySelector('button[data-play-video]');
     if (!btn) continue;
+    wireThumbnail(btn.querySelector('img'), player.dataset.videoId);
     btn.addEventListener('click', () => {
       const id = player.dataset.videoId || '';
       const title = player.dataset.videoTitle || 'NeuroOS video';
@@ -30,9 +48,8 @@ function wireVideoFacades(root = document) {
 
 async function initVideos() {
   const homeBox = document.querySelector('#home-video');
-  const heroBox = document.querySelector('#videos-hero');
   const seriesBox = document.querySelector('#videos-series');
-  if (!homeBox && !heroBox && !seriesBox) return;
+  if (!homeBox && !seriesBox) return;
 
   const res = await fetch('data/videos.json');
   if (!res.ok) throw new Error(`Failed to load videos.json (${res.status})`);
@@ -42,11 +59,6 @@ async function initVideos() {
     const featured = pickFirstLiveVideo(videos);
     homeBox.innerHTML = renderHomeFeaturedHtml(featured);
     wireVideoFacades(homeBox);
-  }
-  if (heroBox) {
-    const newest = pickNewestLiveVideo(videos);
-    heroBox.innerHTML = renderVideosHeroHtml(newest);
-    wireVideoFacades(heroBox);
   }
   if (seriesBox) {
     seriesBox.innerHTML = videos.map(renderSeriesCardHtml).join('');

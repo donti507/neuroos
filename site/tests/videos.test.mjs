@@ -4,10 +4,10 @@ import test from 'node:test';
 import {
   YOUTUBE_ID_RE,
   pickFirstLiveVideo,
-  pickNewestLiveVideo,
+  thumbnailUrls,
   renderHomeFeaturedHtml,
   renderSeriesCardHtml,
-  renderVideosHeroHtml,
+  escapeHtml,
   validateVideos,
 } from '../js/videos-render.mjs';
 
@@ -17,7 +17,8 @@ test('videos.json has valid 11-char YouTube IDs on live entries and no fake medi
   const videos = validateVideos(JSON.parse(await read('../data/videos.json')));
   assert.equal(videos.length, 4);
   const live = videos.filter((v) => v.status === 'live');
-  assert.ok(live.length >= 1);
+  assert.deepEqual(videos.map(v=>v.n), [1,2,3,4]);
+  assert.deepEqual(live.map(v=>v.youtube), ['-9kOOkTFG2M','UohiD6ybk1A','AiOk5tTnWr4']);
   for (const v of live) {
     assert.match(v.youtube, YOUTUBE_ID_RE, `Invalid YouTube ID for video ${v.n}`);
   }
@@ -27,7 +28,7 @@ test('videos.json has valid 11-char YouTube IDs on live entries and no fake medi
   }
 });
 
-test('every video card, home featured block, and hero player render cleanly', async () => {
+test('series cards and the Part 1 home feature use click-to-load facades', async () => {
   const videos = validateVideos(JSON.parse(await read('../data/videos.json')));
   const firstLive = pickFirstLiveVideo(videos);
   const homeHtml = renderHomeFeaturedHtml(firstLive);
@@ -35,21 +36,19 @@ test('every video card, home featured block, and hero player render cleanly', as
   assert.ok(homeHtml.includes(firstLive.summary));
   assert.ok(homeHtml.includes('href="videos.html"'));
   assert.ok(homeHtml.includes('See the full series'));
-  assert.ok(homeHtml.includes(`https://i.ytimg.com/vi/${firstLive.youtube}/hqdefault.jpg`));
+  assert.ok(homeHtml.includes(`https://i.ytimg.com/vi_webp/${firstLive.youtube}/maxresdefault.webp`));
   assert.ok(!homeHtml.includes('youtube-nocookie.com'), 'iframe must only load on click');
-
-  const heroHtml = renderVideosHeroHtml(pickNewestLiveVideo(videos));
-  assert.ok(heroHtml.includes(firstLive.title));
-  assert.ok(heroHtml.includes('data-play-video'));
 
   for (const v of videos) {
     const cardHtml = renderSeriesCardHtml(v);
     assert.ok(cardHtml.includes(`Part ${v.n}`), `Missing number for video ${v.n}`);
-    assert.ok(cardHtml.includes(v.title), `Missing title for video ${v.n}`);
-    assert.ok(cardHtml.includes(v.summary), `Missing summary for video ${v.n}`);
+    assert.ok(cardHtml.includes(escapeHtml(v.title)), `Missing title for video ${v.n}`);
+    assert.ok(cardHtml.includes(escapeHtml(v.summary)), `Missing summary for video ${v.n}`);
     if (v.status === 'live') {
-      assert.ok(cardHtml.includes(`https://i.ytimg.com/vi/${v.youtube}/hqdefault.jpg`));
-      assert.ok(cardHtml.includes(v.length));
+      assert.ok(cardHtml.includes(`https://i.ytimg.com/vi_webp/${v.youtube}/maxresdefault.webp`));
+      if (v.length) assert.ok(cardHtml.includes(v.length));
+      assert.ok(cardHtml.includes(`aria-label="Play ${escapeHtml(v.title)}"`));
+      assert.ok(!cardHtml.includes('<iframe'));
     } else {
       assert.ok(cardHtml.includes('Coming soon'));
       assert.ok(!cardHtml.includes('i.ytimg.com'), 'Coming card must not show fake thumbnail');
@@ -57,20 +56,20 @@ test('every video card, home featured block, and hero player render cleanly', as
   }
 });
 
-test('pickNewestLiveVideo picks the latest live entry when multiple are live', () => {
-  const sample = validateVideos([
-    { n: 1, title: 'One', summary: 'S1', youtube: 'AAAAAAAAAAA', status: 'live' },
-    { n: 2, title: 'Two', summary: 'S2', youtube: 'BBBBBBBBBBB', status: 'live' },
-    { n: 3, title: 'Three', summary: 'S3', status: 'coming' },
+test('thumbnails prefer high resolution before older JPEG sizes', () => {
+  assert.deepEqual(thumbnailUrls('UohiD6ybk1A'), [
+    'https://i.ytimg.com/vi_webp/UohiD6ybk1A/maxresdefault.webp',
+    'https://i.ytimg.com/vi/UohiD6ybk1A/maxresdefault.jpg',
+    'https://i.ytimg.com/vi/UohiD6ybk1A/sddefault.jpg',
+    'https://i.ytimg.com/vi/UohiD6ybk1A/hqdefault.jpg',
   ]);
-  assert.equal(pickNewestLiveVideo(sample)?.n, 2);
 });
 
 test('videos.html is in every primary nav and home + videos pages have mount points', async () => {
   const indexHtml = await read('../index.html');
   const videosHtml = await read('../videos.html');
   assert.ok(indexHtml.includes('id="home-video"'));
-  assert.ok(videosHtml.includes('id="videos-hero"'));
+  assert.ok(!videosHtml.includes('id="videos-hero"'), 'avoid duplicating the newest player above Part 1');
   assert.ok(videosHtml.includes('id="videos-series"'));
 
   for (const name of await readdir(new URL('../', import.meta.url))) {

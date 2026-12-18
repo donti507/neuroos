@@ -35,9 +35,13 @@ export function validateVideos(videos) {
   return videos;
 }
 
-export function pickNewestLiveVideo(videos) {
-  const live = videos.filter((v) => v.status === 'live');
-  return live.length ? live[live.length - 1] : null;
+export function thumbnailUrls(id) {
+  return [
+    `https://i.ytimg.com/vi_webp/${id}/maxresdefault.webp`,
+    `https://i.ytimg.com/vi/${id}/maxresdefault.jpg`,
+    `https://i.ytimg.com/vi/${id}/sddefault.jpg`,
+    `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+  ];
 }
 
 export function pickFirstLiveVideo(videos) {
@@ -50,7 +54,7 @@ export function renderVideoFacadeHtml(video) {
   return (
     `<div class="video-player" data-video-id="${id}" data-video-title="${title}">` +
       `<button type="button" class="video-facade" data-play-video aria-label="Play ${title}" title="Play ${title}">` +
-        `<img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="${title}" loading="lazy" decoding="async">` +
+        `<img src="${thumbnailUrls(id)[0]}" alt="${title}" loading="lazy" decoding="async">` +
         `<span class="video-play-btn" aria-hidden="true">` +
           `<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>` +
         `</span>` +
@@ -69,26 +73,6 @@ export function renderHomeFeaturedHtml(video) {
       `<h2>${escapeHtml(heading)}</h2>` +
       `<p>${escapeHtml(video.summary)}</p>` +
       `<a class="button primary" href="videos.html">See the full series</a>` +
-    `</div>`
-  );
-}
-
-export function renderVideosHeroHtml(video) {
-  if (!video) {
-    return `<p class="eyebrow">Video series</p><p>No live videos published yet.</p>`;
-  }
-  const lengthHtml = video.length ? `<span class="video-length">${escapeHtml(video.length)}</span>` : '';
-  return (
-    `<div class="video-hero-block">` +
-      `<div class="video-hero-meta">` +
-        `<div>` +
-          `<p class="eyebrow">Latest · Part ${escapeHtml(video.n)}</p>` +
-          `<h2>${escapeHtml(video.title)}</h2>` +
-        `</div>` +
-        lengthHtml +
-      `</div>` +
-      `<p>${escapeHtml(video.summary)}</p>` +
-      `${renderVideoFacadeHtml(video)}` +
     `</div>`
   );
 }
