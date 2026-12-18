@@ -279,6 +279,15 @@ jobs:
           trap 'kill "$server_pid"' EXIT
           for i in {1..20}; do curl -fsS http://127.0.0.1:8765/results.html >/dev/null && break; sleep 1; done
           python scripts/check_site_results_browser.py
+          if [ "$GITHUB_HEAD_REF" = site-w1-w8 ]; then
+            python scripts/check_site_model_browser.py
+          fi
+      - name: Upload neuron and model guide screenshots
+        if: always() && github.head_ref == 'site-w1-w8'
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-w1-w8-screenshots
+          path: artifacts/site-model/*.png
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4

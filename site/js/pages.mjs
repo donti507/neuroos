@@ -1,3 +1,4 @@
+import { sources, sourceButton, neuronDestination } from './neuron-links.mjs';
 import { palette } from './theme-palette.mjs';
 import { FAILURE_COLORS } from './data.mjs';
 
@@ -251,25 +252,42 @@ async function downloads() {
 }
 
 async function neuronPage() {
-  const id = new URLSearchParams(location.search).get('id');
-  const [neurons, activity, report] = await Promise.all([
-    anatomyFile('mcns', 'neurons.json'), caseFile('B', 'activity'), caseFile('B', 'report'),
-  ]);
-  const neuron = neurons?.find(entry => String(entry.id) === id);
+  const params = new URLSearchParams(location.search);
+  const id = params.get('id');
   const target = document.querySelector('#neuron-profile');
-  if (!neuron) {
-    target.textContent = id ? 'Neuron unavailable · —' : 'Choose a neuron in the explorer.';
+  let dataset = params.get('dataset') || 'mcns';
+  if (!id || !neuronDestination(dataset, id)) {
+    target.textContent = id ? 'Enter a numeric neuron ID and select its dataset.' : 'Choose a dataset and enter a neuron ID.';
     return;
   }
-  const index = activity?.neuron_ids?.map(String).indexOf(id) ?? -1;
+  const lookup = async key => (await anatomyFile(key, 'neurons.json'))?.find(n => n.id === id);
+  let neuron = dataset === 'hemibrain' ? null : await lookup(dataset);
+  if (!neuron && !params.has('dataset')) {
+    neuron = await lookup('flywire');
+    if (neuron) dataset = 'flywire';
+  }
+  document.querySelector('[name=dataset]').value = dataset;
+  document.querySelector('[name=id]').value = id;
   document.querySelector('#neuron-heading').textContent = `Neuron ${id}`;
-  target.replaceChildren(
-    element('h2', neuron.type ?? missing), element('p', `Family ${neuron.family ?? missing}`),
-    element('p', `Ring angle ${number(activity?.ring_angles?.[index])} rad`),
+  const actions = element('div', null, 'actions');
+  actions.append(sourceButton(dataset, id));
+  target.replaceChildren(element('h2', sources[dataset].name), actions);
+  if (!neuron) {
+    target.append(element('p', 'No local profile for this ID. Check the source database for details.'));
+    return;
+  }
+  target.append(element('p', `Type ${neuron.type ?? missing} · Family ${neuron.family ?? missing}`));
+  if (dataset === 'flywire') {
+    target.append(element('p', `Ring angle ${number(neuron.angle)} rad`));
+    return;
+  }
+  actions.append(link('Inspect in 3D', `explore.html?id=${id}`));
+  const [activity, report] = await Promise.all([caseFile('B', 'activity'), caseFile('B', 'report')]);
+  const index = activity?.neuron_ids?.map(String).indexOf(id) ?? -1;
+  target.append(
+    element('p', `Ring angle ${number(activity?.ring_angles?.[index] ?? neuron.angle)} rad`),
     element('p', `Final firing · original ${number(activity?.original?.at(-1)?.[index])} · swapped ${number(activity?.swapped?.at(-1)?.[index])}`),
     element('p', report?.source_network ?? missing),
-    link('Inspect in 3D', `explore.html?id=${encodeURIComponent(id)}`),
-    link('Male CNS neuPrint', `https://neuprint.janelia.org/neuprint/query?dataset=male-cns%3Av1.0&bodyid=${encodeURIComponent(id)}`),
   );
   if (index >= 0) {
     const { renderNeuronSparkline } = await import('./charts.mjs');
