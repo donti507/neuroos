@@ -1,3 +1,4 @@
+import { colors, distance as homeDistance, pitch, focal, homeRotation, speed, fadeMs } from './home-view.mjs';
 import { lightStage, glassRegion, activityHalo } from './stage.mjs';
 import * as THREE from '../vendor/three.module.min.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
@@ -245,6 +246,7 @@ export class AnatomyView {
     this.visible = true;
     this.observer = new IntersectionObserver(([entry]) => {
       this.visible = entry.isIntersecting;
+      this.syncRotation?.();
       this.requestRender();
     });
     this.observer.observe(container);
@@ -284,17 +286,31 @@ export class AnatomyView {
     this.hemisphere.intensity = 1.15;
     this.key.intensity = 1.45;
     this.grid.material.color.set(0x394252);
-    if (container.closest('.hero')) this.installHomeRotation(full);
-    this.resize();
-    this.preset('front');
-    if (preview) {
-      this.camera.position.applyAxisAngle(new THREE.Vector3(0,1,0),-preview.rotation);
-      this.controls.update();
+    if (container.closest('.hero')) {
+      this.rotation = homeRotation(container);
+      if (preview) this.addHomeSomata(preview.somata);
     }
+    this.resize();
+    if (this.rotation) {
+      const angle = Math.PI-(preview?.rotation ?? 0);
+      this.camera.position.setFromSphericalCoords(this.fitDistance,Math.PI/2-(preview?.elevation ?? pitch),angle);
+      this.controls.update();
+      this.installHomeRotation(full);
+    } else this.preset('front');
+  }
+
+  addHomeSomata(somata) {
+    const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,8),
+      new THREE.MeshStandardMaterial({roughness:.7}),somata.length);
+    somata.forEach(({xyzr:[x,y,z,r],rgb},i) => {
+      mesh.setMatrixAt(i,new THREE.Matrix4().makeScale(r,r,r).setPosition(x,y,z));
+      mesh.setColorAt(i,new THREE.Color().setRGB(...rgb,THREE.SRGBColorSpace));
+    });
+    this.homeSomata = mesh;
+    this.scene.add(mesh);
   }
 
   installHomeRotation(fullscreen) {
-    const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const toolbar = document.createElement('div');
     toolbar.className = 'home-view-controls';
     const toggle = document.createElement('button');
@@ -302,21 +318,22 @@ export class AnatomyView {
     toolbar.append(fullscreen, toggle);
     this.container.append(toolbar);
 
-    let playing = this.container.querySelector('.anatomy-preview')?.playing ?? !preference.matches;
-    let interacting = false;
-    this.controls.autoRotateSpeed = 0.75;
-    const sync = () => {
-      toggle.textContent = playing ? 'Pause rotation' : 'Play rotation';
-      this.turntable = playing && !interacting && !document.hidden;
-      this.controls.autoRotate = this.turntable && this.visible;
-      this.requestRender();
+    // OrbitControls emits change events that queue a single render. Keep
+    // the camera clock independent of GPU backpressure on that frame.
+    let clock;
+    this.syncRotation = () => {
+      clearInterval(clock);
+      this.controls.autoRotate = this.rotation.active && this.visible;
+      if (!this.controls.autoRotate) return;
+      let previous = performance.now();
+      clock = setInterval(() => {
+        const now = performance.now();
+        this.controls.autoRotateSpeed = speed*this.rotation.factor(now);
+        this.controls.update(Math.min((now-previous)/1000,.25));
+        previous = now;
+      },1000/60);
     };
-    toggle.onclick = () => { playing = !playing; sync(); };
-    this.controls.addEventListener('start', () => { interacting = true; sync(); });
-    this.controls.addEventListener('end', () => { interacting = false; sync(); });
-    preference.addEventListener('change', () => { playing = !preference.matches; sync(); });
-    document.addEventListener('visibilitychange', sync);
-    sync();
+    this.rotation.bind(toggle,this.syncRotation);
   }
 
   resize() {
@@ -329,9 +346,10 @@ export class AnatomyView {
     this.renderer.setSize(this.width, this.height);
     this.lines.material.uniforms.viewport.value.set(width, height);
     this.camera.aspect = this.width / this.height;
+    if (this.rotation) this.camera.fov = THREE.MathUtils.radToDeg(2*Math.atan(1/focal(this.camera.aspect)));
     this.camera.updateProjectionMatrix();
     const [x,y,z] = this.bundle.norm.size;
-    this.fitDistance = Math.max(x / this.camera.aspect, y) * 0.58 / Math.tan(this.camera.fov * Math.PI / 360) + z/2;
+    this.fitDistance = this.rotation ? homeDistance : Math.max(x / this.camera.aspect, y) * 0.58 / Math.tan(this.camera.fov * Math.PI / 360) + z/2;
     if (previousFit) this.camera.position.sub(this.controls.target).multiplyScalar(this.fitDistance/previousFit).add(this.controls.target);
     this.ao?.setSize(Math.max(1, Math.round(width * 0.75)), Math.max(1, Math.round(height * 0.75)));
     this.requestRender();
@@ -386,12 +404,18 @@ export class AnatomyView {
 
   color(families, selected, intensities, difference = false) {
     this.paint = { families, selected, intensities, difference };
+    const homeOverview = this.rotation && !selected;
+    if (this.homeSomata) this.homeSomata.visible = homeOverview && this.renderMode==='smooth';
     this.hasHalo = false;
     for (const [slot, record] of this.records.entries()) {
-      const visible = selected ? selected.has(record.id) : families.has(record.family);
+      // Preserve the tube budget. The remaining families use full-resolution
+      // colored ribbons in Smooth mode and their own meshes in Surface mode.
+      const visible = homeOverview && this.renderMode==='surface' ||
+        (selected ? selected.has(record.id) : families.has(record.family));
       const activity = intensities?.get(record.id);
       const firing = Number.isFinite(activity) ? Math.min(1, Math.abs(activity)) : 0;
-      const tint = visible && this.renderMode === 'smooth'
+      const tint = this.rotation ? new THREE.Color(colors[record.family])
+        : visible && this.renderMode === 'smooth'
         ? new THREE.Color().setRGB(...(FAMILY_COLORS[record.family] ?? FAMILY_COLORS.OTHER), THREE.SRGBColorSpace)
         : new THREE.Color(visible ? 0x7c83ff : 0x8aa0b8);
       if (difference) {
@@ -431,7 +455,7 @@ export class AnatomyView {
         material.emissive.copy(tint);
         material.emissiveIntensity = 0.12 + (visible ? firing * 0.65 : 0);
       }
-      const alpha = surface || (smooth && visible && tube) ? 0 : visible ? 1 : record.family === 'ER' ? 0.04 : 0.15;
+      const alpha = surface || (smooth && visible && tube) ? 0 : visible ? 1 : homeOverview ? .82 : record.family === 'ER' ? 0.04 : 0.15;
       const rgb = tint.convertLinearToSRGB();
       this.palette.set([rgb.r*255, rgb.g*255, rgb.b*255, Math.round(alpha*255)], slot*4);
     }
@@ -444,9 +468,6 @@ export class AnatomyView {
     this.pending = requestAnimationFrame(now => {
       this.pending = 0;
       if (!this.visible) return;
-      const rotate = Boolean(this.turntable) && !document.hidden;
-      this.controls.autoRotate = rotate;
-      if (rotate) this.controls.update(Math.min((now - (this.lastFrame ?? now))/1000, 0.1));
       const interval = this.lastFrame == null ? 0 : now - this.lastFrame;
       this.lastFrame = now;
       if (this.mobileQuality && this.ao && this.frameBudget.add(interval)) {
@@ -470,10 +491,9 @@ export class AnatomyView {
         if (poster) {
           poster.addEventListener('transitionend', () => poster.remove(), {once:true});
           // Reduced motion and a first frame before the initial paint skip transitionend.
-          setTimeout(() => poster.remove(), 500);
+          setTimeout(() => poster.remove(), fadeMs+100);
         }
       }
-      if (rotate) this.requestRender();
       const distance = this.camera.position.distanceTo(this.controls.target);
       const viewHeight = 2 * distance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
       this.scaleLine.style.width = `${scaleMicrometers * this.bundle.norm.scale * this.height / viewHeight}px`;

@@ -1,4 +1,5 @@
 import './menu.mjs';
+import { colors, distance, pitch, focal, homeRotation, speed, fadeMs } from './home-view.mjs';
 import { inflate } from './gzip.mjs';
 
 // A small line pass can run before Three.js and the full-resolution bundle arrive.
@@ -6,10 +7,17 @@ async function preview() {
   const scene = document.querySelector('.hero .scene');
   const poster = scene.querySelector('.viewer-placeholder img');
   const points = new Int16Array(await inflate(await fetch('data/anatomy/mcns/preview.bin.gz')));
-  if (!points.length || points.length % 6) throw Error('Invalid preview');
+  let cursor = 0;
+  const batches = Object.values(colors).map(hex => {
+    const count = points[cursor++], somata = points[cursor++];
+    const start = cursor;
+    cursor += count*3 + somata*4;
+    if (count<=0 || count%2 || somata<0 || cursor>points.length) throw Error('Invalid preview');
+    return {start,count,somata,rgb:hex.slice(1).match(/../g).map(c=>parseInt(c,16)/255)};
+  });
   const canvas = document.createElement('canvas');
   canvas.className = 'anatomy-preview';
-  canvas.style.pointerEvents = 'none';
+  canvas.style.touchAction = 'none';
   const gl = canvas.getContext('webgl', {antialias:true, preserveDrawingBuffer:true});
   if (!gl) return;
   const program = gl.createProgram();
@@ -20,33 +28,51 @@ async function preview() {
     gl.attachShader(program, shader);
   }
   shader(gl.VERTEX_SHADER, `
-    attribute vec3 position;
-    uniform float aspect, angle;
+    attribute vec4 position;
+    uniform float aspect, angle, elevation, focal, distance, height;
     varying lowp float light;
     void main() {
-      vec3 p = position / 16384.;
+      vec3 p = position.xyz / 16384.;
       float c = cos(angle), s = sin(angle);
-      p.xz = mat2(c,-s,s,c) * p.xz;
-      float depth = max(3.6 / aspect, 2.2) + .65 - p.z;
-      gl_Position = vec4(2.605 * p.xy / vec2(aspect,1.), 0., depth);
-      light = clamp(.65 + .45 * p.z, .3, 1.);
+      p.xz = -mat2(c,-s,s,c) * p.xz;
+      c = cos(elevation); s = sin(elevation);
+      p.yz = mat2(c,s,-s,c) * p.yz;
+      float depth = distance - p.z;
+      gl_Position = vec4(focal * p.xy / vec2(aspect,1.), -p.z, depth);
+      gl_PointSize = max(2.,height*focal*position.w/16384./depth);
+      light = clamp(.82 + .25 * p.z, .5, 1.);
     }`);
   shader(gl.FRAGMENT_SHADER, `
+    precision mediump float;
+    uniform vec3 tint;
+    uniform bool soma;
     varying lowp float light;
-    void main() { gl_FragColor = vec4(.19, .84, .96, light); }`);
+    void main() {
+      float shade = 1.;
+      if (soma) {
+        vec2 uv = gl_PointCoord*2.-1.;
+        if (dot(uv,uv)>1.) discard;
+        shade = .8 - .22*uv.y - .15*uv.x;
+      }
+      gl_FragColor = vec4(tint*shade, light);
+    }`);
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, points, gl.STATIC_DRAW);
   const position = gl.getAttribLocation(program,'position');
-  gl.vertexAttribPointer(position,3,gl.SHORT,false,0,0);
+  gl.enable(gl.DEPTH_TEST);
   gl.enableVertexAttribArray(position);
   gl.enable(gl.BLEND);
   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   const aspect = gl.getUniformLocation(program,'aspect');
   const angle = gl.getUniformLocation(program,'angle');
-  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const elevation = gl.getUniformLocation(program,'elevation');
+  const tint = gl.getUniformLocation(program,'tint');
+  const soma = gl.getUniformLocation(program,'soma');
+  const motion = homeRotation(scene);
+  gl.uniform1f(gl.getUniformLocation(program,'distance'),distance);
   await poster.decode().catch(() => {});
   await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   scene.prepend(canvas);
@@ -56,47 +82,79 @@ async function preview() {
   toggle.type = 'button';
   toolbar.append(toggle);
   scene.append(toolbar);
-  let frame, previous = performance.now(), rotation = 0;
+  const start = performance.now();
+  let frame, previous = start, drag;
+  canvas.somata = [];
+  for (const {start,count,somata,rgb} of batches) {
+    for (let i=0; i<somata; i++) {
+      const offset = start+3*count+4*i;
+      canvas.somata.push({xyzr:Array.from(points.subarray(offset,offset+4),x=>x/16384),rgb});
+    }
+  }
+  canvas.rotation = 0;
+  canvas.elevation = pitch;
   function paint(now) {
     if (!canvas.isConnected) return;
-    if (canvas.playing) rotation += Math.min(now-previous,100)*Math.PI/40000;
+    if (motion.active && now-start>=fadeMs) {
+      canvas.rotation += Math.max(0,Math.min(now-previous,100))*speed*Math.PI/30000*motion.factor(now);
+    }
     previous = now;
-    canvas.rotation = rotation;
-    gl.uniform1f(angle, rotation);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.drawArrays(gl.LINES,0,points.length/3);
-    if (canvas.playing) frame = requestAnimationFrame(paint);
+    gl.uniform1f(angle,canvas.rotation);
+    gl.uniform1f(elevation,canvas.elevation);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    for (const {start,count,somata,rgb} of batches) {
+      gl.uniform3fv(tint,rgb);
+      gl.uniform1i(soma,0);
+      gl.vertexAttribPointer(position,3,gl.SHORT,false,0,2*start);
+      gl.drawArrays(gl.LINES,0,count);
+      gl.uniform1i(soma,1);
+      gl.vertexAttribPointer(position,4,gl.SHORT,false,0,2*(start+count*3));
+      gl.drawArrays(gl.POINTS,0,somata);
+    }
+    if (motion.active) frame = requestAnimationFrame(paint);
+  }
+  function refresh() {
+    cancelAnimationFrame(frame);
+    previous = performance.now();
+    paint(previous);
   }
   function resize() {
     canvas.width = scene.clientWidth;
     canvas.height = scene.clientHeight;
     gl.viewport(0,0,canvas.width,canvas.height);
     gl.uniform1f(aspect,canvas.width/canvas.height);
-    if (!canvas.playing) paint(performance.now());
+    gl.uniform1f(gl.getUniformLocation(program,'focal'),focal(canvas.width/canvas.height));
+    gl.uniform1f(gl.getUniformLocation(program,'height'),canvas.height);
+    refresh();
   }
-  function play(enabled) {
-    cancelAnimationFrame(frame);
-    canvas.playing = enabled;
-    toggle.textContent = enabled ? 'Pause rotation' : 'Play rotation';
-    previous = performance.now();
-    paint(previous);
-  }
-  function preference() { play(!motion.matches); }
-  toggle.onclick = () => play(!canvas.playing);
+  canvas.onpointerdown = event => {
+    canvas.setPointerCapture(event.pointerId);
+    drag = event;
+  };
+  canvas.onpointermove = event => {
+    if (drag?.pointerId!==event.pointerId) return;
+    const k = 2*Math.PI/canvas.clientHeight;
+    canvas.rotation += (event.clientX-drag.clientX)*k;
+    canvas.elevation = Math.max(-1.5,Math.min(1.5,canvas.elevation+(event.clientY-drag.clientY)*k));
+    drag = event;
+    refresh();
+  };
+  canvas.onlostpointercapture = () => { drag = null; };
   const observer = new ResizeObserver(resize);
   observer.observe(scene);
+  canvas.whenReleased = async () => {
+    while (motion.touching) await new Promise(resolve=>requestAnimationFrame(resolve));
+  };
   canvas.stopPreview = () => {
     observer.disconnect();
     cancelAnimationFrame(frame);
-    motion.removeEventListener('change', preference);
     toolbar.remove();
     canvas.remove();
   };
-  motion.addEventListener('change', preference);
   resize();
-  preference();
+  motion.bind(toggle,refresh);
   scene.dataset.firstFrame = 'true';
-  setTimeout(() => scene.querySelector('.viewer-placeholder')?.remove(),500);
+  setTimeout(() => scene.querySelector('.viewer-placeholder')?.remove(),fadeMs+100);
 }
 
 preview().catch(console.warn).finally(() => import('./pages.mjs'));

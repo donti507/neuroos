@@ -1,5 +1,6 @@
 """Exercise the actual home camera in Chromium with a small software rendering area."""
 from playwright.sync_api import sync_playwright
+from check_home_polish import check_drag, drag
 
 
 def check_motion(browser, mobile):
@@ -55,10 +56,11 @@ def check_motion(browser, mobile):
         stationary()
         play.click()
     moving()
-    canvas = scene.locator("canvas")
-    canvas.click(position={"x": 20, "y": 100})
+    check_drag(page, mobile, 'viewer.controls.getAzimuthalAngle()')
     moving()
     pause.click()
+    drag(page, mobile)
+    page.wait_for_timeout(3100)
     stationary()
     play.click()
     moving()
