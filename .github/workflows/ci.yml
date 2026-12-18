@@ -282,6 +282,16 @@ jobs:
           if [ "$GITHUB_HEAD_REF" = site-w1-w8 ]; then
             python scripts/check_site_model_browser.py
           fi
+          if [ "$GITHUB_HEAD_REF" = site-speed ]; then
+            python scripts/check_site_speed.py
+          fi
+      - name: Upload home preview and full-detail screenshots
+        if: always() && github.head_ref == 'site-speed'
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-speed-screenshots
+          path: artifacts/site-speed/*.png
+          if-no-files-found: error
       - name: Upload neuron and model guide screenshots
         if: always() && github.head_ref == 'site-w1-w8'
         uses: actions/upload-artifact@v4

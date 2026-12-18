@@ -1,3 +1,4 @@
+import './menu.mjs';
 import { sources, sourceButton, neuronDestination } from './neuron-links.mjs';
 import { palette } from './theme-palette.mjs';
 import { FAILURE_COLORS } from './data.mjs';
@@ -69,14 +70,14 @@ export function reportCards(report) {
 }
 
 async function home() {
-  const [mcns, flywire, activity, outcomes] = await Promise.all([
-    anatomyFile('mcns'), anatomyFile('flywire'), caseFile('B', 'activity'), caseFile('B', 'outcomes'),
+  const [counts, outcomes] = await Promise.all([
+    json('data/anatomy/counts.json'), caseFile('B', 'outcomes'),
   ]);
   document.querySelector('#home-metrics').replaceChildren(
     ...[
-      [mcns?.circuit_neurons, 'Male CNS neurons'],
-      [flywire?.circuit_neurons, 'FlyWire neurons'],
-      [activity?.original?.length, 'Simulation steps'],
+      [counts?.mcns, 'Male CNS neurons'],
+      [counts?.flywire, 'FlyWire neurons'],
+      [outcomes?.bump_angle_original_rad?.length, 'Simulation steps'],
       [outcomes?.failure_types?.length, 'Starting headings'],
     ].map(([value, name]) => {
       const card = element('article', null, 'card');
@@ -299,12 +300,6 @@ async function neuronPage() {
     target.append(chart);
   }
 }
-
-const menu = document.querySelector('.menu');
-menu.addEventListener('click', () => {
-  const open = document.querySelector('#primary-nav').classList.toggle('open');
-  menu.setAttribute('aria-expanded', open);
-});
 
 switch (document.body.dataset.page) {
   case 'index':

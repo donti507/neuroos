@@ -31,25 +31,45 @@
    "file": "regions/EB.obj",
    "bytes": 250205,
    "sha256": "e71cb90c73d3fd98c9fd7387e9b72290b732db72462b9511f50d181180baa10f",
-   "units": "micrometers"
+   "units": "micrometers",
+   "meshopt": {
+    "file": "regions/EB.glb",
+    "bytes": 34212,
+    "sha256": "692059eefe23f92341fd766a19d9cf3d11c97ef9c76adb0f3aea437c53468886"
+   }
   },
   "PB": {
    "file": "regions/PB.obj",
    "bytes": 231896,
    "sha256": "74aded9e4e5daff0e9d81808470101a1b2b00e7ff561b2e0ac8ee914241febb6",
-   "units": "micrometers"
+   "units": "micrometers",
+   "meshopt": {
+    "file": "regions/PB.glb",
+    "bytes": 31984,
+    "sha256": "ec561ab3c3f6927d2e665ccc47708613015709d43775856ad6339af7ecaa9986"
+   }
   },
   "FB": {
    "file": "regions/FB.obj",
    "bytes": 531670,
    "sha256": "62e3d1c004ef167d86de545a4c727944457ae5badc5f7e0deff24e329edab3f3",
-   "units": "micrometers"
+   "units": "micrometers",
+   "meshopt": {
+    "file": "regions/FB.glb",
+    "bytes": 70968,
+    "sha256": "4834c72f456aba2c6a8c5e8321710552a0617c095485aa6b085aeb044c256bf5"
+   }
   },
   "NO": {
    "file": "regions/NO.obj",
    "bytes": 93962,
    "sha256": "037862310d4b0f21f186e9aaf5c0f043b3bd023f8696ec2751e0c8cafb27eb32",
-   "units": "micrometers"
+   "units": "micrometers",
+   "meshopt": {
+    "file": "regions/NO.glb",
+    "bytes": 14164,
+    "sha256": "acbeee616ed6c604bc15c1be204a6ce984c95cafab6d790ccc3dbd83c713cc6c"
+   }
   }
  },
  "neurons": [
@@ -3091,5 +3111,16 @@
    "vertices": 3705,
    "edges": 3622
   }
- ]
+ ],
+ "compressed": {
+  "file": "mcns-model.ctsk.gz",
+  "bytes": 1996711,
+  "sha256": "250f536d8e5b7a093ab3ffe806a4d603dd39d1b0ed44fc0c9481da4bb5d2b4e3",
+  "scale": 0.05,
+  "offset": [
+   386,
+   160,
+   202
+  ]
+ }
 }

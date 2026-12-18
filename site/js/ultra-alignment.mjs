@@ -1,4 +1,4 @@
-import * as THREE from '../vendor/three.module.js';
+import * as THREE from '../vendor/three.module.min.js';
 
 // Ultra positions are already physical micrometres. The overview's local
 // quantization transform belongs to its encoded vertices, not to the ultra

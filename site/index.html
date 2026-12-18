@@ -5,11 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>Home · NeuroOS</title>
-  <script src="js/theme.js"></script>
+  <link rel="preload" as="image" href="assets/hero_front.jpg" fetchpriority="high">
+  <link rel="preload" as="fetch" href="data/anatomy/mcns/preview.bin.gz" crossorigin>
+  <script defer src="js/theme.js"></script>
   <link rel="stylesheet" href="styles/app.css">
   <link rel="stylesheet" href="styles/ultra.css">
-  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
-  <script type="module" src="js/pages.mjs"></script>
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+  <script type="module" src="js/preview.mjs"></script>
 </head>
 <body data-page="index">
   <a class="skip" href="#main">Skip to content</a>

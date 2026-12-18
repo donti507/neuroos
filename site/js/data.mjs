@@ -2,7 +2,8 @@
  * Data loaders and schema validators for NeuroOS static demo site.
  */
 
-import { decodeSkeletonBundle, matchAnatomy, normalizeSkeletons, parseObjMesh } from './anatomy.mjs';
+import { inflate } from './gzip.mjs';
+import { decodeQuantizedSkeletons, decodeSkeletonBundle, matchAnatomy, normalizeSkeletons, parseObjMesh } from './anatomy.mjs';
 
 export const FAMILY_COLORS = {
   EPG: [0.22, 0.74, 0.97],     // #38bdf8 cyan
@@ -53,29 +54,42 @@ export async function loadAnatomyBundle(baseUrl, manifestFilename = 'manifest.js
   const neurons = await neuronsResp.json();
   const matched = matchAnatomy(manifest, neurons);
 
-  const ctskResp = await fetch(`${baseUrl}/${manifest.bundle.file}`);
-  if (!ctskResp.ok) throw new Error(`Failed to fetch ${baseUrl}/${manifest.bundle.file}: ${ctskResp.status}`);
-  const buffer = await ctskResp.arrayBuffer();
-
-  const skeletons = decodeSkeletonBundle(buffer, matched);
+  const compressed = manifest.compressed && typeof DecompressionStream !== 'undefined';
+  const file = (compressed ? manifest.compressed : manifest.bundle).file;
+  const response = await fetch(`${baseUrl}/${file}`);
+  if (!response.ok) throw Error('Failed to fetch '+file);
+  const skeletons = compressed
+    ? decodeQuantizedSkeletons(await inflate(response),manifest)
+    : decodeSkeletonBundle(await response.arrayBuffer(),matched);
   const norm = normalizeSkeletons(skeletons.values());
   const neuronsById = new Map(neurons.map((n) => [String(n.id), n]));
 
   const regions = [];
   if (loadRegions && manifest.regions) {
-    const regionEntries = Object.entries(manifest.regions);
-    const texts = await Promise.all(
-      regionEntries.map(async ([name, info]) => {
-        const resp = await fetch(`${baseUrl}/${info.file}`);
-        if (!resp.ok) return [name, null];
-        return [name, await resp.text()];
-      })
-    );
-    for (const [name, text] of texts) {
-      if (text) {
-        regions.push({ name, positions: parseObjMesh(text, norm.transform) });
+    await Promise.all(Object.entries(manifest.regions).map(async ([name,info]) => {
+      const file = info.meshopt?.file ?? info.file;
+      const response = await fetch(`${baseUrl}/${file}`);
+      if (!response.ok) return;
+      if (!info.meshopt) {
+        regions.push({name,positions:parseObjMesh(await response.text(),norm.transform)});
+        return;
       }
-    }
+      const [{GLTFLoader},{MeshoptDecoder}] = await Promise.all([
+        import('../vendor/addons/loaders/GLTFLoader.js'),
+        import('../vendor/addons/libs/meshopt_decoder.module.js'),
+      ]);
+      const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+      const {scene} = await loader.parseAsync(await response.arrayBuffer(),baseUrl+'/');
+      scene.updateMatrixWorld(true);
+      scene.traverse(child => {
+        if (!child.isMesh) return;
+        const g = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone();
+        g.applyMatrix4(child.matrixWorld);
+        g.translate(...norm.center.map(x=>-x));
+        g.scale(norm.scale,norm.scale,norm.scale);
+        regions.push({name,positions:g.attributes.position.array});
+      });
+    }));
   }
 
   return { manifest, neurons, neuronsById, matched, skeletons, norm, regions };

@@ -1,9 +1,9 @@
 import { lightStage, glassRegion, activityHalo } from './stage.mjs';
-import * as THREE from '../vendor/three.module.js';
+import * as THREE from '../vendor/three.module.min.js';
 import { OrbitControls } from '../vendor/OrbitControls.js';
 import { familyOf } from './anatomy.mjs';
 import { smoothNeuronGeometry, FrameBudget } from './surface-quality.mjs';
-import { neuronTubes } from './tubes.mjs';
+import { requestTube } from './tube-client.mjs';
 import { FAMILY_COLORS } from './data.mjs';
 import { alignUltraMesh } from './ultra-alignment.mjs';
 
@@ -37,8 +37,14 @@ const front = [0, 0, 3.4];
 const top = [0, 3.4, 0.001];
 const scaleMicrometers = 50;
 
-function buildGeometry(bundle) {
-  if (geometryCache.has(bundle)) return geometryCache.get(bundle);
+export function buildGeometry(bundle) {
+  // Both panels may mount during the same yield. Share the in-flight batch.
+  if (!geometryCache.has(bundle)) geometryCache.set(bundle,buildRibbons(bundle));
+  return geometryCache.get(bundle);
+}
+
+async function buildRibbons(bundle) {
+  let deadline = performance.now()+10;
   let endpoints = 0;
   for (const skeleton of bundle.skeletons.values()) endpoints += skeleton.edges.length;
   // One indexed batch of screen-space ribbons. Quantized coordinates keep
@@ -69,6 +75,10 @@ function buildGeometry(bundle) {
       }
       indices.set([first, first+1, first+2, first+2, first+1, first+3], segment * 6);
     }
+    if (performance.now()>deadline) {
+      await new Promise(resolve => setTimeout(resolve,0));
+      deadline = performance.now()+10;
+    }
     const neuron = bundle.neuronsById.get(id);
     const family = familyOf(neuron);
     records.push({ id, family,
@@ -80,13 +90,11 @@ function buildGeometry(bundle) {
   geometry.setAttribute('edgeEnd', new THREE.InterleavedBufferAttribute(buffer, 3, 3));
   geometry.setAttribute('slot', new THREE.InterleavedBufferAttribute(buffer, 1, 6));
   geometry.setIndex(new THREE.BufferAttribute(indices, 1));
-  const result = { geometry, records };
-  geometryCache.set(bundle, result);
-  return result;
+  return { geometry, records };
 }
 
 export class AnatomyView {
-  constructor(container, bundle, onSelect) {
+  constructor(container, bundle, onSelect, batch) {
     this.container = container;
     this.bundle = bundle;
     this.scene = new THREE.Scene();
@@ -97,7 +105,9 @@ export class AnatomyView {
     this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     const placeholder = container.querySelector('.viewer-placeholder');
+    const preview = container.querySelector('.anatomy-preview');
     container.replaceChildren(this.renderer.domElement);
+    if (preview) container.append(preview);
     if (placeholder) container.append(placeholder);
     const canvas = this.renderer.domElement;
     canvas.setAttribute('aria-label', 'Interactive compass anatomy');
@@ -150,12 +160,13 @@ export class AnatomyView {
 
     for (const { positions } of bundle.regions) this.glass.add(glassRegion(positions));
 
-    const { geometry, records } = buildGeometry(bundle);
+    const { geometry, records } = batch;
     this.records = records;
     this.meshes = new Map();
     this.renderMode = 'smooth';
     this.tubeGroup = new THREE.Group();
     this.tubeNodes = new Map();
+    this.pendingTubes = new Set();
     this.scene.add(this.tubeGroup);
     this.container.dataset.renderMode = 'smooth';
     this.smoothButton = document.createElement('button');
@@ -260,6 +271,10 @@ export class AnatomyView {
     if (container.closest('.hero')) this.installHomeRotation(full);
     this.resize();
     this.preset('front');
+    if (preview) {
+      this.camera.position.applyAxisAngle(new THREE.Vector3(0,1,0),-preview.rotation);
+      this.controls.update();
+    }
   }
 
   installHomeRotation(fullscreen) {
@@ -271,7 +286,7 @@ export class AnatomyView {
     toolbar.append(fullscreen, toggle);
     this.container.append(toolbar);
 
-    let playing = !preference.matches;
+    let playing = this.container.querySelector('.anatomy-preview')?.playing ?? !preference.matches;
     let interacting = false;
     this.controls.autoRotateSpeed = 0.75;
     const sync = () => {
@@ -330,14 +345,27 @@ export class AnatomyView {
   ensureTube(record) {
     if (this.tubeNodes.has(record.id)) return this.tubeNodes.get(record.id);
     const skeleton = this.bundle.skeletons.get(record.id);
-    const geometry = neuronTubes(skeleton,this.bundle.norm,this.mobileQuality?5:6);
-    if (!geometry) return null;
-    const material = new THREE.MeshStandardMaterial({roughness:0.62,metalness:0,flatShading:false});
-    const mesh = new THREE.Mesh(geometry,material);
-    this.tubeGroup.add(mesh);
-    this.tubeNodes.set(record.id,mesh);
-    this.container.dataset.tubeCount = String(this.tubeNodes.size);
-    return mesh;
+    if (this.pendingTubes.has(record.id)) return null;
+    this.pendingTubes.add(record.id);
+    this.container.dataset.tubesReady = 'false';
+    requestTube(skeleton,this.bundle.norm,this.mobileQuality?5:6).catch(console.warn).then(geometry => {
+      this.pendingTubes.delete(record.id);
+      let mesh = null;
+      if (geometry) {
+        const material = new THREE.MeshStandardMaterial({roughness:0.62,metalness:0});
+        mesh = new THREE.Mesh(geometry,material);
+        mesh.visible = false;
+        this.tubeGroup.add(mesh);
+      }
+      this.tubeNodes.set(record.id,mesh);
+      if (this.pendingTubes.size) return;
+      // Use the current selection even if the user switched modes during construction.
+      const { families,selected,intensities,difference } = this.paint;
+      this.color(families,selected,intensities,difference);
+      this.container.dataset.tubeCount = String(this.tubeGroup.children.length);
+      this.container.dataset.tubesReady = 'true';
+    });
+    return null;
   }
 
   color(families, selected, intensities, difference = false) {
@@ -418,7 +446,9 @@ export class AnatomyView {
         finally { this.lines.visible = lineVisibility; this.glass.visible = glassVisibility; this.grid.visible = gridVisibility; }
       }
       if (this.hasHalo) this.drawHalo(this);
-      if (!this.container.dataset.firstFrame) {
+      if (!this.container.dataset.fullFrame) {
+        this.container.querySelector('.anatomy-preview')?.stopPreview();
+        this.container.dataset.fullFrame = 'true';
         this.container.dataset.firstFrame = 'true';
         const poster = this.container.querySelector('.viewer-placeholder');
         if (poster) {
