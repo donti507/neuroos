@@ -285,6 +285,17 @@ jobs:
           if [ "$GITHUB_HEAD_REF" = site-speed ]; then
             python scripts/check_site_speed.py
           fi
+          if [ "$GITHUB_HEAD_REF" = home-polish ]; then
+            python scripts/check_home_polish.py
+            python scripts/check_home_motion.py
+          fi
+      - name: Upload home transition and rotation screenshots
+        if: always() && github.head_ref == 'home-polish'
+        uses: actions/upload-artifact@v4
+        with:
+          name: home-polish-screenshots
+          path: artifacts/home-polish/*.png
+          if-no-files-found: error
       - name: Upload home preview and full-detail screenshots
         if: always() && github.head_ref == 'site-speed'
         uses: actions/upload-artifact@v4

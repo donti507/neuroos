@@ -27,6 +27,9 @@ function lazyView(container, dataset, onSelect, onReady) {
         buildGeometry(bundle),
         container.querySelector('.anatomy-preview') && prepareHomeTubes(bundle,defaultFamilies()),
       ]);
+      // Do not detach the canvas holding an active touch or pointer capture.
+      const preview = container.querySelector('.anatomy-preview');
+      if (preview) await preview.whenReleased();
       const view = new AnatomyView(container, bundle, onSelect, batch);
       onReady(view);
       async function loadSurfaces() {

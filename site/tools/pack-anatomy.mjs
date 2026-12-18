@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { decodeSkeletonBundle, normalizeSkeletons, familyOf } from '../js/anatomy.mjs';
+import { colors } from '../js/home-view.mjs';
 import { skeletonPaths } from '../js/tubes.mjs';
 
 const root = new URL('../data/anatomy/mcns/', import.meta.url);
@@ -22,9 +23,11 @@ const norm = normalizeSkeletons(skeletons.values());
 const offset = norm.center.map(x => Math.round(x));
 const scale = 0.05; // 3D worst case sqrt(3)*scale/2 < 0.04331 µm.
 const neurons = new Map((await json('neurons.json')).map(n => [n.id,n]));
-const preview = [];
-const epg = [...neurons.values()].filter(n => familyOf(n)==='EPG').sort((a,b) => a.angle-b.angle);
-const sample = new Set(epg.filter((_, i) => i%10===0).map(n => n.id));
+const families = Object.keys(colors);
+const paths = families.map(()=>[]);
+const somata = families.map(()=>[]);
+const {regions} = await json('meshes/soma-regions.json');
+const packPoint = p => p.map(x=>Math.round(x*16384));
 // MCNS is a forest. Encode each tree in preorder with child counts, one
 // orientation bit per edge and parent-relative int16 coordinate deltas.
 // Separate byte planes so gzip sees long runs of zero high bytes.
@@ -64,18 +67,18 @@ for (const [id, skeleton] of skeletons) {
       for (const child of children.reverse()) stack.push({...child,parent:index});
     }
   }
-  if (familyOf(neurons.get(id)) !== 'EPG') continue;
-  // Sample only real paths; never join branches or disconnected components.
+  const family = families.indexOf(familyOf(neurons.get(id)));
+  if (family<0) throw Error('Missing family for '+id);
+  const soma = regions[id];
+  if (soma) somata[family].push(...packPoint(norm.transform(soma.center)),Math.round(soma.radius*norm.scale*16384));
+  // Retain long limbs across all six families, without joining branches.
   const point = i => norm.transform(skeleton.vertices.subarray(i*3,i*3+3));
   for (const path of skeletonPaths(skeleton).paths) {
     let a = point(path[0]);
     for (let i=1; i<path.length; i++) {
       const b = point(path[i]);
-      const distance = Math.hypot(...b.map((x,k) => x-a[k]));
-      if (distance < norm.scale * 4.5 && i < path.length-1) continue;
-      if (!sample.has(id) && distance < norm.scale * 4.5) continue;
-      if (distance < norm.scale && path.length===2) continue;
-      for (const x of [...a,...b]) preview.push(Math.round(x*16384));
+      if (Math.hypot(...b.map((x,k)=>x-a[k]))<norm.scale*7) continue;
+      paths[family].push(...packPoint(a),...packPoint(b));
       a = b;
     }
   }
@@ -88,9 +91,11 @@ const flywire = await json('../flywire/manifest.json');
 await writeFile(file('../counts.json'),JSON.stringify({
   mcns:manifest.circuit_neurons, flywire:flywire.circuit_neurons,
 })+'\n');
+// Per family: line vertex and soma counts, xyz endpoints, then xyzr somata.
+const preview = paths.flatMap((lines,i)=>[lines.length/3,somata[i].length/4,...lines,...somata[i]]);
 const light = gzipSync(new Int16Array(preview), {level:9});
 await writeFile(file('preview.bin.gz'),light);
-console.log('Full bytes', compressed.length, 'Preview bytes', light.length, 'Segments',preview.length/6);
+console.log('Full bytes', compressed.length, 'Preview bytes', light.length, 'Segments',paths.map(p=>p.length/6));
 for (const [name, region] of Object.entries(manifest.regions)) {
   const output = 'regions/'+name+'.glb';
   execFileSync('gltfpack', ['-i',fileURLToPath(file(region.file)), '-o',fileURLToPath(file(output)), '-cc','-noq']);
