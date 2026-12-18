@@ -1,0 +1,34 @@
+.guide { max-width: 67rem; padding-block: 3rem; }
+.guide header { margin-bottom: 2rem; }
+.guide header p:last-child { font-size: 1.08rem; }
+.guide section {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: clamp(2rem, 5vw, 5rem);
+  align-items: start;
+  border-top: 1px solid var(--line);
+  padding-block: 2rem;
+  overflow-wrap: anywhere;
+}
+.guide h2 { font-size: 1.35rem; letter-spacing: -.02em; }
+.guide p code { color: var(--ink); font-size: .9em; }
+.guide .example { border: 1px solid var(--line); border-radius: .7rem; overflow: hidden; background: var(--plot); }
+.guide .code-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: .5rem .85rem;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  font-size: .84rem;
+  font-weight: 600;
+}
+.guide button { padding: .28rem .7rem; color: var(--accent); }
+.guide pre { font-size: .84rem; line-height: 1.6; overflow-x: auto; white-space: pre; }
+.guide .reading { display: grid; gap: .75rem; }
+.guide [role=status] { position: absolute; width: 1px; height: 1px; overflow: hidden; }
+@media (max-width: 800px) {
+  .guide { padding-block: 1.75rem; }
+  .guide section { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-block: 1.5rem; }
+  .guide pre { font-size: .78rem; padding: .8rem; }
+}

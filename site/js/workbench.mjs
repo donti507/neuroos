@@ -1,3 +1,4 @@
+import { sourceButton } from './neuron-links.mjs';
 import { palette } from './theme-palette.mjs';
 import { familyOf } from './anatomy.mjs';
 import { FAILURE_COLORS, FAMILY_COLORS, loadAnatomyBundle } from './data.mjs';
@@ -54,7 +55,22 @@ function lazyView(container, dataset, onSelect, onReady) {
 
 export function mountAnatomyViews() {
   for (const container of document.querySelectorAll('[data-anatomy]')) {
-    lazyView(container, container.dataset.anatomy, null, view => view.color(defaultFamilies()));
+    const dataset = container.dataset.anatomy;
+    const detail = container.parentElement.querySelector('[data-neuron-detail]');
+    let view;
+    const select = id => {
+      const record = view.records.find(item => item.id === id);
+      view.color(new Set([record.family]), new Set([id]));
+      view.loadDetail(id);
+      detail.replaceChildren(
+        link(`${dataset === 'flywire' ? 'Root' : 'Body'} ID ${id}`, `neuron.html?dataset=${dataset}&id=${id}`),
+        sourceButton(dataset, id),
+      );
+    };
+    lazyView(container, dataset, detail ? select : null, ready => {
+      view = ready;
+      view.color(defaultFamilies());
+    });
   }
 }
 
@@ -388,6 +404,10 @@ export async function mountWorkbench() {
     const target = find('post').value;
     selection = cellKey(source, target);
     selectedNeuron = undefined;
+    if (explore) {
+      find('neuron-search').value = '';
+      find('neuron-detail').textContent = 'Select a neuron in the scene.';
+    }
     const cell = changes.cells.get(selection);
     highlighted = cell?.ids;
     find('cell').textContent = cell
@@ -428,13 +448,23 @@ export async function mountWorkbench() {
     if (selectedNeuron && explore) {
       const index = activity?.neuron_ids?.map(String).indexOf(selectedNeuron) ?? -1;
       const neuron = neurons.get(selectedNeuron);
-      find('neuron-detail').replaceChildren(
-        element('h3', neuron.type ?? familyOf(neuron)),
-        element('p', `Body ID ${selectedNeuron}`),
+      const panel = find('neuron-detail');
+      // Keep links focused and clickable as the activity timeline advances.
+      if (panel.querySelector('[data-profile]')?.dataset.profile !== selectedNeuron) {
+        const profile = link('Neuron profile', `neuron.html?id=${encodeURIComponent(selectedNeuron)}`);
+        profile.dataset.profile = selectedNeuron;
+        const values = element('div');
+        values.dataset.firing = '';
+        panel.replaceChildren(
+          element('h3', neuron.type ?? familyOf(neuron)),
+          element('p', `Body ID ${selectedNeuron}`),
+          values, profile, sourceButton('mcns', selectedNeuron),
+        );
+      }
+      panel.querySelector('[data-firing]').replaceChildren(
         element('p', `Ring angle ${number(activity?.ring_angles?.[index])} rad`),
         element('p', `Original firing ${number(activity?.original?.[step]?.[index])}`),
         element('p', `Swapped firing ${number(activity?.swapped?.[step]?.[index])}`),
-        link('Neuron profile', `neuron.html?id=${encodeURIComponent(selectedNeuron)}`),
       );
     }
   }
