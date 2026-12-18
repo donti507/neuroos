@@ -22,8 +22,12 @@ function lazyView(container, dataset, onSelect, onReady) {
       if (!anatomyCache.has(dataset)) {
         anatomyCache.set(dataset, loadAnatomyBundle(base, anatomy[dataset].manifest, { loadRegions: true }));
       }
-      const [{ AnatomyView, buildGeometry }, bundle] = await Promise.all([import('./scene3d.mjs'), anatomyCache.get(dataset)]);
-      const view = new AnatomyView(container, bundle, onSelect, await buildGeometry(bundle));
+      const [{ AnatomyView, buildGeometry, prepareHomeTubes }, bundle] = await Promise.all([import('./scene3d.mjs'), anatomyCache.get(dataset)]);
+      const [batch] = await Promise.all([
+        buildGeometry(bundle),
+        container.querySelector('.anatomy-preview') && prepareHomeTubes(bundle,defaultFamilies()),
+      ]);
+      const view = new AnatomyView(container, bundle, onSelect, batch);
       onReady(view);
       async function loadSurfaces() {
         const [manifest, ultra] = await Promise.all([json(`${base}/meshes/manifest.json`),json(`${base}/meshes_ultra/manifest.json`)]);

@@ -12,3 +12,14 @@ Measure cold desktop and mobile Slow 4G transfers and first 3D frames against ma
 - `node --test site/tests/*.test.mjs` passed 29 tests including `compression.test.mjs`. Maximum Euclidean error across 819,774 source points was 0.0429562 µm. The test maps display vertices back to source indices and verifies all directed edges. Region triangle counts and checksums passed.
 - `python scripts/build_site_l4_data.py --check` and `cd frontend && npm run build` passed. Vite reported its chunk size advisory.
 - `scripts/check_home_motion.py` waits for the worker. `scripts/check_site_speed.py` captures the preview and full tubes for both viewports. The site CI job uploads screenshots on the site-speed PR.
+
+## Cold browser comparison
+
+Local Chromium with SwiftShader, no cache, 150 ms latency and 1.6 Mbit/s down, 750 kbit/s up. One navigation per viewport with reduced motion, no CPU throttle. Measurements use navigation and resource timing transferSize, including worker resources for the final total. The first frame marker follows the first geometry draw. The full-load endpoint includes automatic background downloads, excluding interaction-triggered surfaces.
+
+| Viewport | First frame on main | First frame on site-speed | MB to first frame | MB including background |
+| --- | ---: | ---: | ---: | ---: |
+| 1440 × 1000 | 129.53 s | 2.31 s | 20.26 → 0.385 | 24.31 → 3.62 |
+| 390 × 844 touch | 129.48 s | 2.47 s | 20.26 → 0.385 | 24.31 → 3.62 |
+
+These are local measurements against main 2fea891 and the initial implementation. The subsequent handoff adjustment keeps the preview active until the default tubes are built. It followed a timeout in the separate continuous-motion test when software rendering the temporary ribbon batch. The preview rotation, pause and reduced-motion behaviors passed a separate Playwright check. The CI speed test runs again after the handoff change.

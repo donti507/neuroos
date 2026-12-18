@@ -37,6 +37,22 @@ const front = [0, 0, 3.4];
 const top = [0, 3.4, 0.001];
 const scaleMicrometers = 50;
 
+const mobileQuality = () => matchMedia('(pointer: coarse), (max-width: 650px)').matches;
+
+// Keep the inexpensive preview rotating while the worker builds the default
+// tubes. Avoid submitting hundreds of thousands of fallback ribbons each
+// frame and competing with the worker on software-rendered devices.
+export async function prepareHomeTubes(bundle, families) {
+  const segments = mobileQuality() ? 5 : 6;
+  const jobs = [];
+  for (const [id,skeleton] of bundle.skeletons) {
+    if (families.has(familyOf(bundle.neuronsById.get(id)))) {
+      jobs.push(requestTube(skeleton,bundle.norm,segments));
+    }
+  }
+  await Promise.allSettled(jobs);
+}
+
 export function buildGeometry(bundle) {
   // Both panels may mount during the same yield. Share the in-flight batch.
   if (!geometryCache.has(bundle)) geometryCache.set(bundle,buildRibbons(bundle));
@@ -117,7 +133,7 @@ export class AnatomyView {
     this.earlyRequests = new Set();
     this.loadDetail = id => this.earlyRequests.add(String(id));
     this.frameBudget = new FrameBudget();
-    this.mobileQuality = matchMedia('(pointer: coarse), (max-width: 650px)').matches;
+    this.mobileQuality = mobileQuality();
     this.highDetail = true;
     this.detailId = null;
     this.controls.addEventListener('change', () => this.requestRender());
