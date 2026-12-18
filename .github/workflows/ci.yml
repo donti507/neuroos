@@ -259,12 +259,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Check YouTube titles for the new episodes
-        if: github.head_ref == 'site-videos-2-3'
-        run: |
-          for id in UohiD6ybk1A AiOk5tTnWr4; do
-            curl -fsSL --retry 2 "https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=$id&format=json" | jq '{title,author_name}'
-          done
       - name: Check generated L4 data
         run: python scripts/build_site_l4_data.py --check
       - name: Install NeuroOS and export existing demo bundles
@@ -295,6 +289,17 @@ jobs:
             python scripts/check_home_polish.py
             python scripts/check_home_motion.py
           fi
+          if [ "$GITHUB_HEAD_REF" = site-videos-2-3 ]; then
+            python scripts/check_site_videos.py --offline
+            python scripts/check_site_videos.py
+          fi
+      - name: Upload desktop and mobile video screenshots
+        if: always() && github.head_ref == 'site-videos-2-3'
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-videos-screenshots
+          path: artifacts/site-videos/*.png
+          if-no-files-found: error
       - name: Upload home transition and rotation screenshots
         if: always() && github.head_ref == 'home-polish'
         uses: actions/upload-artifact@v4
