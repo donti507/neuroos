@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🧠 NeuroOS
+# 🧠 NeuroOS 
 
 ### *Change the connectome. Does your model's prediction survive?*
 
