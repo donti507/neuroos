@@ -1,0 +1,9 @@
+# Nested audit pilot — EXPERIMENTAL
+
+Goal and acceptance criteria were frozen in analysis_plans/nested_audit_v1.md before evaluation. Scope includes the plan and hash manifest, src/neuroos/audit, scripts/nested_*, tests/test_nested_audit.py, results/nested_v1, docs/AI_USE.md and this log. Codex performed the implementation and verification using CPU only. No changes to existing model code, data repositories or protected references.
+
+The reproduction commands, timings and seeds 731–734 are recorded in results/nested_v1/README.md and the plan. The CLI smoke test used neuroos report --references-dir /workspace/neuroos-data --source 'mcns|neuron|0|0.0' --target fafb with a temporary output directory. Both JSON and HTML were produced. The fixture pin was c33db9f6fe3d672c89af2d3ddad84c3dc15b976e.
+
+Initial overlapping pip installs failed. Rebuilt in a new Python 3.12 environment, installed CPU torch and missing API/test dependencies, then pip check passed. The fast suite without the fixture in its expected location had 42 failures, 75 passes and 5 skips. Used a temporary tracked-file copy with the external fixture linked at the CI path for verification. The first calibration attempt assumed sparse weights and failed before results. Explicit CSR conversion fixed it. An early rate replay launch preceded bank completion and failed without results. Repeated after bank generation. Timing validation exposed an adaptive comparator prefix issue. The ten-look correction now uses the frozen horizon even for a shorter prefix. Full-horizon decisions are unchanged.
+
+Both python -m pytest tests/test_nested_audit.py and python -O -m pytest tests/test_nested_audit.py passed 7 tests. Ruff passed for the new modules, scripts and tests. SHA-256 checks passed for the plan and calibrated margins. G0 met its numerical gate. G1 missed its savings target. Human proof review remains required.

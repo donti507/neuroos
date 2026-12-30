@@ -1,0 +1,2021 @@
+{
+  "seconds": 1.8866989619999686,
+  "rows": [
+    {
+      "cell": 0,
+      "params": 0,
+      "theta": 0.22,
+      "margin": 0.010982319032034565,
+      "boundary": 0,
+      "build": 0.13685940900001015,
+      "prepare": 0.17637829500000635,
+      "undecided": 0,
+      "methods": {
+        "nested": {
+          "eligible": true,
+          "seconds": 0.0021502220000115813,
+          "coverage": [
+            0.112,
+            0.0872623972834597,
+            0.1426543066965213
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 1598.5,
+          "total": 5816198
+        },
+        "fixed": {
+          "eligible": true,
+          "seconds": 0.0037221050000084688,
+          "coverage": [
+            0.972,
+            0.9535531794154485,
+            0.9832491806913788
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 12800.0,
+          "total": 6400000
+        },
+        "three": {
+          "eligible": true,
+          "seconds": 0.001403700999958346,
+          "coverage": [
+            0.972,
+            0.9535531794154485,
+            0.9832491806913788
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 12797.0,
+          "total": 6398529
+        },
+        "wald": {
+          "eligible": false,
+          "seconds": 0.0014926740000191785,
+          "coverage": [
+            1.0,
+            0.9923753814690965,
+            0.9999999999999998
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 2432.0,
+          "total": 1356288
+        },
+        "naive": {
+          "eligible": true,
+          "seconds": 0.0019715540000220244,
+          "coverage": [
+            0.112,
+            0.0872623972834597,
+            0.1426543066965213
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 1600.0,
+          "total": 5817344
+        },
+        "adaptive": {
+          "eligible": true,
+          "seconds": 0.004189879000023211,
+          "coverage": [
+            0.912,
+            0.8839229514479334,
+            0.9337943628826023
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 6399.0,
+          "total": 3750840
+        },
+        "uniform": {
+          "eligible": true,
+          "seconds": 0.003516236999985267,
+          "coverage": [
+            0.112,
+            0.0872623972834597,
+            0.1426543066965213
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 1600.0,
+          "total": 5817536
+        },
+        "random": {
+          "eligible": true,
+          "seconds": 0.012005628999986584,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": null,
+          "total": 4807803
+        },
+        "quarter": {
+          "eligible": true,
+          "seconds": 0.0016217090000054668,
+          "coverage": [
+            0.72,
+            0.6790805551718124,
+            0.75756461267459
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 4735.0,
+          "total": 3721080
+        }
+      }
+    },
+    {
+      "cell": 1,
+      "params": 1,
+      "theta": 0.12,
+      "margin": 0.08056584858493615,
+      "boundary": 0,
+      "build": 0.18713457600000538,
+      "prepare": 0.1938740429999939,
+      "undecided": 0,
+      "methods": {
+        "nested": {
+          "eligible": true,
+          "seconds": 0.001922410000020136,
+          "coverage": [
+            0.002,
+            0.000353127309584542,
+            0.011240992747195207
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 251.0,
+          "total": 6171358
+        },
+        "fixed": {
+          "eligible": true,
+          "seconds": 0.0036078640000027917,
+          "coverage": [
+            0.026,
+            0.015256237322925201,
+            0.04397190104437119
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 12800.0,
+          "total": 6400000
+        },
+        "three": {
+          "eligible": true,
+          "seconds": 0.001557822000052056,
+          "coverage": [
+            0.026,
+            0.015256237322925201,
+            0.04397190104437119
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 12380.0,
+          "total": 6183503
+        },
+        "wald": {
+          "eligible": false,
+          "seconds": 0.0014312220000078923,
+          "coverage": [
+            0.688,
+            0.646085405329654,
+            0.7270477381027263
+          ],
+          "false_robust": [
+            0.034,
+            0.021334339444613423,
+            0.05377180502618852
+          ],
+          "false_fragile": null,
+          "median": 7040.0,
+          "total": 4468800
+        },
+        "naive": {
+          "eligible": true,
+          "seconds": 0.0014227489999711906,
+          "coverage": [
+            0.002,
+            0.000353127309584542,
+            0.011240992747195207
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 256.0,
+          "total": 6387456
+        },
+        "adaptive": {
+          "eligible": true,
+          "seconds": 0.004093885000031605,
+          "coverage": [
+            0.008,
+            0.00311526479750779,
+            0.020387359836901122
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 8074.5,
+          "total": 6164941
+        },
+        "uniform": {
+          "eligible": true,
+          "seconds": 0.0023025319999874228,
+          "coverage": [
+            0.002,
+            0.000353127309584542,
+            0.011240992747195207
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 256.0,
+          "total": 6387456
+        },
+        "random": {
+          "eligible": true,
+          "seconds": 0.011136131999990084,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": null,
+          "total": 4786978
+        },
+        "quarter": {
+          "eligible": true,
+          "seconds": 0.0011298179999812419,
+          "coverage": [
+            0.002,
+            0.000353127309584542,
+            0.011240992747195207
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 2118.0,
+          "total": 6173206
+        }
+      }
+    },
+    {
+      "cell": 2,
+      "params": 2,
+      "theta": 0.1,
+      "margin": 0.009222689791334266,
+      "boundary": 0,
+      "build": 0.2088261270000089,
+      "prepare": 0.22443027599996412,
+      "undecided": 0,
+      "methods": {
+        "nested": {
+          "eligible": true,
+          "seconds": 0.0016586039999992863,
+          "coverage": [
+            0.002,
+            0.000353127309584542,
+            0.011240992747195207
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": [
+            0.002,
+            0.000353127309584542,
+            0.011240992747195207
+          ],
+          "median": 1792.0,
+          "total": 6388992
+        },
+        "fixed": {
+          "eligible": true,
+          "seconds": 0.002139215999989119,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": null,
+          "total": 6400000
+        },
+        "three": {
+          "eligible": true,
+          "seconds": 0.001436940000019149,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": null,
+          "total": 6400000
+        },
+        "wald": {
+          "eligible": false,
+          "seconds": 0.0011537340000131735,
+          "coverage": [
+            0.408,
+            0.36578163365525634,
+            0.4516212961544298
+          ],
+          "false_robust": [
+            0.114,
+            0.08903649378821106,
+            0.14484971171764635
+          ],
+          "false_fragile": [
+            0.294,
+            0.2557578175953935,
+            0.3353835252393387
+          ],
+          "median": 7904.0,
+          "total": 5386368
+        },
+        "naive": {
+          "eligible": true,
+          "seconds": 0.0015584830000534566,
+          "coverage": [
+            0.002,
+            0.000353127309584542,
+            0.011240992747195207
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": [
+            0.002,
+            0.000353127309584542,
+            0.011240992747195207
+          ],
+          "median": 1792.0,
+          "total": 6388992
+        },
+        "adaptive": {
+          "eligible": true,
+          "seconds": 0.002716243999998369,
+          "coverage": [
+            0.004,
+            0.0010976075412372677,
+            0.01446601404141887
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": [
+            0.004,
+            0.0010976075412372677,
+            0.01446601404141887
+          ],
+          "median": 3200.0,
+          "total": 6380800
+        },
+        "uniform": {
+          "eligible": true,
+          "seconds": 0.002266637999980503,
+          "coverage": [
+            0.002,
+            0.000353127309584542,
+            0.011240992747195207
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": [
+            0.002,
+            0.000353127309584542,
+            0.011240992747195207
+          ],
+          "median": 1792.0,
+          "total": 6388992
+        },
+        "random": {
+          "eligible": true,
+          "seconds": 0.03228551699999116,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": null,
+          "total": 4800763
+        },
+        "quarter": {
+          "eligible": true,
+          "seconds": 0.001349659000027259,
+          "coverage": [
+            0.004,
+            0.0010976075412372677,
+            0.01446601404141887
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": [
+            0.004,
+            0.0010976075412372677,
+            0.01446601404141887
+          ],
+          "median": 1824.0,
+          "total": 6378048
+        }
+      }
+    },
+    {
+      "cell": 3,
+      "params": 3,
+      "theta": 0.095,
+      "margin": 0.08041602369364047,
+      "boundary": 0,
+      "build": 0.16689691099998072,
+      "prepare": 0.20168095499997207,
+      "undecided": 0,
+      "methods": {
+        "nested": {
+          "eligible": true,
+          "seconds": 0.0015861140000197338,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": null,
+          "total": 6181366
+        },
+        "fixed": {
+          "eligible": true,
+          "seconds": 0.0026284519999535405,
+          "coverage": [
+            0.002,
+            0.000353127309584542,
+            0.011240992747195207
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": 12800.0,
+          "total": 6400000
+        },
+        "three": {
+          "eligible": true,
+          "seconds": 0.001125992000027054,
+          "coverage": [
+            0.002,
+            0.000353127309584542,
+            0.011240992747195207
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": 12322.0,
+          "total": 6181366
+        },
+        "wald": {
+          "eligible": false,
+          "seconds": 0.0012400950000142075,
+          "coverage": [
+            0.39,
+            0.34824058390510465,
+            0.4334368321716941
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.232,
+            0.19712863776715053,
+            0.27095815776541365
+          ],
+          "median": 7744.0,
+          "total": 5438272
+        },
+        "naive": {
+          "eligible": true,
+          "seconds": 0.001495497999997042,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": null,
+          "total": 6400000
+        },
+        "adaptive": {
+          "eligible": true,
+          "seconds": 0.004030048999993596,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": null,
+          "total": 6181366
+        },
+        "uniform": {
+          "eligible": true,
+          "seconds": 0.0023603779999916696,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": null,
+          "total": 6400000
+        },
+        "random": {
+          "eligible": true,
+          "seconds": 0.01482498799998666,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": null,
+          "total": 4782645
+        },
+        "quarter": {
+          "eligible": true,
+          "seconds": 0.0012658729999657226,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": null,
+          "total": 6181366
+        }
+      }
+    },
+    {
+      "cell": 4,
+      "params": 4,
+      "theta": 0.08,
+      "margin": 0.001,
+      "boundary": 0,
+      "build": 0.15945603500000516,
+      "prepare": 0.22847259299999223,
+      "undecided": 0,
+      "methods": {
+        "nested": {
+          "eligible": true,
+          "seconds": 0.002077221999968515,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": null,
+          "total": 6400000
+        },
+        "fixed": {
+          "eligible": true,
+          "seconds": 0.004732805000003282,
+          "coverage": [
+            0.016,
+            0.008129155320203276,
+            0.03125147541771118
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": 12800.0,
+          "total": 6400000
+        },
+        "three": {
+          "eligible": true,
+          "seconds": 0.0017704620000245086,
+          "coverage": [
+            0.016,
+            0.008129155320203276,
+            0.03125147541771118
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": 12800.0,
+          "total": 6400000
+        },
+        "wald": {
+          "eligible": false,
+          "seconds": 0.0015136160000110976,
+          "coverage": [
+            0.448,
+            0.40497189195901473,
+            0.4918210683681993
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.086,
+            0.06447280005130329,
+            0.11384038409228468
+          ],
+          "median": 8800.0,
+          "total": 5453120
+        },
+        "naive": {
+          "eligible": true,
+          "seconds": 0.0014219880000041485,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": null,
+          "total": 6400000
+        },
+        "adaptive": {
+          "eligible": true,
+          "seconds": 0.004735939999989114,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": null,
+          "total": 6400000
+        },
+        "uniform": {
+          "eligible": true,
+          "seconds": 0.0023883000000068932,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": null,
+          "total": 6400000
+        },
+        "random": {
+          "eligible": true,
+          "seconds": 0.018358109000018885,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": null,
+          "total": 4801167
+        },
+        "quarter": {
+          "eligible": true,
+          "seconds": 0.0016590339999993375,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": null,
+          "total": 6400000
+        }
+      }
+    },
+    {
+      "cell": 5,
+      "params": 5,
+      "theta": 0.08,
+      "margin": 0.0040464029400553506,
+      "boundary": 0,
+      "build": 0.1420362759999989,
+      "prepare": 0.21698869800002285,
+      "undecided": 0,
+      "methods": {
+        "nested": {
+          "eligible": true,
+          "seconds": 0.0048513039999988905,
+          "coverage": [
+            0.004,
+            0.0010976075412372677,
+            0.01446601404141887
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": 10560.0,
+          "total": 6395311
+        },
+        "fixed": {
+          "eligible": true,
+          "seconds": 0.0015802949999965676,
+          "coverage": [
+            0.028,
+            0.016750819308621222,
+            0.046446820584551546
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": 12800.0,
+          "total": 6400000
+        },
+        "three": {
+          "eligible": true,
+          "seconds": 0.0009424570000078347,
+          "coverage": [
+            0.028,
+            0.016750819308621222,
+            0.046446820584551546
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": 12800.0,
+          "total": 6399791
+        },
+        "wald": {
+          "eligible": false,
+          "seconds": 0.0009624670000221158,
+          "coverage": [
+            0.482,
+            0.43850579699662956,
+            0.525768689270483
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.092,
+            0.0696823665014548,
+            0.12053932221976234
+          ],
+          "median": 8448.0,
+          "total": 5296320
+        },
+        "naive": {
+          "eligible": true,
+          "seconds": 0.0013693880000005265,
+          "coverage": [
+            0.008,
+            0.00311526479750779,
+            0.020387359836901122
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": 11776.0,
+          "total": 6393216
+        },
+        "adaptive": {
+          "eligible": true,
+          "seconds": 0.002880490999984886,
+          "coverage": [
+            0.01,
+            0.004278690781520357,
+            0.023193435378764938
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": 8960.0,
+          "total": 6383151
+        },
+        "uniform": {
+          "eligible": true,
+          "seconds": 0.0022027620000244497,
+          "coverage": [
+            0.004,
+            0.0010976075412372677,
+            0.01446601404141887
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": 10560.0,
+          "total": 6395520
+        },
+        "random": {
+          "eligible": true,
+          "seconds": 0.017498367000030157,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": null,
+          "total": 4798669
+        },
+        "quarter": {
+          "eligible": true,
+          "seconds": 0.0008788619999791081,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": null,
+          "false_fragile": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "median": null,
+          "total": 6399791
+        }
+      }
+    },
+    {
+      "cell": 6,
+      "params": 6,
+      "theta": 0.16,
+      "margin": 0.009506938763953357,
+      "boundary": 0,
+      "build": 0.1624996389999751,
+      "prepare": 0.1983361059999993,
+      "undecided": 0,
+      "methods": {
+        "nested": {
+          "eligible": true,
+          "seconds": 0.0014845219999983783,
+          "coverage": [
+            0.01,
+            0.004278690781520357,
+            0.023193435378764938
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 832.0,
+          "total": 6339264
+        },
+        "fixed": {
+          "eligible": true,
+          "seconds": 0.0014689589999647978,
+          "coverage": [
+            0.374,
+            0.3326992639903926,
+            0.41722213987939505
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 12800.0,
+          "total": 6400000
+        },
+        "three": {
+          "eligible": true,
+          "seconds": 0.0010321610000119108,
+          "coverage": [
+            0.374,
+            0.3326992639903926,
+            0.41722213987939505
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 12799.0,
+          "total": 6399353
+        },
+        "wald": {
+          "eligible": false,
+          "seconds": 0.0011567690000333641,
+          "coverage": [
+            0.98,
+            0.9635794314459021,
+            0.9891009347644306
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 4480.0,
+          "total": 2533184
+        },
+        "naive": {
+          "eligible": true,
+          "seconds": 0.0012214159999643925,
+          "coverage": [
+            0.01,
+            0.004278690781520357,
+            0.023193435378764938
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 832.0,
+          "total": 6339904
+        },
+        "adaptive": {
+          "eligible": true,
+          "seconds": 0.0034657209999977567,
+          "coverage": [
+            0.182,
+            0.1506459144972743,
+            0.21820334288838023
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 10239.0,
+          "total": 6084501
+        },
+        "uniform": {
+          "eligible": true,
+          "seconds": 0.0019394650000208458,
+          "coverage": [
+            0.01,
+            0.004278690781520357,
+            0.023193435378764938
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 832.0,
+          "total": 6339904
+        },
+        "random": {
+          "eligible": true,
+          "seconds": 0.0330093599999941,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": null,
+          "total": 4797356
+        },
+        "quarter": {
+          "eligible": true,
+          "seconds": 0.001876740999989579,
+          "coverage": [
+            0.072,
+            0.05245772605354006,
+            0.09806894740891321
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 3933.5,
+          "total": 6112595
+        }
+      }
+    },
+    {
+      "cell": 7,
+      "params": 7,
+      "theta": 0.285,
+      "margin": 0.047367507891646364,
+      "boundary": 0,
+      "build": 0.15059412699997665,
+      "prepare": 0.18509442900000295,
+      "undecided": 0,
+      "methods": {
+        "nested": {
+          "eligible": true,
+          "seconds": 0.0018322550000107185,
+          "coverage": [
+            0.57,
+            0.5262334319840081,
+            0.6126991214216654
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 2359.0,
+          "total": 3624646
+        },
+        "fixed": {
+          "eligible": true,
+          "seconds": 0.0014524339999866243,
+          "coverage": [
+            1.0,
+            0.9923753814690965,
+            0.9999999999999998
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 12800.0,
+          "total": 6400000
+        },
+        "three": {
+          "eligible": true,
+          "seconds": 0.001083278999999493,
+          "coverage": [
+            1.0,
+            0.9923753814690965,
+            0.9999999999999998
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 12449.5,
+          "total": 6224919
+        },
+        "wald": {
+          "eligible": false,
+          "seconds": 0.0012750060000144003,
+          "coverage": [
+            1.0,
+            0.9923753814690965,
+            0.9999999999999998
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 1728.0,
+          "total": 926592
+        },
+        "naive": {
+          "eligible": true,
+          "seconds": 0.0013431190000119386,
+          "coverage": [
+            0.576,
+            0.5322644098109272,
+            0.6185766481723755
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 2304.0,
+          "total": 3707840
+        },
+        "adaptive": {
+          "eligible": true,
+          "seconds": 0.00420624400004499,
+          "coverage": [
+            1.0,
+            0.9923753814690965,
+            0.9999999999999998
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 3737.0,
+          "total": 2044694
+        },
+        "uniform": {
+          "eligible": true,
+          "seconds": 0.003043025000010857,
+          "coverage": [
+            0.57,
+            0.5262334319840081,
+            0.6126991214216654
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 2432.0,
+          "total": 3726656
+        },
+        "random": {
+          "eligible": true,
+          "seconds": 0.01469270900003039,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": null,
+          "total": 4790562
+        },
+        "quarter": {
+          "eligible": true,
+          "seconds": 0.0014901200000281278,
+          "coverage": [
+            0.998,
+            0.9887590072528046,
+            0.9996468726904154
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 2676.0,
+          "total": 1640099
+        }
+      }
+    },
+    {
+      "cell": 8,
+      "params": 8,
+      "theta": 0.11,
+      "margin": 0.004346953901555771,
+      "boundary": 0,
+      "build": 0.14785669099995857,
+      "prepare": 0.18644594100004497,
+      "undecided": 0,
+      "methods": {
+        "nested": {
+          "eligible": true,
+          "seconds": 0.0013450719999923422,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": null,
+          "total": 6400000
+        },
+        "fixed": {
+          "eligible": true,
+          "seconds": 0.001912235000020246,
+          "coverage": [
+            0.004,
+            0.0010976075412372677,
+            0.01446601404141887
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 12800.0,
+          "total": 6400000
+        },
+        "three": {
+          "eligible": true,
+          "seconds": 0.0011964380000222263,
+          "coverage": [
+            0.004,
+            0.0010976075412372677,
+            0.01446601404141887
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 12800.0,
+          "total": 6400000
+        },
+        "wald": {
+          "eligible": false,
+          "seconds": 0.0018885300000306415,
+          "coverage": [
+            0.554,
+            0.5101821562121956,
+            0.5969943849864668
+          ],
+          "false_robust": [
+            0.048,
+            0.03246497509125217,
+            0.07042768006068446
+          ],
+          "false_fragile": null,
+          "median": 7040.0,
+          "total": 4844992
+        },
+        "naive": {
+          "eligible": true,
+          "seconds": 0.0017417789999853994,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": null,
+          "total": 6400000
+        },
+        "adaptive": {
+          "eligible": true,
+          "seconds": 0.004612033999990217,
+          "coverage": [
+            0.004,
+            0.0010976075412372677,
+            0.01446601404141887
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 9600.0,
+          "total": 6393600
+        },
+        "uniform": {
+          "eligible": true,
+          "seconds": 0.0027097239999989142,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": null,
+          "total": 6400000
+        },
+        "random": {
+          "eligible": true,
+          "seconds": 0.04618224000000737,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": null,
+          "total": 4800818
+        },
+        "quarter": {
+          "eligible": true,
+          "seconds": 0.0017584739999847443,
+          "coverage": [
+            0.002,
+            0.000353127309584542,
+            0.011240992747195207
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 5696.0,
+          "total": 6392896
+        }
+      }
+    },
+    {
+      "cell": 9,
+      "params": 9,
+      "theta": 0.13,
+      "margin": 0.011404891850962304,
+      "boundary": 0,
+      "build": 0.18865166799997724,
+      "prepare": 0.19949241900002335,
+      "undecided": 0,
+      "methods": {
+        "nested": {
+          "eligible": true,
+          "seconds": 0.0015062349999652724,
+          "coverage": [
+            0.004,
+            0.0010976075412372677,
+            0.01446601404141887
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 509.0,
+          "total": 6369338
+        },
+        "fixed": {
+          "eligible": true,
+          "seconds": 0.0012476759999913156,
+          "coverage": [
+            0.084,
+            0.0627437995222043,
+            0.11159988309550732
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 12800.0,
+          "total": 6400000
+        },
+        "three": {
+          "eligible": true,
+          "seconds": 0.0009594729999662377,
+          "coverage": [
+            0.084,
+            0.0627437995222043,
+            0.11159988309550732
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 12785.0,
+          "total": 6393901
+        },
+        "wald": {
+          "eligible": false,
+          "seconds": 0.0009729930000048626,
+          "coverage": [
+            0.826,
+            0.790317702710052,
+            0.856711046007799
+          ],
+          "false_robust": [
+            0.012,
+            0.005510919967175359,
+            0.025930707718986326
+          ],
+          "false_fragile": null,
+          "median": 6016.0,
+          "total": 3765696
+        },
+        "naive": {
+          "eligible": true,
+          "seconds": 0.0011403740000446305,
+          "coverage": [
+            0.004,
+            0.0010976075412372677,
+            0.01446601404141887
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 512.0,
+          "total": 6375424
+        },
+        "adaptive": {
+          "eligible": true,
+          "seconds": 0.005274499999984528,
+          "coverage": [
+            0.03,
+            0.01826304923408353,
+            0.04890409218496563
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 10226.0,
+          "total": 6341469
+        },
+        "uniform": {
+          "eligible": true,
+          "seconds": 0.0026660880000122233,
+          "coverage": [
+            0.004,
+            0.0010976075412372677,
+            0.01446601404141887
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 512.0,
+          "total": 6375424
+        },
+        "random": {
+          "eligible": true,
+          "seconds": 0.014368010999987746,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": null,
+          "total": 4800119
+        },
+        "quarter": {
+          "eligible": true,
+          "seconds": 0.0016758699999854798,
+          "coverage": [
+            0.01,
+            0.004278690781520357,
+            0.023193435378764938
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 3633.0,
+          "total": 6349395
+        }
+      }
+    },
+    {
+      "cell": 10,
+      "params": 10,
+      "theta": 0.285,
+      "margin": 0.005779816851832007,
+      "boundary": 0,
+      "build": 0.1931273659999988,
+      "prepare": 0.33947377100002996,
+      "undecided": 0,
+      "methods": {
+        "nested": {
+          "eligible": true,
+          "seconds": 0.0016210670000305072,
+          "coverage": [
+            0.612,
+            0.5685873695673256,
+            0.653704715881752
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 2621.5,
+          "total": 3603810
+        },
+        "fixed": {
+          "eligible": true,
+          "seconds": 0.0020963110000025154,
+          "coverage": [
+            1.0,
+            0.9923753814690965,
+            0.9999999999999998
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 12800.0,
+          "total": 6400000
+        },
+        "three": {
+          "eligible": true,
+          "seconds": 0.0014927839999927528,
+          "coverage": [
+            1.0,
+            0.9923753814690965,
+            0.9999999999999998
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 12798.0,
+          "total": 6398720
+        },
+        "wald": {
+          "eligible": false,
+          "seconds": 0.002098294999996142,
+          "coverage": [
+            1.0,
+            0.9923753814690965,
+            0.9999999999999998
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 1728.0,
+          "total": 911424
+        },
+        "naive": {
+          "eligible": true,
+          "seconds": 0.005268290000003617,
+          "coverage": [
+            0.622,
+            0.5787196479091445,
+            0.663419945169315
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 2624.0,
+          "total": 3572288
+        },
+        "adaptive": {
+          "eligible": true,
+          "seconds": 0.005940010000017537,
+          "coverage": [
+            1.0,
+            0.9923753814690965,
+            0.9999999999999998
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 3839.0,
+          "total": 2083399
+        },
+        "uniform": {
+          "eligible": true,
+          "seconds": 0.004553346000022884,
+          "coverage": [
+            0.612,
+            0.5685873695673256,
+            0.653704715881752
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 2624.0,
+          "total": 3604544
+        },
+        "random": {
+          "eligible": true,
+          "seconds": 0.01137973800001646,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": null,
+          "total": 4797125
+        },
+        "quarter": {
+          "eligible": true,
+          "seconds": 0.001118451999957415,
+          "coverage": [
+            0.998,
+            0.9887590072528046,
+            0.9996468726904154
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 2752.0,
+          "total": 1699339
+        }
+      }
+    },
+    {
+      "cell": 11,
+      "params": 11,
+      "theta": 0.195,
+      "margin": 0.13388526297665904,
+      "boundary": 0,
+      "build": 0.2294473339999854,
+      "prepare": 0.15484068000000661,
+      "undecided": 0,
+      "methods": {
+        "nested": {
+          "eligible": true,
+          "seconds": 0.0022783250000202315,
+          "coverage": [
+            0.058,
+            0.04068346478392284,
+            0.08205669799739573
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 917.0,
+          "total": 5711112
+        },
+        "fixed": {
+          "eligible": true,
+          "seconds": 0.0017003359999989698,
+          "coverage": [
+            0.844,
+            0.8095845658230335,
+            0.8731696966277049
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 12800.0,
+          "total": 6400000
+        },
+        "three": {
+          "eligible": true,
+          "seconds": 0.0016721239999810678,
+          "coverage": [
+            0.844,
+            0.8095845658230335,
+            0.8731696966277049
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 12028.0,
+          "total": 6012564
+        },
+        "wald": {
+          "eligible": false,
+          "seconds": 0.0013576609999859102,
+          "coverage": [
+            1.0,
+            0.9923753814690965,
+            0.9999999999999998
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 3040.0,
+          "total": 1747648
+        },
+        "naive": {
+          "eligible": true,
+          "seconds": 0.002031164000015906,
+          "coverage": [
+            0.058,
+            0.04068346478392284,
+            0.08205669799739573
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 960.0,
+          "total": 6073344
+        },
+        "adaptive": {
+          "eligible": true,
+          "seconds": 0.004065171000036116,
+          "coverage": [
+            0.708,
+            0.6666799846544007,
+            0.7461481740367435
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 8385.5,
+          "total": 4554754
+        },
+        "uniform": {
+          "eligible": true,
+          "seconds": 0.0025696029999835446,
+          "coverage": [
+            0.058,
+            0.04068346478392284,
+            0.08205669799739573
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 960.0,
+          "total": 6079232
+        },
+        "random": {
+          "eligible": true,
+          "seconds": 0.016061256000000412,
+          "coverage": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": null,
+          "total": 4757444
+        },
+        "quarter": {
+          "eligible": true,
+          "seconds": 0.0035339829999543326,
+          "coverage": [
+            0.378,
+            0.33658005483068504,
+            0.42128035209085535
+          ],
+          "false_robust": [
+            0.0,
+            0.0,
+            0.007624618530903363
+          ],
+          "false_fragile": null,
+          "median": 4952.0,
+          "total": 4781487
+        }
+      }
+    }
+  ]
+}
